@@ -1,0 +1,774 @@
+const bcrypt = require('bcrypt');
+const crypto = require('crypto');
+const jwt = require('jsonwebtoken');
+const db = require('../../config/db');
+const AppError = require('../../shared/errors/AppError');
+const { createAuditLog } = require('../../shared/utils/auditLogger');
+const {
+  buildUniqueReferralCode,
+  createReferralLink,
+  findReferrerByCode,
+} = require('../../shared/services/referral.service');
+
+const OTP_ROLES = ['investor', 'corporate'];
+const OTP_EXPIRY_MINUTES = Number(process.env.OTP_EXPIRES_MINUTES || 10);
+const ACCESS_TOKEN_EXPIRES_IN = process.env.ACCESS_TOKEN_EXPIRES_IN || '15m';
+const REFRESH_TOKEN_EXPIRES_IN = process.env.REFRESH_TOKEN_EXPIRES_IN || '7d';
+
+function isEmail(identifier) {
+  return identifier.includes('@');
+}
+
+function normalizeIdentifier(identifier) {
+  return String(identifier || '').trim().toLowerCase();
+}
+
+function buildAccessToken(user) {
+  return jwt.sign(
+    {
+      id: user.id,
+      role: user.role,
+      email: user.email,
+      phone: user.phone,
+      tokenVersion: user.token_version || 0,
+      type: 'access',
+    },
+    process.env.ACCESS_TOKEN_SECRET || process.env.JWT_SECRET,
+    {
+      expiresIn: ACCESS_TOKEN_EXPIRES_IN,
+    }
+  );
+}
+
+function buildRefreshToken(user) {
+  return jwt.sign(
+    {
+      id: user.id,
+      role: user.role,
+      tokenVersion: user.token_version || 0,
+      type: 'refresh',
+    },
+    process.env.REFRESH_TOKEN_SECRET || process.env.JWT_SECRET,
+    {
+      expiresIn: REFRESH_TOKEN_EXPIRES_IN,
+    }
+  );
+}
+
+function hashToken(token) {
+  return crypto.createHash('sha256').update(token).digest('hex');
+}
+
+async function persistRefreshToken({ user, refreshToken, context }) {
+  const decodedRefreshToken = jwt.decode(refreshToken);
+  const tokenHash = hashToken(refreshToken);
+
+  await db('auth_refresh_tokens').insert({
+    user_id: user.id,
+    token_hash: tokenHash,
+    expires_at: decodedRefreshToken && decodedRefreshToken.exp
+      ? new Date(decodedRefreshToken.exp * 1000)
+      : new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+    device_name: context.deviceName || null,
+    ip_address: context.ipAddress || null,
+    user_agent: context.userAgent || null,
+  });
+}
+
+async function createSession(user, context, extraUserData = {}) {
+  const accessToken = buildAccessToken(user);
+  const refreshToken = buildRefreshToken(user);
+
+  await persistRefreshToken({
+    user,
+    refreshToken,
+    context,
+  });
+
+  return {
+    accessToken,
+    refreshToken,
+    user: {
+      id: user.id,
+      name: user.name,
+      email: user.email,
+      phone: user.phone,
+      role: user.role,
+      status: user.status,
+      referralCode: user.referral_code || null,
+      referredByUserId: user.referred_by_user_id || null,
+      ...extraUserData,
+    },
+  };
+}
+
+async function findUserByIdentifier(identifier, roleFilter = []) {
+  const normalizedIdentifier = normalizeIdentifier(identifier);
+  const column = isEmail(normalizedIdentifier) ? 'email' : 'phone';
+
+  const query = db('users')
+    .where(column, normalizedIdentifier)
+    .whereNull('deleted_at')
+    .first();
+
+  if (roleFilter.length > 0) {
+    query.whereIn('role', roleFilter);
+  }
+
+  return query;
+}
+
+function canUsePasswordLogin(role) {
+  return !OTP_ROLES.includes(role);
+}
+
+function generateInternalPassword() {
+  return `sys_${Math.random().toString(36).slice(2)}_${Date.now()}`;
+}
+
+async function checkProfileStatus(user) {
+  if (user.role === 'investor') {
+    const investor = await db('investors')
+      .where({ user_id: user.id })
+      .whereNull('deleted_at')
+      .first();
+
+    if (!investor) {
+      throw new AppError('Investor profile not found', 404);
+    }
+
+    if (investor.status && investor.status !== 'active') {
+      throw new AppError('Investor account is not active', 403);
+    }
+
+    return { investorId: investor.id };
+  }
+
+  if (user.role === 'corporate') {
+    const corporate = await db('corporates')
+      .where({ user_id: user.id })
+      .whereNull('deleted_at')
+      .first();
+
+    if (!corporate) {
+      throw new AppError('Corporate profile not found', 404);
+    }
+
+    if (corporate.status && corporate.status !== 'active') {
+      throw new AppError('Corporate account is not active', 403);
+    }
+
+    return { corporateId: corporate.id };
+  }
+
+  return {};
+}
+
+async function adminLogin({ identifier, password, context }) {
+  const user = await findUserByIdentifier(identifier);
+
+  if (!user) {
+    await createAuditLog({
+      userRole: 'admin',
+      module: 'auth',
+      action: 'login',
+      status: 'failed',
+      meta: { identifier: normalizeIdentifier(identifier), reason: 'user_not_found' },
+      ipAddress: context.ipAddress,
+      userAgent: context.userAgent,
+    });
+
+    throw new AppError('Invalid credentials', 401);
+  }
+
+  if (!canUsePasswordLogin(user.role)) {
+    await createAuditLog({
+      userId: user.id,
+      userRole: user.role,
+      module: 'auth',
+      action: 'login',
+      status: 'failed',
+      referenceId: user.id,
+      referenceType: 'user',
+      meta: { reason: 'otp_login_required' },
+      ipAddress: context.ipAddress,
+      userAgent: context.userAgent,
+    });
+
+    throw new AppError('This user must login with OTP', 403);
+  }
+
+  if (user.status && user.status !== 'active') {
+    await createAuditLog({
+      userId: user.id,
+      userRole: user.role,
+      module: 'auth',
+      action: 'login',
+      status: 'failed',
+      referenceId: user.id,
+      referenceType: 'user',
+      meta: { reason: 'inactive_user' },
+      ipAddress: context.ipAddress,
+      userAgent: context.userAgent,
+    });
+
+    throw new AppError('User account is not active', 403);
+  }
+
+  const isPasswordValid = await bcrypt.compare(password, user.password);
+
+  if (!isPasswordValid) {
+    await createAuditLog({
+      userId: user.id,
+      userRole: user.role,
+      module: 'auth',
+      action: 'login',
+      status: 'failed',
+      referenceId: user.id,
+      referenceType: 'user',
+      meta: { reason: 'invalid_password' },
+      ipAddress: context.ipAddress,
+      userAgent: context.userAgent,
+    });
+
+    throw new AppError('Invalid credentials', 401);
+  }
+
+  const session = await createSession(user, context);
+
+  await createAuditLog({
+    userId: user.id,
+    userRole: user.role,
+    module: 'auth',
+    action: 'login',
+    status: 'success',
+    referenceId: user.id,
+    referenceType: 'user',
+    meta: { loginType: 'password' },
+    ipAddress: context.ipAddress,
+    userAgent: context.userAgent,
+  });
+
+  return session;
+}
+
+async function registerInvestor({ payload, context }) {
+  const {
+    name,
+    email,
+    phone,
+    referralCode = null,
+    firstName = null,
+    middleName = null,
+    lastName = null,
+    dob = null,
+    pan = null,
+    aadhaar = null,
+    riskProfile = null,
+  } = payload;
+
+  if (!name || !email || !phone) {
+    throw new AppError('name, email and phone are required', 400);
+  }
+
+  const normalizedEmail = normalizeIdentifier(email);
+  const normalizedPhone = normalizeIdentifier(phone);
+
+  const existingUser = await db('users')
+    .where('email', normalizedEmail)
+    .orWhere('phone', normalizedPhone)
+    .whereNull('deleted_at')
+    .first();
+
+  if (existingUser) {
+    throw new AppError('User already exists with this email or phone', 409);
+  }
+
+  const randomPassword = generateInternalPassword();
+  const hashedPassword = await bcrypt.hash(randomPassword, 10);
+
+  const result = await db.transaction(async (trx) => {
+    const ownReferralCode = await buildUniqueReferralCode(trx, name);
+    const referrer = await findReferrerByCode(trx, referralCode);
+
+    if (referralCode && !referrer) {
+      throw new AppError('Invalid referral code', 400);
+    }
+
+    const insertedUsers = await trx('users')
+      .insert({
+        name,
+        email: normalizedEmail,
+        phone: normalizedPhone,
+        password: hashedPassword,
+        role: 'investor',
+        status: 'active',
+        referral_code: ownReferralCode,
+        referred_by_user_id: referrer ? referrer.id : null,
+        referred_at: referrer ? trx.fn.now() : null,
+      })
+      .returning(['id', 'name', 'email', 'phone', 'role', 'status', 'referral_code', 'referred_by_user_id']);
+
+    const user = insertedUsers[0];
+
+    const insertedInvestors = await trx('investors')
+      .insert({
+        user_id: user.id,
+        first_name: firstName,
+        middle_name: middleName,
+        last_name: lastName,
+        dob,
+        pan,
+        aadhaar,
+        risk_profile: riskProfile,
+        status: 'active',
+      })
+      .returning(['id']);
+
+    if (referrer) {
+      await createReferralLink({
+        trx,
+        referrerUserId: referrer.id,
+        referredUserId: user.id,
+        referralCode,
+      });
+    }
+
+    return {
+      user,
+      investorId: insertedInvestors[0].id,
+    };
+  });
+
+  await createAuditLog({
+    userId: result.user.id,
+    userRole: 'investor',
+    module: 'auth',
+    action: 'create',
+    status: 'success',
+    referenceId: result.user.id,
+    referenceType: 'user',
+    meta: { stage: 'investor_register' },
+    ipAddress: context.ipAddress,
+    userAgent: context.userAgent,
+  });
+
+  return {
+    ...result.user,
+    investorId: result.investorId,
+    referralCode: result.user.referral_code,
+    referredByUserId: result.user.referred_by_user_id || null,
+  };
+}
+
+async function registerCorporate({ payload, context }) {
+  const {
+    name,
+    email,
+    phone,
+    companyName,
+    referralCode = null,
+    registrationNumber = null,
+    companyType = null,
+    address = null,
+  } = payload;
+
+  if (!name || !email || !phone || !companyName) {
+    throw new AppError('name, email, phone and companyName are required', 400);
+  }
+
+  const normalizedEmail = normalizeIdentifier(email);
+  const normalizedPhone = normalizeIdentifier(phone);
+
+  const existingUser = await db('users')
+    .where('email', normalizedEmail)
+    .orWhere('phone', normalizedPhone)
+    .whereNull('deleted_at')
+    .first();
+
+  if (existingUser) {
+    throw new AppError('User already exists with this email or phone', 409);
+  }
+
+  const randomPassword = generateInternalPassword();
+  const hashedPassword = await bcrypt.hash(randomPassword, 10);
+
+  const result = await db.transaction(async (trx) => {
+    const ownReferralCode = await buildUniqueReferralCode(trx, name);
+    const referrer = await findReferrerByCode(trx, referralCode);
+
+    if (referralCode && !referrer) {
+      throw new AppError('Invalid referral code', 400);
+    }
+
+    const insertedUsers = await trx('users')
+      .insert({
+        name,
+        email: normalizedEmail,
+        phone: normalizedPhone,
+        password: hashedPassword,
+        role: 'corporate',
+        status: 'active',
+        referral_code: ownReferralCode,
+        referred_by_user_id: referrer ? referrer.id : null,
+        referred_at: referrer ? trx.fn.now() : null,
+      })
+      .returning(['id', 'name', 'email', 'phone', 'role', 'status', 'referral_code', 'referred_by_user_id']);
+
+    const user = insertedUsers[0];
+
+    const insertedCorporates = await trx('corporates')
+      .insert({
+        user_id: user.id,
+        company_name: companyName,
+        registration_number: registrationNumber,
+        company_type: companyType,
+        address,
+        status: 'active',
+      })
+      .returning(['id']);
+
+    if (referrer) {
+      await createReferralLink({
+        trx,
+        referrerUserId: referrer.id,
+        referredUserId: user.id,
+        referralCode,
+      });
+    }
+
+    return {
+      user,
+      corporateId: insertedCorporates[0].id,
+    };
+  });
+
+  await createAuditLog({
+    userId: result.user.id,
+    userRole: 'corporate',
+    module: 'auth',
+    action: 'create',
+    status: 'success',
+    referenceId: result.user.id,
+    referenceType: 'user',
+    meta: { stage: 'corporate_register' },
+    ipAddress: context.ipAddress,
+    userAgent: context.userAgent,
+  });
+
+  return {
+    ...result.user,
+    corporateId: result.corporateId,
+    referralCode: result.user.referral_code,
+    referredByUserId: result.user.referred_by_user_id || null,
+  };
+}
+
+async function requestOtp({ identifier, role, context }) {
+  const normalizedRole = String(role || '').trim().toLowerCase();
+
+  if (!OTP_ROLES.includes(normalizedRole)) {
+    throw new AppError('OTP login is available only for investor or corporate', 400);
+  }
+
+  const user = await findUserByIdentifier(identifier, [normalizedRole]);
+
+  if (!user) {
+    await createAuditLog({
+      userRole: normalizedRole,
+      module: 'auth',
+      action: 'login',
+      status: 'failed',
+      meta: { identifier: normalizeIdentifier(identifier), reason: 'user_not_found', stage: 'otp_request' },
+      ipAddress: context.ipAddress,
+      userAgent: context.userAgent,
+    });
+
+    throw new AppError(`${normalizedRole} user not found`, 404);
+  }
+
+  if (user.status && user.status !== 'active') {
+    throw new AppError('User account is not active', 403);
+  }
+
+  await checkProfileStatus(user);
+
+  const otp = String(Math.floor(100000 + Math.random() * 900000));
+  const hashedOtp = await bcrypt.hash(otp, 10);
+  const expiresAt = new Date(Date.now() + OTP_EXPIRY_MINUTES * 60 * 1000);
+  const normalizedIdentifier = normalizeIdentifier(identifier);
+
+  await db.transaction(async (trx) => {
+    await trx('auth_otps')
+      .where({ user_id: user.id, purpose: 'login' })
+      .whereNull('used_at')
+      .del();
+
+    await trx('auth_otps').insert({
+      user_id: user.id,
+      purpose: 'login',
+      channel: isEmail(normalizedIdentifier) ? 'email' : 'phone',
+      identifier: normalizedIdentifier,
+      otp: hashedOtp,
+      expires_at: expiresAt,
+    });
+  });
+
+  await createAuditLog({
+    userId: user.id,
+    userRole: user.role,
+    module: 'auth',
+    action: 'login',
+    status: 'success',
+    referenceId: user.id,
+    referenceType: 'user',
+    meta: { loginType: 'otp_request' },
+    ipAddress: context.ipAddress,
+    userAgent: context.userAgent,
+  });
+
+  const response = {
+    message: 'OTP generated successfully',
+    expiresAt,
+  };
+
+  if (process.env.NODE_ENV !== 'production') {
+    response.otp = otp;
+  }
+
+  return response;
+}
+
+async function verifyOtp({ identifier, role, otp, context }) {
+  const normalizedRole = String(role || '').trim().toLowerCase();
+  const normalizedIdentifier = normalizeIdentifier(identifier);
+
+  if (!OTP_ROLES.includes(normalizedRole)) {
+    throw new AppError('OTP verification is available only for investor or corporate', 400);
+  }
+
+  const user = await findUserByIdentifier(normalizedIdentifier, [normalizedRole]);
+
+  if (!user) {
+    throw new AppError(`${normalizedRole} user not found`, 404);
+  }
+
+  const otpRecord = await db('auth_otps')
+    .where({
+      user_id: user.id,
+      purpose: 'login',
+      identifier: normalizedIdentifier,
+    })
+    .whereNull('used_at')
+    .orderBy('id', 'desc')
+    .first();
+
+  if (!otpRecord) {
+    throw new AppError('OTP not found. Please request a new OTP', 404);
+  }
+
+  if (new Date(otpRecord.expires_at) < new Date()) {
+    throw new AppError('OTP has expired. Please request a new OTP', 400);
+  }
+
+  const isOtpValid = await bcrypt.compare(String(otp), otpRecord.otp);
+
+  if (!isOtpValid) {
+    await db('auth_otps')
+      .where({ id: otpRecord.id })
+      .update({
+        attempt_count: otpRecord.attempt_count + 1,
+        updated_at: db.fn.now(),
+      });
+
+    await createAuditLog({
+      userId: user.id,
+      userRole: user.role,
+      module: 'auth',
+      action: 'login',
+      status: 'failed',
+      referenceId: user.id,
+      referenceType: 'user',
+      meta: { reason: 'invalid_otp' },
+      ipAddress: context.ipAddress,
+      userAgent: context.userAgent,
+    });
+
+    throw new AppError('Invalid OTP', 401);
+  }
+
+  const profile = await checkProfileStatus(user);
+
+  await db('auth_otps')
+    .where({ id: otpRecord.id })
+    .update({
+      used_at: db.fn.now(),
+      updated_at: db.fn.now(),
+    });
+
+  const session = await createSession(user, context, profile);
+
+  await createAuditLog({
+    userId: user.id,
+    userRole: user.role,
+    module: 'auth',
+    action: 'login',
+    status: 'success',
+    referenceId: user.id,
+    referenceType: 'user',
+    meta: { loginType: 'otp_verify' },
+    ipAddress: context.ipAddress,
+    userAgent: context.userAgent,
+  });
+
+  return session;
+}
+
+async function getProfile(userId) {
+  const user = await db('users')
+    .where({ id: userId })
+    .whereNull('deleted_at')
+    .first();
+
+  if (!user) {
+    throw new AppError('User not found', 404);
+  }
+
+  const profile = await checkProfileStatus(user);
+
+  return {
+    id: user.id,
+    name: user.name,
+    email: user.email,
+    phone: user.phone,
+    role: user.role,
+    status: user.status,
+    referralCode: user.referral_code || null,
+    referredByUserId: user.referred_by_user_id || null,
+    ...profile,
+  };
+}
+
+async function refreshSession({ refreshToken, context }) {
+  let decodedRefreshToken;
+
+  try {
+    decodedRefreshToken = jwt.verify(
+      refreshToken,
+      process.env.REFRESH_TOKEN_SECRET || process.env.JWT_SECRET
+    );
+  } catch (error) {
+    throw new AppError('Invalid token', 401);
+  }
+
+  if (decodedRefreshToken.type !== 'refresh') {
+    throw new AppError('Invalid token', 401);
+  }
+
+  const tokenHash = hashToken(refreshToken);
+
+  const storedToken = await db('auth_refresh_tokens')
+    .where({ token_hash: tokenHash, user_id: decodedRefreshToken.id })
+    .whereNull('revoked_at')
+    .first();
+
+  if (!storedToken) {
+    throw new AppError('Invalid token', 401);
+  }
+
+  if (new Date(storedToken.expires_at) < new Date()) {
+    await db('auth_refresh_tokens')
+      .where({ id: storedToken.id })
+      .update({
+        revoked_at: db.fn.now(),
+        updated_at: db.fn.now(),
+      });
+
+    throw new AppError('Invalid token', 401);
+  }
+
+  const user = await db('users')
+    .where({ id: decodedRefreshToken.id })
+    .whereNull('deleted_at')
+    .first();
+
+  if (!user || (user.status && user.status !== 'active')) {
+    throw new AppError('User account is not active', 403);
+  }
+
+  if (Number(decodedRefreshToken.tokenVersion || 0) !== Number(user.token_version || 0)) {
+    throw new AppError('Invalid token', 401);
+  }
+
+  const profile = await checkProfileStatus(user);
+
+  await db('auth_refresh_tokens')
+    .where({ id: storedToken.id })
+    .update({
+      revoked_at: db.fn.now(),
+      updated_at: db.fn.now(),
+    });
+
+  return createSession(user, context, profile);
+}
+
+async function logout({ user, context }) {
+  await db('users')
+    .where({ id: user.id })
+    .update({
+      token_version: db.raw('COALESCE(token_version, 0) + 1'),
+      updated_at: db.fn.now(),
+    });
+
+  if (context.refreshToken) {
+    const tokenHash = hashToken(context.refreshToken);
+
+    await db('auth_refresh_tokens')
+      .where({ user_id: user.id, token_hash: tokenHash })
+      .update({
+        revoked_at: db.fn.now(),
+        updated_at: db.fn.now(),
+      });
+  } else {
+    await db('auth_refresh_tokens')
+      .where({ user_id: user.id })
+      .whereNull('revoked_at')
+      .update({
+        revoked_at: db.fn.now(),
+        updated_at: db.fn.now(),
+      });
+  }
+
+  await db('auth_refresh_tokens')
+    .where('expires_at', '<', db.fn.now())
+    .del();
+
+  await createAuditLog({
+    userId: user.id,
+    userRole: user.role,
+    module: 'auth',
+    action: 'logout',
+    status: 'success',
+    referenceId: user.id,
+    referenceType: 'user',
+    meta: { logoutType: 'token' },
+    ipAddress: context.ipAddress,
+    userAgent: context.userAgent,
+  });
+
+  return {
+    id: user.id,
+    role: user.role,
+  };
+}
+
+module.exports = {
+  adminLogin,
+  getProfile,
+  logout,
+  refreshSession,
+  registerCorporate,
+  registerInvestor,
+  requestOtp,
+  verifyOtp,
+};
