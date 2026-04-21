@@ -1,4 +1,5 @@
 import AdminShell from '@/components/layout/AdminShell'
+import { PermissionProvider } from '@/context/permission-context'
 import { getAdminSessionFromCookies } from '@/lib/admin-session'
 
 export default async function AdminLayout({
@@ -9,6 +10,8 @@ export default async function AdminLayout({
   const currentUser = await getAdminSessionFromCookies()
 
   return (
-    <AdminShell currentUser={currentUser}>{children}</AdminShell>
+    <PermissionProvider userId={currentUser?.id}>
+      <AdminShell currentUser={currentUser}>{children}</AdminShell>
+    </PermissionProvider>
   )
 }

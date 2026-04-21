@@ -4,6 +4,7 @@ import { ACCESS_TOKEN_COOKIE } from '@/lib/auth'
 
 const API_BASE_URL =
   process.env.AUTH_API_BASE_URL ??
+  process.env.NEXT_PUBLIC_API_BASE_URL ??
   process.env.NEXT_PUBLIC_API_URL ??
   'http://localhost:8000/api'
 
