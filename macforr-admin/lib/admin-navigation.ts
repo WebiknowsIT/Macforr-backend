@@ -139,6 +139,13 @@ export const adminNavigation: AdminNavItem[] = [
     icon: ClipboardList,
     roles: ['superadmin'],
   },
+  {
+    id: 'rbac',
+    path: '/rbac',
+    label: 'RBAC',
+    icon: ShieldCheck,
+    roles: ['superadmin', 'admin'],
+  },
 ]
 
 export function filterNavigationByRole(

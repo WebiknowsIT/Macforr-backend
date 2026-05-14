@@ -3,7 +3,7 @@ const db = require('../../../config/db');
 const AppError = require('../../../shared/errors/AppError');
 const { createAuditLog } = require('../../../shared/utils/auditLogger');
 
-const SYSTEM_USER_ROLES = ['superadmin', 'admin', 'support_manager'];
+const SYSTEM_USER_ROLES = ['superadmin','admin', 'corporate_admin','investor_admin', 'support_manager'];
 
 module.exports = {
   AppError,

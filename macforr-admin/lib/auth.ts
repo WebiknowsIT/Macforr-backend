@@ -30,6 +30,12 @@ type RefreshTokenResponse = {
   }
 }
 
+type AdminProfileResponse = {
+  success: boolean
+  message: string
+  data: AdminSessionUser
+}
+
 type BackendError = {
   success?: boolean
   message?: string
@@ -122,6 +128,17 @@ export async function refreshAdminAccessToken(refreshToken: string) {
   })
 
   return parseBackendResponse<RefreshTokenResponse>(response)
+}
+
+export async function getAdminProfile(accessToken: string) {
+  const response = await fetchAuthEndpoint('/admin/profile', {
+    method: 'GET',
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+    },
+  })
+
+  return parseBackendResponse<AdminProfileResponse>(response)
 }
 
 export async function logoutAdmin(

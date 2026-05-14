@@ -11,6 +11,8 @@ exports.up = function (knex) {
       .enu("role", [
         "superadmin",
         "admin",
+        'corporate_admin',
+        'investor_admin',
         "corporate",
         "investor",
         "support_manager",

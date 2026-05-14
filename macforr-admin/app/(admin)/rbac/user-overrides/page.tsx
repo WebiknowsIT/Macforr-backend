@@ -1,25 +1,34 @@
 'use client'
 
-import { FormEvent, useState } from 'react'
+import { FormEvent, useEffect, useState } from 'react'
+import { useSearchParams } from 'next/navigation'
 import toast from 'react-hot-toast'
 
-import { getUserPermissions, saveUserOverrides } from '@/lib/api/rbac'
+import {
+  getUserPermissions,
+  listPermissions,
+  saveUserOverrides,
+} from '@/lib/api/rbac'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
+import { getPermissionKey } from '@/lib/rbac/utils'
+import type { Permission } from '@/types/rbac'
 import type { UserOverride, UserOverrideEffect } from '@/types/rbac'
 
 export default function UserOverridesPage() {
+  const searchParams = useSearchParams()
   const [userId, setUserId] = useState('')
   const [permission, setPermission] = useState('')
   const [effect, setEffect] = useState<UserOverrideEffect>('allow')
   const [overrides, setOverrides] = useState<UserOverride[]>([])
+  const [permissions, setPermissions] = useState<Permission[]>([])
   const [loading, setLoading] = useState(false)
+  const [permissionsLoading, setPermissionsLoading] = useState(false)
   const [saving, setSaving] = useState(false)
 
-  async function loadOverrides(event: FormEvent) {
-    event.preventDefault()
-    const normalized = userId.trim()
+  async function loadOverridesByUserId(value: string) {
+    const normalized = value.trim()
     if (!normalized) {
       toast.error('User ID is required.')
       return
@@ -39,6 +48,41 @@ export default function UserOverridesPage() {
       setLoading(false)
     }
   }
+
+  async function loadOverrides(event: FormEvent) {
+    event.preventDefault()
+    await loadOverridesByUserId(userId)
+  }
+
+  useEffect(() => {
+    async function loadPermissionsCatalog() {
+      setPermissionsLoading(true)
+      try {
+        const response = await listPermissions()
+        setPermissions(response.data)
+      } catch (error) {
+        toast.error(
+          error instanceof Error
+            ? error.message
+            : 'Failed to load permission catalog'
+        )
+      } finally {
+        setPermissionsLoading(false)
+      }
+    }
+
+    void loadPermissionsCatalog()
+  }, [])
+
+  useEffect(() => {
+    const userIdFromQuery = searchParams.get('userId')
+    if (!userIdFromQuery) {
+      return
+    }
+
+    setUserId(userIdFromQuery)
+    void loadOverridesByUserId(userIdFromQuery)
+  }, [searchParams])
 
   function addOverride() {
     const key = permission.trim()
@@ -94,12 +138,27 @@ export default function UserOverridesPage() {
       </form>
 
       <div className="mt-4 flex flex-wrap items-center gap-2">
-        <Input
-          placeholder="Permission key"
-          value={permission}
-          onChange={(event) => setPermission(event.target.value)}
-          className="max-w-sm"
-        />
+        <div className="w-full max-w-sm">
+          {permissionsLoading ? (
+            <Skeleton className="h-10 w-full" />
+          ) : (
+            <select
+              value={permission}
+              onChange={(event) => setPermission(event.target.value)}
+              className="h-10 w-full rounded-md border border-slate-200 px-3 text-sm"
+            >
+              <option value="">Select permission</option>
+              {permissions.map((item) => {
+                const key = getPermissionKey(item)
+                return (
+                  <option key={item.id} value={key}>
+                    {key}
+                  </option>
+                )
+              })}
+            </select>
+          )}
+        </div>
         <select
           value={effect}
           onChange={(event) => setEffect(event.target.value as UserOverrideEffect)}

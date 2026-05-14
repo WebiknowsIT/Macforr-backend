@@ -4,10 +4,8 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useState } from 'react'
 import { ChevronsLeft, ChevronsRight, ChevronDown, ChevronRight } from 'lucide-react'
-import {
-  adminNavigation,
-  filterNavigationByRole,
-} from '@/lib/admin-navigation'
+import { sidebarByRole } from '@/config/sidebarByRole'
+import { useAuth } from '@/context/auth-context'
 import { hasActiveChild, isRouteActive } from '@/lib/navigation'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import type { AdminSessionUser } from '@/types/auth'
@@ -23,12 +21,14 @@ export default function Sidebar({
   onNavigate,
   currentUser,
 }: SidebarProps) {
+  const { user } = useAuth()
   const pathname = usePathname()
   const [collapsed, setCollapsed] = useState(false)
   const [openMenu, setOpenMenu] = useState<string | null>(null)
   const showCollapsedState = !mobile
   const isCollapsed = showCollapsedState && collapsed
-  const menu = filterNavigationByRole(adminNavigation, currentUser?.role)
+  const role = user?.role ?? currentUser?.role
+  const menu = role ? sidebarByRole[role] : []
 
   return (
     <aside
@@ -60,7 +60,7 @@ export default function Sidebar({
 
       {/* Menu */}
       <nav className={`space-y-1 py-4 ${isCollapsed ? 'px-2' : 'px-3'}`}>
-        {!currentUser ? (
+        {!role ? (
           <div className="px-3 py-2 text-sm text-slate-500">Loading menu...</div>
         ) : (
           menu.map((item) => {

@@ -1,17 +1,15 @@
-import { requirePermissionOrRedirect } from '@/lib/rbac/server'
+import { RoleGuard } from '@/components/guards/RoleGuard'
 
-export default async function ProtectedRbacPage() {
-  await requirePermissionOrRedirect('manage_rbac_settings')
-
+export default function ProtectedRbacPage() {
   return (
-    <div className="rounded-lg border bg-white p-6">
-      <h2 className="text-lg font-semibold text-slate-900">Protected RBAC Page</h2>
-      <p className="mt-2 text-sm text-slate-600">
-        This page is guarded server-side. Users without
-        <span className="font-semibold"> manage_rbac_settings </span>
-        are redirected before render.
-      </p>
-    </div>
+    <RoleGuard allowedRoles={['superadmin', 'admin']} redirectTo="/dashboard">
+      <div className="rounded-lg border bg-white p-6">
+        <h2 className="text-lg font-semibold text-slate-900">Role Protected Page</h2>
+        <p className="mt-2 text-sm text-slate-600">
+          Only <span className="font-semibold">superadmin/admin</span> can access this content.
+        </p>
+      </div>
+    </RoleGuard>
   )
 }
 import { requirePermissionOrRedirect } from '@/lib/rbac/server'

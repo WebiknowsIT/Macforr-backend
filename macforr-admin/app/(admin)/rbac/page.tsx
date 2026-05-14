@@ -2,23 +2,21 @@
 
 import Link from 'next/link'
 
-import { PermissionGuard } from '@/components/guards/PermissionGuard'
+import { RoleGuard } from '@/components/guards/RoleGuard'
 import { Button } from '@/components/ui/button'
 
 export default function RbacOverviewPage() {
   return (
     <div className="space-y-6">
       <div className="rounded-lg border bg-white p-5">
-        <h2 className="text-lg font-semibold text-slate-900">PermissionGuard example</h2>
+        <h2 className="text-lg font-semibold text-slate-900">RoleGuard example</h2>
         <p className="mt-1 text-sm text-slate-600">
-          The Create Client button only renders for users with the
-          <span className="font-semibold"> create_client </span>
-          permission.
+          The Create Client button only renders for admin roles.
         </p>
         <div className="mt-4">
-          <PermissionGuard permission="create_client" hideWhenUnauthorized>
+          <RoleGuard allowedRoles={['superadmin', 'admin', 'support_manager']}>
             <Button variant="fill">Create Client</Button>
-          </PermissionGuard>
+          </RoleGuard>
         </div>
       </div>
 

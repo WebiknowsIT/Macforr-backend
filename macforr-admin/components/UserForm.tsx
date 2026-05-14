@@ -48,7 +48,13 @@ const createUserSchema = z
       .trim()
       .min(10, 'Phone number must be at least 10 digits.')
       .regex(/^[0-9+\-\s()]+$/, 'Use only numbers and phone symbols.'),
-    role: z.enum(['superadmin', 'admin', 'support_manager']),
+    role: z.enum([
+      'superadmin',
+      'admin',
+      'support_manager',
+      'corporate_admin',
+      'investor_admin',
+    ]),
     password: z.string().min(8, 'Password must be at least 8 characters.'),
     confirmPassword: z.string(),
   })
@@ -66,7 +72,13 @@ const editUserSchema = z
       .trim()
       .min(10, 'Phone number must be at least 10 digits.')
       .regex(/^[0-9+\-\s()]+$/, 'Use only numbers and phone symbols.'),
-    role: z.enum(['superadmin', 'admin', 'support_manager']),
+    role: z.enum([
+      'superadmin',
+      'admin',
+      'support_manager',
+      'corporate_admin',
+      'investor_admin',
+    ]),
     password: z.string(),
     confirmPassword: z.string(),
   })
@@ -107,6 +119,8 @@ type UserFormProps = {
 const roleOptions: Array<{ value: SystemUserRole; label: string }> = [
   { value: 'superadmin', label: 'Super Admin' },
   { value: 'admin', label: 'Admin' },
+  { value: 'corporate_admin', label: 'Corporate Admin' },
+  { value: 'investor_admin', label: 'Investor Admin' },
   { value: 'support_manager', label: 'Support Manager' },
 ]
 
@@ -119,6 +133,36 @@ function getDefaultValues(mode: 'create' | 'edit', user?: SystemUser): UserFormV
     password: '',
     confirmPassword: '',
   } satisfies UserFormValues
+}
+
+function normalizeSystemUser(payload: unknown): SystemUser | null {
+  if (!payload || typeof payload !== 'object') {
+    return null
+  }
+
+  const source = payload as Record<string, unknown>
+  const candidate = (source.user ?? source) as Record<string, unknown>
+
+  const id = String(candidate.id ?? '')
+  const name = String(candidate.name ?? '')
+  const email = String(candidate.email ?? '')
+  const phone = String(candidate.phone ?? candidate.phone_number ?? '')
+  const role = candidate.role as SystemUserRole | undefined
+
+  if (!id || !name || !email || !phone || !role) {
+    return null
+  }
+
+  return {
+    id,
+    name,
+    email,
+    phone,
+    role,
+    status: (candidate.status as SystemUser['status']) ?? 'active',
+    created_at: String(candidate.created_at ?? new Date().toISOString()),
+    updated_at: String(candidate.updated_at ?? new Date().toISOString()),
+  }
 }
 
 export default function UserForm({ mode, userId }: UserFormProps) {
@@ -144,7 +188,12 @@ export default function UserForm({ mode, userId }: UserFormProps) {
           return
         }
 
-        form.reset(getDefaultValues('edit', response.data))
+        const normalizedUser = normalizeSystemUser(response.data)
+        if (!normalizedUser) {
+          throw new Error('Received invalid user details from API.')
+        }
+
+        form.reset(getDefaultValues('edit', normalizedUser))
       })
       .catch((error) => {
         if (!active) {
@@ -265,7 +314,7 @@ export default function UserForm({ mode, userId }: UserFormProps) {
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>User Role</FormLabel>
-                    <Select onValueChange={field.onChange} defaultValue={field.value}>
+                    <Select onValueChange={field.onChange} value={field.value}>
                       <FormControl>
                         <SelectTrigger>
                           <SelectValue placeholder="Select role" />

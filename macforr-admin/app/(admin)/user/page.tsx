@@ -196,6 +196,11 @@ export default function UserManagement() {
               onSelect: () => router.push(`/user/${row.id}/edit`),
             },
             {
+              label: 'Permissions',
+              onSelect: () =>
+                router.push(`/rbac/user-overrides?userId=${encodeURIComponent(row.id)}`),
+            },
+            {
               label: 'Delete',
               onSelect: () => handleDeleteUser(row),
               destructive: true,

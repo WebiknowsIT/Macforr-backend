@@ -1,4 +1,4 @@
-export type SystemUserRole = 'superadmin' | 'admin' | 'support_manager'
+export type SystemUserRole = 'superadmin' | 'corporate_admin' | 'investor_admin' | 'admin' | 'support_manager'
 
 export type SystemUserStatus = 'active' | 'inactive' | 'blocked' | 'suspended'
 

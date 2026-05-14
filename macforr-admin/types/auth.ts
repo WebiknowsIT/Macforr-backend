@@ -1,4 +1,9 @@
-export type AdminRole = 'superadmin' | 'admin' | 'support_manager'
+export type AdminRole =
+  | 'superadmin'
+  | 'admin'
+  | 'support_manager'
+  | 'corporate'
+  | 'investor'
 
 export type AdminStatus = 'active' | 'inactive' | 'blocked' | 'suspended'
 
