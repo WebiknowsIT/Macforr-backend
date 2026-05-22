@@ -762,9 +762,15 @@ async function logout({ user, context }) {
   };
 }
 
+async function issueUserSession(user, context) {
+  const profile = await checkProfileStatus(user);
+  return createSession(user, context, profile);
+}
+
 module.exports = {
   adminLogin,
   getProfile,
+  issueUserSession,
   logout,
   refreshSession,
   registerCorporate,
