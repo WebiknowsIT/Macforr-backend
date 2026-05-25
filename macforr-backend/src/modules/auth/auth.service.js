@@ -9,6 +9,7 @@ const {
   createReferralLink,
   findReferrerByCode,
 } = require('../../shared/services/referral.service');
+const emailService = require('../../shared/services/email.service');
 
 const OTP_ROLES = ['investor', 'corporate'];
 const OTP_EXPIRY_MINUTES = Number(process.env.OTP_EXPIRES_MINUTES || 10);
@@ -528,11 +529,18 @@ async function requestOtp({ identifier, role, context }) {
   });
 
   const response = {
-    message: 'OTP generated successfully',
+    message: isEmail(normalizedIdentifier) ? 'OTP sent to your email' : 'OTP generated successfully',
     expiresAt,
   };
 
-  if (process.env.NODE_ENV !== 'production') {
+  if (isEmail(normalizedIdentifier)) {
+    await emailService.sendOtpEmail({
+      to: normalizedIdentifier,
+      otp,
+      purpose: 'login',
+      expiresInMinutes: OTP_EXPIRY_MINUTES,
+    });
+  } else if (process.env.NODE_ENV !== 'production') {
     response.otp = otp;
   }
 

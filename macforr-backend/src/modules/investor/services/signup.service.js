@@ -4,6 +4,7 @@ const db = require('../../../config/db');
 const AppError = require('../../../shared/errors/AppError');
 const { createAuditLog } = require('../../../shared/utils/auditLogger');
 const { buildUniqueReferralCode } = require('../../../shared/services/referral.service');
+const emailService = require('../../../shared/services/email.service');
 const authService = require('../../auth/auth.service');
 const { SIGNUP_STEP, OTP_PURPOSE } = require('../constants/signupSteps');
 
@@ -141,7 +142,14 @@ async function issueOtp({ userId, identifier, channel, purpose }) {
     expiresAt,
   };
 
-  if (process.env.NODE_ENV !== 'production') {
+  if (channel === 'email') {
+    await emailService.sendOtpEmail({
+      to: normalizedIdentifier,
+      otp,
+      purpose,
+      expiresInMinutes: OTP_EXPIRY_MINUTES,
+    });
+  } else if (process.env.NODE_ENV !== 'production') {
     response.otp = otp;
   }
 
