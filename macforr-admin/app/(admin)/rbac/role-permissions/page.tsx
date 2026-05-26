@@ -135,7 +135,7 @@ export default function RolePermissionsPage() {
 
           <Button
             type="button"
-            variant="fill"
+            variant="primary"
             className="mt-4"
             disabled={saving}
             onClick={() => void onSave()}

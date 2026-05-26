@@ -203,7 +203,7 @@ export default function UserOverridesPage() {
 
       <Button
         type="button"
-        variant="fill"
+        variant="primary"
         className="mt-4"
         onClick={() => void onSave()}
         disabled={saving}

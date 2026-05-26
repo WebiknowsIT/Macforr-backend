@@ -1,8 +1,11 @@
 'use client'
 
-import { useState } from 'react'
+import { Suspense, useState } from 'react'
+
+import { PageLoader } from '@/components/ui/page-loader'
 
 import Navbar from '@/components/layout/Navbar'
+import NavigationLoader from '@/components/layout/NavigationLoader'
 import Sidebar from '@/components/layout/Sidebar'
 import { Sheet, SheetContent } from '@/components/ui/sheet'
 import type { AdminSessionUser } from '@/types/auth'
@@ -42,7 +45,17 @@ export default function AdminShell({
           currentUser={currentUser}
           onMenuClick={() => setMobileMenuOpen(true)}
         />
-        <main className="p-4 sm:p-6 lg:p-8">{children}</main>
+        <main className="p-4 sm:p-6 lg:p-8">
+          <Suspense
+            fallback={
+              <div className="flex min-h-[calc(100vh-5rem)] w-full items-center justify-center">
+                <PageLoader label="" />
+              </div>
+            }
+          >
+            <NavigationLoader>{children}</NavigationLoader>
+          </Suspense>
+        </main>
       </div>
     </div>
   )

@@ -1,6 +1,6 @@
 'use client'
 
-import { Skeleton } from '@/components/ui/skeleton'
+import { PageLoader } from '@/components/ui/page-loader'
 import { usePermissions } from '@/lib/rbac/hooks'
 import { UnauthorizedScreen } from '@/components/guards/UnauthorizedScreen'
 
@@ -24,7 +24,7 @@ export function PermissionGuard({
   const { loading, hasPermission, canAny, canAll } = usePermissions()
 
   if (loading) {
-    return <Skeleton className="h-10 w-full" />
+    return <PageLoader label="Checking permissions..." />
   }
 
   const isAllowed =

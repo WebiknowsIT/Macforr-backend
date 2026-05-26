@@ -101,7 +101,7 @@ export default function RolesPage() {
             placeholder="Role name"
             required
           />
-          <Button type="submit" variant="fill" disabled={submitting}>
+          <Button type="submit" variant="primary" disabled={submitting}>
             {submitting ? 'Saving...' : 'Create'}
           </Button>
         </div>
@@ -138,7 +138,7 @@ export default function RolesPage() {
                       <Button
                         type="button"
                         size="sm"
-                        variant="fill"
+                        variant="primary"
                         disabled={submitting}
                         onClick={() => void onSaveRole(role.id)}
                       >

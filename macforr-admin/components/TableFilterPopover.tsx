@@ -104,7 +104,7 @@ export default function TableFilterPopover({
             <div />
           )}
           <DialogClose asChild>
-            <Button variant="fill">Apply</Button>
+            <Button variant="primary">Apply</Button>
           </DialogClose>
         </DialogFooter>
       </DialogContent>

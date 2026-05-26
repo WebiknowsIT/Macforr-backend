@@ -90,7 +90,7 @@ export default function AddLoanPage() {
             <Button type="button" variant="outline" asChild>
               <Link href="/loan-management">Cancel</Link>
             </Button>
-            <Button type="submit" variant="fill" disabled={submitting}>
+            <Button type="submit" variant="primary" disabled={submitting}>
               {submitting ? 'Creating...' : 'Create Loan'}
             </Button>
           </CardFooter>
