@@ -10,10 +10,11 @@ router.post('/signup/phone', signupController.submitPhone);
 router.post('/signup/verify-phone-otp', signupTokenMiddleware, signupController.verifyPhoneOtp);
 router.post('/signup/email', signupTokenMiddleware, signupController.submitEmail);
 router.post('/signup/verify-email-otp', signupTokenMiddleware, signupController.verifyEmailOtp);
+router.post('/signup/mpin', signupTokenMiddleware, signupController.setMpin);
 router.post('/signup/pan', signupTokenMiddleware, signupController.submitPan);
 router.get('/signup/status', signupTokenMiddleware, signupController.getSignupStatus);
 
-router.post('/login', authController.requestInvestorOtp);
+router.post('/login', authController.investorMpinLogin);
 router.post('/refresh-token', authController.refreshToken);
 router.get('/profile', authMiddleware, authController.getProfile);
 router.post('/logout', authMiddleware, authController.logout);

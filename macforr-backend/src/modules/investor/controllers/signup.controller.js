@@ -92,6 +92,27 @@ const verifyEmailOtp = asyncHandler(async (req, res) => {
   });
 });
 
+const setMpin = asyncHandler(async (req, res) => {
+  const { mpin, confirmMpin } = req.body;
+
+  if (!mpin || !confirmMpin) {
+    throw new AppError('mpin and confirmMpin are required', 400);
+  }
+
+  const data = await signupService.setMpin({
+    userId: req.signupUserId,
+    mpin,
+    confirmMpin,
+    context: buildRequestContext(req),
+  });
+
+  res.json({
+    success: true,
+    message: 'M-PIN set successfully',
+    data,
+  });
+});
+
 const submitPan = asyncHandler(async (req, res) => {
   const { fullName, pan, dob } = req.body;
 
@@ -127,6 +148,7 @@ module.exports = {
   verifyPhoneOtp,
   submitEmail,
   verifyEmailOtp,
+  setMpin,
   submitPan,
   getSignupStatus,
 };

@@ -168,6 +168,26 @@ const verifyInvestorOtp = asyncHandler(async (req, res) => {
   });
 });
 
+const investorMpinLogin = asyncHandler(async (req, res) => {
+  const { email, mpin } = req.body;
+
+  if (!email || !mpin) {
+    throw new AppError('email and mpin are required', 400);
+  }
+
+  const data = await authService.investorMpinLogin({
+    email,
+    mpin,
+    context: buildRequestContext(req),
+  });
+
+  res.json({
+    success: true,
+    message: 'Login successful',
+    data,
+  });
+});
+
 const verifyCorporateOtp = asyncHandler(async (req, res) => {
   const { identifier, otp } = req.body;
 
@@ -227,6 +247,7 @@ const logout = asyncHandler(async (req, res) => {
 module.exports = {
   adminLogin,
   getProfile,
+  investorMpinLogin,
   logout,
   registerCorporate,
   registerInvestor,

@@ -313,7 +313,24 @@
           }
         },
         {
-          "name": "Signup — 5. PAN (complete + login)",
+          "name": "Signup — 5. Set M-PIN",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{signupToken}}", "type": "string" }]
+            },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"mpin\": \"1234\",\n  \"confirmMpin\": \"1234\"\n}"
+            },
+            "url": "{{baseUrl}}/api/investor/signup/mpin",
+            "description": "After email OTP verified. nextStep=pan. M-PIN must be exactly 4 digits."
+          }
+        },
+        {
+          "name": "Signup — 6. PAN (complete + login)",
           "request": {
             "auth": {
               "type": "bearer",
@@ -326,7 +343,7 @@
               "raw": "{\n  \"fullName\": \"Jane Doe\",\n  \"pan\": \"ABCDE1234F\",\n  \"dob\": \"1990-01-15\"\n}"
             },
             "url": "{{baseUrl}}/api/investor/signup/pan",
-            "description": "Returns data.accessToken and data.refreshToken on success (same shape as old verify-login)."
+            "description": "Requires M-PIN set first. Returns data.accessToken and data.refreshToken on success."
           }
         },
         {
@@ -342,16 +359,16 @@
           }
         },
         {
-          "name": "Login — request OTP",
+          "name": "Login — M-PIN",
           "request": {
             "method": "POST",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"identifier\": \"investor@example.com\"\n}"
+              "raw": "{\n  \"email\": \"investor@example.com\",\n  \"mpin\": \"1234\"\n}"
             },
             "url": "{{baseUrl}}/api/investor/login",
-            "description": "identifier: email or phone (registered investor)."
+            "description": "email + mpin. Returns accessToken and refreshToken."
           }
         },
         {

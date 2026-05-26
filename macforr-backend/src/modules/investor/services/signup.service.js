@@ -6,6 +6,7 @@ const { createAuditLog } = require('../../../shared/utils/auditLogger');
 const { buildUniqueReferralCode } = require('../../../shared/services/referral.service');
 const emailService = require('../../../shared/services/email.service');
 const authService = require('../../auth/auth.service');
+const { validateMpinPair } = require('../../../shared/utils/mpin');
 const { SIGNUP_STEP, OTP_PURPOSE } = require('../constants/signupSteps');
 
 const OTP_EXPIRY_MINUTES = Number(process.env.OTP_EXPIRES_MINUTES || 10);
@@ -67,8 +68,10 @@ function buildNextStepResponse({ signupStep, skipMobileOtp, userId, signupToken,
 
   if (signupStep >= SIGNUP_STEP.COMPLETED) {
     nextStep = 'completed';
-  } else if (signupStep === SIGNUP_STEP.EMAIL_VERIFIED) {
+  } else if (signupStep === SIGNUP_STEP.MPIN_SET) {
     nextStep = 'pan';
+  } else if (signupStep === SIGNUP_STEP.EMAIL_VERIFIED) {
+    nextStep = 'mpin';
   } else if (signupStep === SIGNUP_STEP.EMAIL) {
     nextStep = 'verify_email_otp';
   } else if (signupStep === SIGNUP_STEP.PHONE_DONE) {
@@ -535,11 +538,70 @@ async function verifyEmailOtp({ userId, otp, context }) {
   });
 }
 
-async function submitPan({ userId, fullName, pan, dob, context }) {
+async function setMpin({ userId, mpin, confirmMpin, context }) {
   const { user, investor } = await loadSignupUser(userId);
 
   if (investor.signup_step < SIGNUP_STEP.EMAIL_VERIFIED) {
-    throw new AppError('Please verify email before submitting PAN details', 400);
+    throw new AppError('Please verify email before setting M-PIN', 400);
+  }
+
+  if (user.mpin_hash) {
+    throw new AppError('M-PIN is already set', 409);
+  }
+
+  const normalizedMpin = validateMpinPair(mpin, confirmMpin);
+  const mpinHash = await bcrypt.hash(normalizedMpin, 10);
+
+  await db.transaction(async (trx) => {
+    await trx('users')
+      .where({ id: user.id })
+      .update({
+        mpin_hash: mpinHash,
+        mpin_set_at: trx.fn.now(),
+        updated_at: trx.fn.now(),
+      });
+
+    await trx('investors')
+      .where({ id: investor.id })
+      .update({
+        signup_step: SIGNUP_STEP.MPIN_SET,
+        updated_at: trx.fn.now(),
+      });
+  });
+
+  await createAuditLog({
+    userId: user.id,
+    userRole: 'investor',
+    module: 'auth',
+    action: 'update',
+    status: 'success',
+    referenceId: user.id,
+    referenceType: 'user',
+    meta: { stage: 'investor_signup_mpin_set' },
+    ipAddress: context.ipAddress,
+    userAgent: context.userAgent,
+  });
+
+  return buildNextStepResponse({
+    signupStep: SIGNUP_STEP.MPIN_SET,
+    skipMobileOtp: user.skip_mobile_otp,
+    userId: user.id,
+    signupToken: buildSignupToken(user.id),
+    extra: {
+      isMpinSet: true,
+    },
+  });
+}
+
+async function submitPan({ userId, fullName, pan, dob, context }) {
+  const { user, investor } = await loadSignupUser(userId);
+
+  if (investor.signup_step < SIGNUP_STEP.MPIN_SET) {
+    throw new AppError('Please set your M-PIN before submitting PAN details', 400);
+  }
+
+  if (!user.mpin_hash) {
+    throw new AppError('M-PIN is required to complete signup', 400);
   }
 
   if (!fullName || !pan || !dob) {
@@ -640,6 +702,7 @@ async function getSignupStatus({ userId }) {
       email: isPendingSignupEmail(user.email) ? null : user.email,
       isPhoneVerified: investor.is_phone_verified,
       isEmailVerified: investor.is_email_verified,
+      isMpinSet: Boolean(user.mpin_hash),
       pan: investor.pan || null,
     },
   });
@@ -650,6 +713,7 @@ module.exports = {
   verifyPhoneOtp,
   submitEmail,
   verifyEmailOtp,
+  setMpin,
   submitPan,
   getSignupStatus,
 };

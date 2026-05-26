@@ -3,7 +3,8 @@ const SIGNUP_STEP = {
   PHONE_DONE: 2,
   EMAIL: 3,
   EMAIL_VERIFIED: 4,
-  COMPLETED: 5,
+  MPIN_SET: 5,
+  COMPLETED: 6,
 };
 
 const OTP_PURPOSE = {
