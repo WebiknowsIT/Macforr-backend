@@ -1,24 +1,26 @@
+'use client'
+
 import Link from 'next/link'
-import { notFound } from 'next/navigation'
 import {
   ArrowLeft,
-  BadgeIndianRupee,
-  CalendarClock,
-  CreditCard,
-  Receipt,
+  Loader2,
   UserCircle2,
 } from 'lucide-react'
+import { use, useEffect, useState } from 'react'
+import toast from 'react-hot-toast'
 
 import { StatusBadge } from '@/components/StatusBadge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { investors, transactions } from '@/lib/data'
+import { getTransaction } from '@/services/admin-api/transactions'
+import type { AdminTransaction } from '@/types/transactions'
 
-const investmentTypeLabels = {
-  unlisted_shares: 'Unlisted Shares',
-  gold: 'Gold',
-  silver: 'Silver',
-  fixed_deposit: 'Fixed Deposit',
+const transactionTypeLabels = {
+  buy: 'Buy',
+  sell: 'Sell',
+  deposit: 'Deposit',
+  withdrawal: 'Withdrawal',
+  fee: 'Fee',
 } as const
 
 function formatCurrency(amount: number) {
@@ -39,17 +41,55 @@ function formatDate(value: string) {
   })
 }
 
-export default async function TransactionDetailsPage(
-  props: PageProps<'/transactions/[id]'>,
-) {
-  const { id } = await props.params
-  const transaction = transactions.find((item) => item.id === id)
+type TransactionDetailsPageProps = {
+  params: Promise<{ id: string }>
+}
 
-  if (!transaction) {
-    notFound()
+export default function TransactionDetailsPage({ params }: TransactionDetailsPageProps) {
+  const { id } = use(params)
+  const [transaction, setTransaction] = useState<AdminTransaction | null>(null)
+  const [isLoading, setIsLoading] = useState(true)
+
+  useEffect(() => {
+    async function loadTransaction() {
+      setIsLoading(true)
+      try {
+        const response = await getTransaction(id)
+        setTransaction(response.data)
+      } catch (error) {
+        toast.error(
+          error instanceof Error ? error.message : 'Unable to load transaction.'
+        )
+        setTransaction(null)
+      } finally {
+        setIsLoading(false)
+      }
+    }
+
+    void loadTransaction()
+  }, [id])
+
+  if (isLoading) {
+    return (
+      <div className="flex min-h-[320px] items-center justify-center">
+        <Loader2 className="h-6 w-6 animate-spin text-slate-500" />
+      </div>
+    )
   }
 
-  const investor = investors.find((item) => item.id === transaction.investorId)
+  if (!transaction) {
+    return (
+      <div className="space-y-4">
+        <p className="text-sm text-slate-600">Transaction not found.</p>
+        <Button asChild variant="outline">
+          <Link href="/transactions">
+            <ArrowLeft className="h-4 w-4" />
+            Back to Transactions
+          </Link>
+        </Button>
+      </div>
+    )
+  }
 
   return (
     <div className="space-y-6">
@@ -65,11 +105,13 @@ export default async function TransactionDetailsPage(
             </div>
             <div>
               <p className="text-sm font-medium text-slate-500">Transaction Type</p>
-              <p className="mt-1 text-sm text-slate-900">{investmentTypeLabels[transaction.type]}</p>
+              <p className="mt-1 text-sm text-slate-900">
+                {transactionTypeLabels[transaction.type] ?? transaction.type}
+              </p>
             </div>
             <div>
-              <p className="text-sm font-medium text-slate-500">Asset Name</p>
-              <p className="mt-1 text-sm text-slate-900">{transaction.assetName}</p>
+              <p className="text-sm font-medium text-slate-500">Unlisted Share</p>
+              <p className="mt-1 text-sm text-slate-900">{transaction.unlistedShareName ?? '-'}</p>
             </div>
             <div>
               <p className="text-sm font-medium text-slate-500">Created At</p>
@@ -81,7 +123,13 @@ export default async function TransactionDetailsPage(
             </div>
             <div>
               <p className="text-sm font-medium text-slate-500">Quantity</p>
-              <p className="mt-1 text-sm text-slate-900">{transaction.quantity}</p>
+              <p className="mt-1 text-sm text-slate-900">{transaction.quantity ?? '-'}</p>
+            </div>
+            <div>
+              <p className="text-sm font-medium text-slate-500">Status</p>
+              <div className="mt-1">
+                <StatusBadge status={transaction.status} />
+              </div>
             </div>
           </CardContent>
         </Card>
@@ -97,28 +145,28 @@ export default async function TransactionDetailsPage(
                   <UserCircle2 className="h-5 w-5 text-slate-700" />
                 </div>
                 <div>
-                  <p className="font-medium text-slate-900">{transaction.investorName}</p>
-                  <p className="text-sm text-slate-500">{investor?.email ?? 'Email not available'}</p>
+                  <p className="font-medium text-slate-900">{transaction.investorName ?? '-'}</p>
+                  <p className="text-sm text-slate-500">{transaction.investorEmail ?? 'Email not available'}</p>
                 </div>
               </div>
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
                 <p className="text-sm font-medium text-slate-500">Investor ID</p>
-                <p className="mt-1 text-sm text-slate-900">{transaction.investorId}</p>
+                <p className="mt-1 text-sm text-slate-900">{transaction.investorId ?? '-'}</p>
               </div>
               <div>
-                <p className="text-sm font-medium text-slate-500">Corporate</p>
-                <p className="mt-1 text-sm text-slate-900">{investor?.corporateName ?? '-'}</p>
+                <p className="text-sm font-medium text-slate-500">Company</p>
+                <p className="mt-1 text-sm text-slate-900">{transaction.companyName ?? '-'}</p>
               </div>
               <div>
                 <p className="text-sm font-medium text-slate-500">Phone</p>
-                <p className="mt-1 text-sm text-slate-900">{investor?.phone ?? '-'}</p>
+                <p className="mt-1 text-sm text-slate-900">{transaction.investorPhone ?? '-'}</p>
               </div>
               <div>
-                <p className="text-sm font-medium text-slate-500">KYC Status</p>
+                <p className="text-sm font-medium text-slate-500">Reference No</p>
                 <div className="mt-1">
-                  {investor ? <StatusBadge status={investor.kycStatus} /> : '-'}
+                  <p className="text-sm text-slate-900">{transaction.referenceNo ?? '-'}</p>
                 </div>
               </div>
             </div>

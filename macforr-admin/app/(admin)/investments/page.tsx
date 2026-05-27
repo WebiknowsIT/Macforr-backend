@@ -88,7 +88,7 @@ function buildBucketDetails(bucket: InvestmentBucketKey): InvestmentDetailRow[] 
       .map((share) => {
         const shareTransactions = transactions.filter(
           (transaction) =>
-            transaction.type === 'unlisted_shares' && transaction.assetName === share.companyName,
+            transaction.type === 'unlisted_shares' && transaction.unlistedShareName === share.companyName,
         )
 
         return {
@@ -139,7 +139,7 @@ export default function InvestmentsPage() {
         const total = transactions
           .filter(
             (transaction) =>
-              transaction.type === 'unlisted_shares' && transaction.assetName === share.companyName,
+              transaction.type === 'unlisted_shares' && transaction.unlistedShareName === share.companyName,
           )
           .reduce((amount, transaction) => amount + transaction.amount, 0)
 
@@ -152,7 +152,7 @@ export default function InvestmentsPage() {
         const total = transactions
           .filter(
             (transaction) =>
-              transaction.type === 'unlisted_shares' && transaction.assetName === share.companyName,
+              transaction.type === 'unlisted_shares' && transaction.unlistedShareName === share.companyName,
           )
           .reduce((amount, transaction) => amount + transaction.amount, 0)
 

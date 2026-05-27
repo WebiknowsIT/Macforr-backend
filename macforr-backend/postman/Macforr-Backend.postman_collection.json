@@ -244,172 +244,608 @@
             "header": [],
             "url": "{{baseUrl}}/api/admin/investors/1"
           }
+        },
+        {
+          "name": "Sectors — list",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/sectors?page=1&search=",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "admin", "sectors"],
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "search", "value": "" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Sectors — options",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }]
+            },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/admin/sectors/options"
+          }
+        },
+        {
+          "name": "Sectors — create",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }]
+            },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Exchange\",\n  \"description\": \"Stock exchanges and market infrastructure\",\n  \"displayOrder\": 1,\n  \"status\": \"active\"\n}"
+            },
+            "url": "{{baseUrl}}/api/admin/sectors"
+          }
+        },
+        {
+          "name": "Sectors — get by id",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }]
+            },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/admin/sectors/1"
+          }
+        },
+        {
+          "name": "Sectors — update",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }]
+            },
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Exchange\",\n  \"status\": \"active\"\n}"
+            },
+            "url": "{{baseUrl}}/api/admin/sectors/1"
+          }
+        },
+        {
+          "name": "Sectors — delete",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }]
+            },
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/admin/sectors/1"
+          }
+        },
+        {
+          "name": "Companies — list",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/companies?page=1&search=",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "admin", "companies"],
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "search", "value": "" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Companies — create",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }]
+            },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sectorId\": 1,\n  \"name\": \"National Stock Exchange Ltd\",\n  \"symbol\": \"NSE\",\n  \"logoUrl\": \"https://example.com/nse.png\",\n  \"about\": \"Leading stock exchange in India.\",\n  \"strengths\": [\"Market leader\", \"Strong brand\"],\n  \"weaknesses\": [\"Regulatory exposure\"],\n  \"source\": \"system\",\n  \"status\": \"active\",\n  \"fundamentals\": {\n    \"exchange\": \"NSE\",\n    \"marketCap\": \"193501 Cr\",\n    \"peRatio\": 81\n  },\n  \"boardMembers\": [\n    { \"name\": \"Ashishkumar Chauhan\", \"designation\": \"Managing Director & CEO\" }\n  ],\n  \"documents\": [\n    { \"category\": \"Annual Reports\", \"label\": \"FY 2023\", \"fileUrl\": \"https://example.com/fy2023.pdf\" }\n  ]\n}"
+            },
+            "url": "{{baseUrl}}/api/admin/companies"
+          }
+        },
+        {
+          "name": "Companies — get by id",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }]
+            },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/admin/companies/1"
+          }
+        },
+        {
+          "name": "Companies — update",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }]
+            },
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sectorId\": 1,\n  \"name\": \"National Stock Exchange Ltd\",\n  \"status\": \"active\"\n}"
+            },
+            "url": "{{baseUrl}}/api/admin/companies/1"
+          }
+        },
+        {
+          "name": "Companies — delete",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }]
+            },
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/admin/companies/1"
+          }
+        },
+        {
+          "name": "Companies — options",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }]
+            },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/admin/companies/options"
+          }
+        },
+        {
+          "name": "Unlisted Shares — list",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/unlisted-shares?page=1&type=unlisted_share",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "admin", "unlisted-shares"],
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "type", "value": "unlisted_share" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Unlisted Shares — create",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }]
+            },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"companyId\": 1,\n  \"type\": \"unlisted_share\",\n  \"source\": \"system\",\n  \"name\": \"NSE Equity\",\n  \"price\": 1935.01,\n  \"availableQty\": 500,\n  \"minPurchaseQty\": 2,\n  \"settlementDate\": \"2024-04-17\",\n  \"status\": \"active\",\n  \"pricingTiers\": [\n    { \"minQty\": 2, \"maxQty\": 25, \"ratePerShare\": 1935.01 },\n    { \"minQty\": 26, \"maxQty\": 60, \"ratePerShare\": 1915.01 }\n  ]\n}"
+            },
+            "url": "{{baseUrl}}/api/admin/unlisted-shares"
+          }
+        },
+        {
+          "name": "Unlisted Shares — get by id",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }]
+            },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/admin/unlisted-shares/1"
+          }
+        },
+        {
+          "name": "Unlisted Shares — update",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }]
+            },
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"price\": 1940.01,\n  \"status\": \"active\"\n}"
+            },
+            "url": "{{baseUrl}}/api/admin/unlisted-shares/1"
+          }
+        },
+        {
+          "name": "Unlisted Shares — delete",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }]
+            },
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/admin/unlisted-shares/1"
+          }
         }
       ]
     },
     {
       "name": "Investor",
+      "description": "Investor app APIs. Use collection variables: signupToken (during signup), accessToken + refreshToken (after login).",
       "item": [
         {
-          "name": "Signup — 1. Phone (+91 sends OTP)",
-          "request": {
-            "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"phone\": \"9876543210\",\n  \"isdCode\": \"+91\"\n}"
+          "name": "Signup",
+          "description": "Onboarding flow. Bearer {{signupToken}} required from step 2 onward. Save signupToken from step 1 response.",
+          "item": [
+            {
+              "name": "1. Phone (+91 sends OTP)",
+              "request": {
+                "method": "POST",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"phone\": \"9876543210\",\n  \"isdCode\": \"+91\"\n}"
+                },
+                "url": "{{baseUrl}}/api/investor/signup/phone",
+                "description": "+91: nextStep=verify_phone_otp. Non-+91: skipMobileOtp=true, nextStep=email. Save data.signupToken to collection variable. Dev: data.otp.otp has OTP."
+              }
             },
-            "url": "{{baseUrl}}/api/investor/signup/phone",
-            "description": "+91: nextStep=verify_phone_otp. Non-+91: skipMobileOtp=true, nextStep=email. Save data.signupToken. Dev: data.otp.otp has OTP."
-          }
+            {
+              "name": "2. Verify phone OTP",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [{ "key": "token", "value": "{{signupToken}}", "type": "string" }]
+                },
+                "method": "POST",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"otp\": \"123456\"\n}"
+                },
+                "url": "{{baseUrl}}/api/investor/signup/verify-phone-otp",
+                "description": "Only for +91. Use Bearer signupToken."
+              }
+            },
+            {
+              "name": "3. Email (send OTP)",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [{ "key": "token", "value": "{{signupToken}}", "type": "string" }]
+                },
+                "method": "POST",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"investor@example.com\"\n}"
+                },
+                "url": "{{baseUrl}}/api/investor/signup/email"
+              }
+            },
+            {
+              "name": "4. Verify email OTP",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [{ "key": "token", "value": "{{signupToken}}", "type": "string" }]
+                },
+                "method": "POST",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"otp\": \"123456\"\n}"
+                },
+                "url": "{{baseUrl}}/api/investor/signup/verify-email-otp"
+              }
+            },
+            {
+              "name": "5. Set M-PIN",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [{ "key": "token", "value": "{{signupToken}}", "type": "string" }]
+                },
+                "method": "POST",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"mpin\": \"1234\",\n  \"confirmMpin\": \"1234\"\n}"
+                },
+                "url": "{{baseUrl}}/api/investor/signup/mpin",
+                "description": "After email OTP verified. nextStep=pan. M-PIN must be exactly 4 digits."
+              }
+            },
+            {
+              "name": "6. PAN (complete + login)",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [{ "key": "token", "value": "{{signupToken}}", "type": "string" }]
+                },
+                "method": "POST",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"fullName\": \"Jane Doe\",\n  \"pan\": \"ABCDE1234F\",\n  \"dob\": \"1990-01-15\"\n}"
+                },
+                "url": "{{baseUrl}}/api/investor/signup/pan",
+                "description": "Requires M-PIN set first. Returns data.accessToken and data.refreshToken on success."
+              }
+            },
+            {
+              "name": "Status (resume)",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [{ "key": "token", "value": "{{signupToken}}", "type": "string" }]
+                },
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/api/investor/signup/status",
+                "description": "Resume incomplete signup. Returns current step."
+              }
+            }
+          ]
         },
         {
-          "name": "Signup — 2. Verify phone OTP",
-          "request": {
-            "auth": {
-              "type": "bearer",
-              "bearer": [{ "key": "token", "value": "{{signupToken}}", "type": "string" }]
+          "name": "Auth",
+          "description": "Login, token refresh, and logout. Save accessToken and refreshToken from login response.",
+          "item": [
+            {
+              "name": "Login — M-PIN",
+              "request": {
+                "method": "POST",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"investor@example.com\",\n  \"mpin\": \"1234\"\n}"
+                },
+                "url": "{{baseUrl}}/api/investor/login",
+                "description": "email + mpin. Returns accessToken and refreshToken."
+              }
             },
-            "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"otp\": \"123456\"\n}"
+            {
+              "name": "Refresh token",
+              "request": {
+                "method": "POST",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}"
+                },
+                "url": "{{baseUrl}}/api/investor/refresh-token"
+              }
             },
-            "url": "{{baseUrl}}/api/investor/signup/verify-phone-otp",
-            "description": "Only for +91. Use Bearer signupToken."
-          }
-        },
-        {
-          "name": "Signup — 3. Email (send OTP)",
-          "request": {
-            "auth": {
-              "type": "bearer",
-              "bearer": [{ "key": "token", "value": "{{signupToken}}", "type": "string" }]
-            },
-            "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"email\": \"investor@example.com\"\n}"
-            },
-            "url": "{{baseUrl}}/api/investor/signup/email"
-          }
-        },
-        {
-          "name": "Signup — 4. Verify email OTP",
-          "request": {
-            "auth": {
-              "type": "bearer",
-              "bearer": [{ "key": "token", "value": "{{signupToken}}", "type": "string" }]
-            },
-            "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"otp\": \"123456\"\n}"
-            },
-            "url": "{{baseUrl}}/api/investor/signup/verify-email-otp"
-          }
-        },
-        {
-          "name": "Signup — 5. Set M-PIN",
-          "request": {
-            "auth": {
-              "type": "bearer",
-              "bearer": [{ "key": "token", "value": "{{signupToken}}", "type": "string" }]
-            },
-            "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"mpin\": \"1234\",\n  \"confirmMpin\": \"1234\"\n}"
-            },
-            "url": "{{baseUrl}}/api/investor/signup/mpin",
-            "description": "After email OTP verified. nextStep=pan. M-PIN must be exactly 4 digits."
-          }
-        },
-        {
-          "name": "Signup — 6. PAN (complete + login)",
-          "request": {
-            "auth": {
-              "type": "bearer",
-              "bearer": [{ "key": "token", "value": "{{signupToken}}", "type": "string" }]
-            },
-            "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"fullName\": \"Jane Doe\",\n  \"pan\": \"ABCDE1234F\",\n  \"dob\": \"1990-01-15\"\n}"
-            },
-            "url": "{{baseUrl}}/api/investor/signup/pan",
-            "description": "Requires M-PIN set first. Returns data.accessToken and data.refreshToken on success."
-          }
-        },
-        {
-          "name": "Signup — status (resume)",
-          "request": {
-            "auth": {
-              "type": "bearer",
-              "bearer": [{ "key": "token", "value": "{{signupToken}}", "type": "string" }]
-            },
-            "method": "GET",
-            "header": [],
-            "url": "{{baseUrl}}/api/investor/signup/status"
-          }
-        },
-        {
-          "name": "Login — M-PIN",
-          "request": {
-            "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"email\": \"investor@example.com\",\n  \"mpin\": \"1234\"\n}"
-            },
-            "url": "{{baseUrl}}/api/investor/login",
-            "description": "email + mpin. Returns accessToken and refreshToken."
-          }
-        },
-        {
-          "name": "Refresh token",
-          "request": {
-            "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}"
-            },
-            "url": "{{baseUrl}}/api/investor/refresh-token"
-          }
+            {
+              "name": "Logout",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }]
+                },
+                "method": "POST",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}"
+                },
+                "url": "{{baseUrl}}/api/investor/logout"
+              }
+            }
+          ]
         },
         {
           "name": "Profile",
-          "request": {
-            "auth": {
-              "type": "bearer",
-              "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }]
-            },
-            "method": "GET",
-            "header": [],
-            "url": "{{baseUrl}}/api/investor/profile"
-          }
+          "description": "Authenticated investor profile.",
+          "item": [
+            {
+              "name": "Get profile",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }]
+                },
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/api/investor/profile"
+              }
+            }
+          ]
         },
         {
-          "name": "Logout",
-          "request": {
-            "auth": {
-              "type": "bearer",
-              "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }]
+          "name": "Unlisted Shares",
+          "description": "Unlisted share catalog, detail, pricing, chart, and quote APIs.",
+          "item": [
+            {
+              "name": "List unlisted shares",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }]
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/investor/unlisted-shares?type=unlisted_share&page=1&limit=20",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "investor", "unlisted-shares"],
+                  "query": [
+                    { "key": "type", "value": "unlisted_share" },
+                    { "key": "page", "value": "1" },
+                    { "key": "limit", "value": "20" }
+                  ]
+                }
+              }
             },
-            "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}"
+            {
+              "name": "Unlisted share detail",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }]
+                },
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/api/investor/unlisted-shares/1",
+                "description": "Full unlisted share + company + latest insight."
+              }
             },
-            "url": "{{baseUrl}}/api/investor/logout"
-          }
+            {
+              "name": "Unlisted share price history (chart)",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }]
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/investor/unlisted-shares/1/price-history?range=1M",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "investor", "unlisted-shares", "1", "price-history"],
+                  "query": [{ "key": "range", "value": "1M", "description": "1M | 3M | 6M | 1Y | 3Y | 5Y" }]
+                },
+                "description": "Chart data for unlisted share detail screen."
+              }
+            },
+            {
+              "name": "Unlisted share quote",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }]
+                },
+                "method": "POST",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"quantity\": 10\n}"
+                },
+                "url": "{{baseUrl}}/api/investor/unlisted-shares/1/quote",
+                "description": "Calculate rate and total for given quantity."
+              }
+            }
+          ]
+        },
+        {
+          "name": "Insights",
+          "description": "Published news/articles for investors.",
+          "item": [
+            {
+              "name": "Detail",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }]
+                },
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/api/investor/insights/1"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Transactions",
+          "description": "Buy flow: initiate order, list, detail, update status (e.g. Digio callback).",
+          "item": [
+            {
+              "name": "Initiate buy",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }]
+                },
+                "method": "POST",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"unlistedShareId\": 1,\n  \"quantity\": 10,\n  \"remarks\": \"Test order from Postman\"\n}"
+                },
+                "url": "{{baseUrl}}/api/investor/transactions/initiate"
+              }
+            },
+            {
+              "name": "List",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }]
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/investor/transactions?page=1&limit=10",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "investor", "transactions"],
+                  "query": [
+                    { "key": "page", "value": "1" },
+                    { "key": "limit", "value": "10" }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Detail",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }]
+                },
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/api/investor/transactions/1"
+              }
+            },
+            {
+              "name": "Update status",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }]
+                },
+                "method": "POST",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"status\": \"success\",\n  \"externalTxnId\": \"digio-123\",\n  \"remarks\": \"Signature completed\"\n}"
+                },
+                "url": "{{baseUrl}}/api/investor/transactions/1/status",
+                "description": "status: processing | success | failed | cancelled"
+              }
+            }
+          ]
         }
       ]
     },

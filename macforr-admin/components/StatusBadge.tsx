@@ -22,8 +22,10 @@ const statusConfig = {
   
   // Transaction Status
   completed: { label: 'Completed', className: 'bg-green-50 text-green-700 border-green-200' },
+  success: { label: 'Success', className: 'bg-green-50 text-green-700 border-green-200' },
   processing: { label: 'Processing', className: 'bg-blue-50 text-blue-700 border-blue-200' },
   failed: { label: 'Failed', className: 'bg-red-50 text-red-700 border-red-200' },
+  cancelled: { label: 'Cancelled', className: 'bg-slate-100 text-slate-700 border-slate-200' },
   
   // Sync Status
   synced: { label: 'Synced', className: 'bg-green-50 text-green-700 border-green-200' },

@@ -229,7 +229,7 @@ export default async function CorporateDetailsPage(props: PageProps<'/corporates
                   <TableRow key={transaction.id}>
                     <TableCell>
                       <div>
-                        <p className="font-medium text-gray-900">{transaction.assetName}</p>
+                        <p className="font-medium text-gray-900">{transaction.unlistedShareName}</p>
                         <p className="text-sm text-gray-500">{transaction.id}</p>
                       </div>
                     </TableCell>
