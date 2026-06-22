@@ -452,7 +452,7 @@
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"companyId\": 1,\n  \"type\": \"unlisted_share\",\n  \"source\": \"system\",\n  \"name\": \"NSE Equity\",\n  \"price\": 1935.01,\n  \"availableQty\": 500,\n  \"minPurchaseQty\": 2,\n  \"settlementDate\": \"2024-04-17\",\n  \"status\": \"active\",\n  \"pricingTiers\": [\n    { \"minQty\": 2, \"maxQty\": 25, \"ratePerShare\": 1935.01 },\n    { \"minQty\": 26, \"maxQty\": 60, \"ratePerShare\": 1915.01 }\n  ]\n}"
+              "raw": "{\n  \"unlistedCompanyId\": 1,\n  \"type\": \"unlisted_share\",\n  \"source\": \"system\",\n  \"name\": \"NSE Equity\",\n  \"price\": 1935.01,\n  \"availableQty\": 500,\n  \"minPurchaseQty\": 2,\n  \"settlementDate\": \"2024-04-17\",\n  \"status\": \"active\",\n  \"pricingTiers\": [\n    { \"minQty\": 2, \"maxQty\": 25, \"ratePerShare\": 1935.01 },\n    { \"minQty\": 26, \"maxQty\": 60, \"ratePerShare\": 1915.01 }\n  ]\n}"
             },
             "url": "{{baseUrl}}/api/admin/unlisted-shares"
           }
@@ -722,6 +722,18 @@
               }
             },
             {
+              "name": "Unlisted share pricing tiers",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }]
+                },
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/api/investor/unlisted-shares/1/pricing"
+              }
+            },
+            {
               "name": "Unlisted share price history (chart)",
               "request": {
                 "auth": {
@@ -762,6 +774,26 @@
           "name": "Insights",
           "description": "Published news/articles for investors.",
           "item": [
+            {
+              "name": "List",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }]
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/investor/insights?page=1&limit=10",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "investor", "insights"],
+                  "query": [
+                    { "key": "page", "value": "1" },
+                    { "key": "limit", "value": "10" }
+                  ]
+                }
+              }
+            },
             {
               "name": "Detail",
               "request": {

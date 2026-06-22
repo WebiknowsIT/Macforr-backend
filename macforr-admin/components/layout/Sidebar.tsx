@@ -71,38 +71,35 @@ export default function Sidebar({
 
             if (item.children) {
               const parentItem = (
-                <div
+                <button
+                  type="button"
+                  onClick={() =>
+                    !isCollapsed && setOpenMenu(openMenu === item.label ? null : item.label)
+                  }
                   className={`flex w-full rounded-xl transition ${
                     isParentActive
                       ? 'bg-blue-50/80 text-blue-700 font-medium'
                       : 'text-slate-600 hover:bg-slate-200 hover:text-slate-900'
                   } ${isCollapsed ? 'justify-center px-2 py-3' : 'items-center px-3 py-2.5'}`}
+                  aria-expanded={!isCollapsed && openMenu === item.label}
+                  aria-label={
+                    openMenu === item.label ? `Collapse ${item.label}` : `Expand ${item.label}`
+                  }
                 >
                   <item.icon
                     className={`size-5 flex-shrink-0 ${isCollapsed ? '' : 'mr-3'}`}
                   />
                   {!isCollapsed && <span className="text-sm">{item.label}</span>}
                   {!isCollapsed && (
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setOpenMenu(openMenu === item.label ? null : item.label)
-                      }
-                      className="ml-auto rounded-md p-1 transition hover:bg-white/70"
-                      aria-label={
-                        openMenu === item.label
-                          ? `Collapse ${item.label}`
-                          : `Expand ${item.label}`
-                      }
-                    >
+                    <span className="ml-auto rounded-md p-1">
                       {openMenu === item.label ? (
                         <ChevronDown size={16} />
                       ) : (
                         <ChevronRight size={16} />
                       )}
-                    </button>
+                    </span>
                   )}
-                </div>
+                </button>
               )
 
               return (

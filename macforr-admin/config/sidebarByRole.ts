@@ -2,6 +2,7 @@ import type { LucideIcon } from 'lucide-react'
 import {
   Banknote,
   BarChart3,
+  Boxes,
   Building2,
   ClipboardList,
   Factory,
@@ -48,12 +49,12 @@ const allAdminMenus: SidebarItem[] = [
   },
   {
     id: 'masters',
-    label: 'Masters',
-    icon: Tags,
+    label: 'Unlisted Master',
+    icon: Boxes,
     children: [
-      { id: 'sectors', path: '/masters/sectors', label: 'Sectors', icon: Tags },
+      { id: 'sectors', path: '/masters/sectors', label: 'Sectors', icon: Building2 },
       { id: 'companies', path: '/masters/companies', label: 'Companies', icon: Factory },
-      { id: 'unlisted-shares', path: '/masters/unlisted-shares', label: 'Unlisted Shares', icon: Layers },
+      { id: 'unlisted-shares', path: '/masters/unlisted-shares', label: 'Shares', icon: Layers },
     ],
   },
   { id: 'investments', path: '/investments', label: 'Investments', icon: Banknote },
