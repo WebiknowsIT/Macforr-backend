@@ -84,7 +84,7 @@ export default function PermissionsPage() {
             onChange={(event) => setDescription(event.target.value)}
             placeholder="Description (optional)"
           />
-          <Button type="submit" variant="fill" disabled={submitting}>
+          <Button type="submit" variant="primary" disabled={submitting}>
             {submitting ? 'Saving...' : 'Create'}
           </Button>
         </div>

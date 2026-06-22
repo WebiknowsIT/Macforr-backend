@@ -1,14 +1,37 @@
 const express = require('express');
 const authController = require('../auth/auth.controller');
 const authMiddleware = require('../../shared/middlewares/auth.middleware');
+const signupTokenMiddleware = require('../../shared/middlewares/signupToken.middleware');
+const signupController = require('./controllers/signup.controller');
+const unlistedSharesController = require('./controllers/unlistedShares.controller');
+const insightsController = require('./controllers/insights.controller');
+const transactionsController = require('./controllers/transactions.controller');
 
 const router = express.Router();
 
-router.post('/register', authController.registerInvestor);
-router.post('/login', authController.requestInvestorOtp);
-router.post('/verify-login', authController.verifyInvestorOtp);
+router.post('/signup/phone', signupController.submitPhone);
+router.post('/signup/verify-phone-otp', signupTokenMiddleware, signupController.verifyPhoneOtp);
+router.post('/signup/email', signupTokenMiddleware, signupController.submitEmail);
+router.post('/signup/verify-email-otp', signupTokenMiddleware, signupController.verifyEmailOtp);
+router.post('/signup/mpin', signupTokenMiddleware, signupController.setMpin);
+router.post('/signup/pan', signupTokenMiddleware, signupController.submitPan);
+router.get('/signup/status', signupTokenMiddleware, signupController.getSignupStatus);
+
+router.post('/login', authController.investorMpinLogin);
 router.post('/refresh-token', authController.refreshToken);
 router.get('/profile', authMiddleware, authController.getProfile);
 router.post('/logout', authMiddleware, authController.logout);
+
+router.get('/unlisted-shares', authMiddleware, unlistedSharesController.index);
+router.get('/unlisted-shares/:id/pricing', authMiddleware, unlistedSharesController.pricing);
+router.get('/unlisted-shares/:id/price-history', authMiddleware, unlistedSharesController.priceHistory);
+router.post('/unlisted-shares/:id/quote', authMiddleware, unlistedSharesController.quote);
+router.get('/unlisted-shares/:id', authMiddleware, unlistedSharesController.show);
+router.get('/insights', authMiddleware, insightsController.index);
+router.get('/insights/:id', authMiddleware, insightsController.show);
+router.get('/transactions', authMiddleware, transactionsController.index);
+router.get('/transactions/:id', authMiddleware, transactionsController.show);
+router.post('/transactions/initiate', authMiddleware, transactionsController.initiate);
+router.post('/transactions/:id/status', authMiddleware, transactionsController.updateStatus);
 
 module.exports = router;

@@ -9,6 +9,8 @@ const {
   createReferralLink,
   findReferrerByCode,
 } = require('../../shared/services/referral.service');
+const emailService = require('../../shared/services/email.service');
+const { validateMpin } = require('../../shared/utils/mpin');
 
 const OTP_ROLES = ['investor', 'corporate'];
 const OTP_EXPIRY_MINUTES = Number(process.env.OTP_EXPIRES_MINUTES || 10);
@@ -528,11 +530,18 @@ async function requestOtp({ identifier, role, context }) {
   });
 
   const response = {
-    message: 'OTP generated successfully',
+    message: isEmail(normalizedIdentifier) ? 'OTP sent to your email' : 'OTP generated successfully',
     expiresAt,
   };
 
-  if (process.env.NODE_ENV !== 'production') {
+  if (isEmail(normalizedIdentifier)) {
+    await emailService.sendOtpEmail({
+      to: normalizedIdentifier,
+      otp,
+      purpose: 'login',
+      expiresInMinutes: OTP_EXPIRY_MINUTES,
+    });
+  } else if (process.env.NODE_ENV !== 'production') {
     response.otp = otp;
   }
 
@@ -617,6 +626,79 @@ async function verifyOtp({ identifier, role, otp, context }) {
     referenceId: user.id,
     referenceType: 'user',
     meta: { loginType: 'otp_verify' },
+    ipAddress: context.ipAddress,
+    userAgent: context.userAgent,
+  });
+
+  return session;
+}
+
+async function investorMpinLogin({ email, mpin, context }) {
+  const normalizedEmail = normalizeIdentifier(email);
+
+  if (!normalizedEmail || !normalizedEmail.includes('@')) {
+    throw new AppError('Valid email is required', 400);
+  }
+
+  const user = await db('users')
+    .where({ email: normalizedEmail, role: 'investor' })
+    .whereNull('deleted_at')
+    .first();
+
+  if (!user) {
+    await createAuditLog({
+      userRole: 'investor',
+      module: 'auth',
+      action: 'login',
+      status: 'failed',
+      meta: { email: normalizedEmail, reason: 'user_not_found', loginType: 'mpin' },
+      ipAddress: context.ipAddress,
+      userAgent: context.userAgent,
+    });
+
+    throw new AppError('Invalid credentials', 401);
+  }
+
+  if (user.status && user.status !== 'active') {
+    throw new AppError('User account is not active', 403);
+  }
+
+  if (!user.mpin_hash) {
+    throw new AppError('M-PIN is not set for this account', 403);
+  }
+
+  const normalizedMpin = validateMpin(mpin);
+  const isMpinValid = await bcrypt.compare(normalizedMpin, user.mpin_hash);
+
+  if (!isMpinValid) {
+    await createAuditLog({
+      userId: user.id,
+      userRole: user.role,
+      module: 'auth',
+      action: 'login',
+      status: 'failed',
+      referenceId: user.id,
+      referenceType: 'user',
+      meta: { reason: 'invalid_mpin', loginType: 'mpin' },
+      ipAddress: context.ipAddress,
+      userAgent: context.userAgent,
+    });
+
+    throw new AppError('Invalid credentials', 401);
+  }
+
+  const profile = await checkProfileStatus(user);
+  const session = await createSession(user, context, profile);
+
+  await createAuditLog({
+    userId: user.id,
+    userRole: user.role,
+    module: 'auth',
+    action: 'login',
+    status: 'success',
+    referenceId: user.id,
+    referenceType: 'user',
+    meta: { loginType: 'mpin' },
     ipAddress: context.ipAddress,
     userAgent: context.userAgent,
   });
@@ -762,9 +844,16 @@ async function logout({ user, context }) {
   };
 }
 
+async function issueUserSession(user, context) {
+  const profile = await checkProfileStatus(user);
+  return createSession(user, context, profile);
+}
+
 module.exports = {
   adminLogin,
   getProfile,
+  investorMpinLogin,
+  issueUserSession,
   logout,
   refreshSession,
   registerCorporate,

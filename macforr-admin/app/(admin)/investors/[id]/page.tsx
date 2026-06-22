@@ -303,7 +303,7 @@ export default async function InvestorDetailsPage(props: PageProps<'/investors/[
             <p className="text-sm text-gray-500">No transaction history is available for this investor.</p>
           ) : (
             <PaginatedStaticTable
-              headers={['Transaction', 'Asset', 'Type', 'Quantity', 'Amount', 'Status', 'Date']}
+              headers={['Transaction', 'Unlisted Share', 'Type', 'Quantity', 'Amount', 'Status', 'Date']}
               rows={investorTransactions.map((transaction) => ({
                 key: transaction.id,
                 cells: [
@@ -311,7 +311,7 @@ export default async function InvestorDetailsPage(props: PageProps<'/investors/[
                     {transaction.id}
                   </span>,
                   <span key={`${transaction.id}-asset`} className="text-sm text-gray-700">
-                    {transaction.assetName}
+                    {transaction.unlistedShareName}
                   </span>,
                   <span key={`${transaction.id}-type`} className="text-sm text-gray-700">
                     {formatInvestmentType(transaction.type)}

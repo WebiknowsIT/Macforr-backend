@@ -1,108 +1,128 @@
-'use client';
+'use client'
 
-import { Receipt } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { Receipt } from 'lucide-react'
+import { useCallback, useEffect, useState } from 'react'
+import { useRouter } from 'next/navigation'
+import toast from 'react-hot-toast'
 
-import DataTable, { Column } from '@/components/DataTable';
-import { StatusBadge } from '@/components/StatusBadge';
-import TableActionMenu from '@/components/TableActionMenu';
-import TableFilterPopover, { type TableFilterSection } from '@/components/TableFilterPopover';
-import { Badge } from '@/components/ui/badge';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { transactions } from '@/lib/data';
-import type { Transaction } from '@/types';
+import DataTable, { Column } from '@/components/DataTable'
+import { StatusBadge } from '@/components/StatusBadge'
+import TableActionMenu from '@/components/TableActionMenu'
+import TableFilterPopover, { type TableFilterSection } from '@/components/TableFilterPopover'
+import { Badge } from '@/components/ui/badge'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { listTransactions } from '@/services/admin-api/transactions'
+import type { AdminTransaction, BackendTransactionStatus, BackendTransactionType } from '@/types/transactions'
 
 const transactionFilterSections: TableFilterSection[] = [
   {
     id: 'status',
     label: 'Status',
     options: [
-      { label: 'Completed', value: 'completed' },
+      { label: 'Success', value: 'success' },
       { label: 'Processing', value: 'processing' },
       { label: 'Pending', value: 'pending' },
       { label: 'Failed', value: 'failed' },
+      { label: 'Cancelled', value: 'cancelled' },
     ],
   },
   {
     id: 'type',
     label: 'Type',
     options: [
-      { label: 'Unlisted Shares', value: 'unlisted_shares' },
-      { label: 'Gold', value: 'gold' },
-      { label: 'Silver', value: 'silver' },
-      { label: 'Fixed Deposit', value: 'fixed_deposit' },
+      { label: 'Buy', value: 'buy' },
+      { label: 'Sell', value: 'sell' },
+      { label: 'Deposit', value: 'deposit' },
+      { label: 'Withdrawal', value: 'withdrawal' },
+      { label: 'Fee', value: 'fee' },
     ],
   },
 ]
 
 const investmentTypeLabels = {
-  unlisted_shares: 'Unlisted Shares',
-  gold: 'Gold',
-  silver: 'Silver',
-  fixed_deposit: 'Fixed Deposit',
-} as const;
+  buy: 'Buy',
+  sell: 'Sell',
+  deposit: 'Deposit',
+  withdrawal: 'Withdrawal',
+  fee: 'Fee',
+} as const
 
 function formatCurrency(amount: number) {
   return new Intl.NumberFormat('en-IN', {
     style: 'currency',
     currency: 'INR',
     maximumFractionDigits: 0,
-  }).format(amount);
+  }).format(amount)
 }
 
 export default function Transactions() {
+  const router = useRouter()
+  const [transactions, setTransactions] = useState<AdminTransaction[]>([])
+  const [pagination, setPagination] = useState({ page: 1, limit: 10, total: 0 })
+  const [isLoading, setIsLoading] = useState(true)
+  const [search, setSearch] = useState('')
+  const [page, setPage] = useState(1)
   const [statusFilter, setStatusFilter] = useState<string[]>([])
   const [typeFilter, setTypeFilter] = useState<string[]>([])
-  const [dateFrom, setDateFrom] = useState('')
-  const [dateTo, setDateTo] = useState('')
 
-  const filteredTransactions = useMemo(() => {
-    return transactions.filter((transaction) => {
-      const matchesStatus =
-        statusFilter.length === 0 || statusFilter.includes(transaction.status)
-      const matchesType =
-        typeFilter.length === 0 || typeFilter.includes(transaction.type)
+  const totalPages = Math.max(
+    1,
+    Math.ceil(pagination.total / Math.max(1, pagination.limit))
+  )
 
-      const transactionDate = new Date(transaction.createdAt)
-      const matchesFrom = !dateFrom || transactionDate >= new Date(`${dateFrom}T00:00:00`)
-      const matchesTo = !dateTo || transactionDate <= new Date(`${dateTo}T23:59:59`)
+  const loadTransactions = useCallback(async () => {
+    setIsLoading(true)
+    try {
+      const response = await listTransactions({
+        search,
+        page,
+        status: statusFilter[0],
+        type: typeFilter[0],
+      })
+      setTransactions(response.data.items)
+      setPagination(response.data.pagination)
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : 'Unable to fetch transactions.'
+      )
+    } finally {
+      setIsLoading(false)
+    }
+  }, [search, page, statusFilter, typeFilter])
 
-      return matchesStatus && matchesType && matchesFrom && matchesTo
-    })
-  }, [dateFrom, dateTo, statusFilter, typeFilter])
+  useEffect(() => {
+    void loadTransactions()
+  }, [loadTransactions])
 
   const handleFilterChange = (sectionId: string, values: string[]) => {
     if (sectionId === 'status') {
       setStatusFilter(values)
+      setPage(1)
       return
     }
 
     if (sectionId === 'type') {
       setTypeFilter(values)
+      setPage(1)
     }
   }
 
   const clearFilters = () => {
     setStatusFilter([])
     setTypeFilter([])
-    setDateFrom('')
-    setDateTo('')
+    setPage(1)
   }
 
   const activeFilterCount =
     statusFilter.length +
-    typeFilter.length +
-    (dateFrom ? 1 : 0) +
-    (dateTo ? 1 : 0)
+    typeFilter.length
 
   const handleDownloadClick = () => {
-    const rows = filteredTransactions.map((transaction) => ({
+    const rows = transactions.map((transaction) => ({
       'Transaction ID': transaction.id,
-      Investor: transaction.investorName,
-      Type: investmentTypeLabels[transaction.type],
-      Asset: transaction.assetName,
+      Investor: transaction.investorName ?? '-',
+      Type: investmentTypeLabels[transaction.type as BackendTransactionType] ?? transaction.type,
+      'Unlisted Share': transaction.unlistedShareName ?? '-',
       Amount: transaction.amount,
       Quantity: transaction.quantity,
       Status: transaction.status,
@@ -113,7 +133,7 @@ export default function Transactions() {
       'Transaction ID': '',
       Investor: '',
       Type: '',
-      Asset: '',
+      'Unlisted Share': '',
       Amount: '',
       Quantity: '',
       Status: '',
@@ -140,7 +160,7 @@ export default function Transactions() {
     window.URL.revokeObjectURL(url)
   }
 
-  const columns: Column<Transaction>[] = [
+  const columns: Column<AdminTransaction>[] = [
     {
       key: 'id',
       header: 'Transaction ID',
@@ -149,19 +169,28 @@ export default function Transactions() {
     {
       key: 'investorName',
       header: 'Investor',
+      render: (row) => (
+        <div>
+          <p className="text-sm font-medium text-slate-900">{row.investorName ?? '-'}</p>
+          <p className="text-xs text-slate-500">{row.investorEmail ?? '-'}</p>
+        </div>
+      ),
     },
     {
       key: 'type',
       header: 'Type',
       render: (row) => (
         <Badge variant="outline" className="border-blue-200 bg-blue-50 text-blue-700">
-          {investmentTypeLabels[row.type]}
+          {investmentTypeLabels[row.type as BackendTransactionType] ?? row.type}
         </Badge>
       ),
     },
     {
-      key: 'assetName',
-      header: 'Asset',
+      key: 'unlistedShareName',
+      header: 'Unlisted Share',
+      render: (row) => (
+        <span className="text-sm text-slate-700">{row.unlistedShareName ?? '-'}</span>
+      ),
     },
     {
       key: 'amount',
@@ -173,11 +202,12 @@ export default function Transactions() {
     {
       key: 'quantity',
       header: 'Quantity',
+      render: (row) => row.quantity ?? '-',
     },
     {
       key: 'status',
       header: 'Status',
-      render: (row) => <StatusBadge status={row.status} />,
+      render: (row) => <StatusBadge status={row.status as BackendTransactionStatus} />,
     },
     {
       key: 'createdAt',
@@ -198,7 +228,7 @@ export default function Transactions() {
           items={[
             {
               label: 'View',
-              href: `/transactions/${row.id}`,
+              onSelect: () => router.push(`/transactions/${row.id}`),
             },
           ]}
         />
@@ -224,9 +254,9 @@ export default function Transactions() {
         </Card>
         <Card>
           <CardContent className="p-4">
-            <p className="text-sm text-gray-600">Completed</p>
+            <p className="text-sm text-gray-600">Success</p>
             <p className="mt-1 text-2xl font-semibold text-green-600">
-              {transactions.filter((t) => t.status === 'completed').length}
+              {transactions.filter((t) => t.status === 'success').length}
             </p>
           </CardContent>
         </Card>
@@ -254,11 +284,20 @@ export default function Transactions() {
         </CardHeader>
         <CardContent>
           <DataTable
-            data={filteredTransactions}
+            data={transactions}
             columns={columns}
+            showSearch
             searchPlaceholder="Search transactions..."
+            searchValue={search}
+            onSearchValueChange={(value) => {
+              setSearch(value)
+              setPage(1)
+            }}
+            disableClientSearch
+            disableClientPagination
             showDownloadButton
             onDownloadClick={handleDownloadClick}
+            emptyMessage={isLoading ? 'Loading transactions...' : 'No transactions found.'}
             toolbarActions={
               <TableFilterPopover
                 sections={transactionFilterSections}
@@ -267,42 +306,32 @@ export default function Transactions() {
                 onClear={clearFilters}
                 buttonLabel="Filter"
                 activeFilterCount={activeFilterCount}
-                extraContent={
-                  <div className="space-y-3">
-                    <p className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">
-                      Date Range
-                    </p>
-                    <div className="grid gap-3 sm:grid-cols-2">
-                      <div className="space-y-2">
-                        <Label htmlFor="transaction-date-from" className="text-xs font-medium text-slate-600">
-                          From
-                        </Label>
-                        <Input
-                          id="transaction-date-from"
-                          type="date"
-                          value={dateFrom}
-                          onChange={(event) => setDateFrom(event.target.value)}
-                          className="h-11 bg-white"
-                        />
-                      </div>
-                      <div className="space-y-2">
-                        <Label htmlFor="transaction-date-to" className="text-xs font-medium text-slate-600">
-                          To
-                        </Label>
-                        <Input
-                          id="transaction-date-to"
-                          type="date"
-                          value={dateTo}
-                          onChange={(event) => setDateTo(event.target.value)}
-                          className="h-11 bg-white"
-                        />
-                      </div>
-                    </div>
-                  </div>
-                }
               />
             }
           />
+          <div className="flex items-center justify-between border-t border-slate-100 pt-4">
+            <p className="text-sm text-slate-500">
+              Page {pagination.page} of {totalPages} ({pagination.total} total)
+            </p>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-slate-200 disabled:opacity-50"
+                disabled={page <= 1}
+                onClick={() => setPage((current) => Math.max(1, current - 1))}
+              >
+                {'<'}
+              </button>
+              <button
+                type="button"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-slate-200 disabled:opacity-50"
+                disabled={page >= totalPages}
+                onClick={() => setPage((current) => current + 1)}
+              >
+                {'>'}
+              </button>
+            </div>
+          </div>
         </CardContent>
       </Card>
     </div>

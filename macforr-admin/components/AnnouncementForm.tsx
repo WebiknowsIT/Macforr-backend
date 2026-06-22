@@ -184,7 +184,7 @@ export default function AnnouncementForm({ mode, announcement }: AnnouncementFor
               </div>
 
               <div className="flex gap-3 pt-2">
-                <Button type="submit" variant="fill">
+                <Button type="submit" variant="primary">
                   <Send className="h-4 w-4" />
                   {submitLabel}
                 </Button>

@@ -15,7 +15,7 @@ export default function RbacOverviewPage() {
         </p>
         <div className="mt-4">
           <RoleGuard allowedRoles={['superadmin', 'admin', 'support_manager']}>
-            <Button variant="fill">Create Client</Button>
+            <Button variant="primary">Create Client</Button>
           </RoleGuard>
         </div>
       </div>

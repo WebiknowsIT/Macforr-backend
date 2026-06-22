@@ -60,7 +60,7 @@ export default function ReplyClient({ ticket }: ReplyClientProps) {
       {savedMessage ? <p className="text-sm text-green-600">{savedMessage}</p> : null}
 
       <div className="flex flex-wrap gap-3">
-        <Button variant="fill" onClick={handleSendReply} disabled={!replyMessage.trim()}>
+        <Button variant="primary" onClick={handleSendReply} disabled={!replyMessage.trim()}>
           <Send className="h-4 w-4" />
           Send Reply
         </Button>

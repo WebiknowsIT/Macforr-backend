@@ -7,6 +7,7 @@ import { ChevronsLeft, ChevronsRight, ChevronDown, ChevronRight } from 'lucide-r
 import { sidebarByRole } from '@/config/sidebarByRole'
 import { useAuth } from '@/context/auth-context'
 import { hasActiveChild, isRouteActive } from '@/lib/navigation'
+import { PageLoader } from '@/components/ui/page-loader'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import type { AdminSessionUser } from '@/types/auth'
 
@@ -61,7 +62,7 @@ export default function Sidebar({
       {/* Menu */}
       <nav className={`space-y-1 py-4 ${isCollapsed ? 'px-2' : 'px-3'}`}>
         {!role ? (
-          <div className="px-3 py-2 text-sm text-slate-500">Loading menu...</div>
+          <PageLoader label="Loading menu..." className="min-h-[12rem] py-8" />
         ) : (
           menu.map((item) => {
             const isParentActive = item.children
@@ -70,38 +71,35 @@ export default function Sidebar({
 
             if (item.children) {
               const parentItem = (
-                <div
+                <button
+                  type="button"
+                  onClick={() =>
+                    !isCollapsed && setOpenMenu(openMenu === item.label ? null : item.label)
+                  }
                   className={`flex w-full rounded-xl transition ${
                     isParentActive
                       ? 'bg-blue-50/80 text-blue-700 font-medium'
-                      : 'text-slate-600 hover:bg-slate-50'
+                      : 'text-slate-600 hover:bg-slate-200 hover:text-slate-900'
                   } ${isCollapsed ? 'justify-center px-2 py-3' : 'items-center px-3 py-2.5'}`}
+                  aria-expanded={!isCollapsed && openMenu === item.label}
+                  aria-label={
+                    openMenu === item.label ? `Collapse ${item.label}` : `Expand ${item.label}`
+                  }
                 >
                   <item.icon
                     className={`size-5 flex-shrink-0 ${isCollapsed ? '' : 'mr-3'}`}
                   />
                   {!isCollapsed && <span className="text-sm">{item.label}</span>}
                   {!isCollapsed && (
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setOpenMenu(openMenu === item.label ? null : item.label)
-                      }
-                      className="ml-auto rounded-md p-1 transition hover:bg-white/70"
-                      aria-label={
-                        openMenu === item.label
-                          ? `Collapse ${item.label}`
-                          : `Expand ${item.label}`
-                      }
-                    >
+                    <span className="ml-auto rounded-md p-1">
                       {openMenu === item.label ? (
                         <ChevronDown size={16} />
                       ) : (
                         <ChevronRight size={16} />
                       )}
-                    </button>
+                    </span>
                   )}
-                </div>
+                </button>
               )
 
               return (
@@ -131,7 +129,7 @@ export default function Sidebar({
                           className={`flex items-center rounded-lg px-3 py-2 text-xs font-medium transition ${
                             child.path && isRouteActive(pathname, child.path)
                               ? 'bg-slate-950 text-white shadow-sm'
-                              : 'text-slate-600 hover:bg-slate-50'
+                              : 'text-slate-600 hover:bg-slate-200 hover:text-slate-900'
                           }`}
                         >
                           <child.icon className="mr-2 size-4 flex-shrink-0" />
@@ -152,7 +150,7 @@ export default function Sidebar({
                 className={`flex rounded-xl transition ${
                   item.path && isRouteActive(pathname, item.path)
                     ? 'bg-slate-950 text-white font-medium shadow-sm'
-                    : 'text-slate-600 hover:bg-slate-50'
+                    : 'text-slate-600 hover:bg-slate-200 hover:text-slate-900'
                 } ${isCollapsed ? 'justify-center px-2 py-3' : 'items-center px-3 py-2.5'}`}
               >
                 <item.icon

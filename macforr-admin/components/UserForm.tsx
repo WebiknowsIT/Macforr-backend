@@ -15,6 +15,7 @@ import {
 } from '@/services/admin-api/system-users'
 import type { SystemUser, SystemUserRole } from '@/types/system-users'
 import { Button } from '@/components/ui/button'
+import { PageLoader } from '@/components/ui/page-loader'
 import {
   Card,
   CardContent,
@@ -252,7 +253,7 @@ export default function UserForm({ mode, userId }: UserFormProps) {
   }
 
   if (isLoadingUser) {
-    return <div className="text-sm text-slate-500">Loading user details...</div>
+    return <PageLoader label="Loading user details..." />
   }
 
   return (
@@ -375,7 +376,7 @@ export default function UserForm({ mode, userId }: UserFormProps) {
               <Button type="button" variant="outline" asChild>
                 <Link href="/user">Cancel</Link>
               </Button>
-              <Button type="submit" variant="fill" disabled={isSubmitting}>
+              <Button type="submit" variant="primary" disabled={isSubmitting}>
                 {isSubmitting
                   ? isEdit
                     ? 'Saving changes...'

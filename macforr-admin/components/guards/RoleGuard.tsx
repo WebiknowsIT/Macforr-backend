@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation'
 import { useEffect } from 'react'
 
 import { UnauthorizedScreen } from '@/components/guards/UnauthorizedScreen'
+import { PageLoader } from '@/components/ui/page-loader'
 import { useAuth } from '@/context/auth-context'
 import { hasRole } from '@/lib/rbac/roles'
 import type { AdminRole } from '@/types/auth'
@@ -28,7 +29,7 @@ export function RoleGuard({
     }
   }, [allowed, loading, redirectTo, router])
 
-  if (loading) return null
+  if (loading) return <PageLoader label="Loading session..." />
   if (!allowed) return redirectTo ? null : <UnauthorizedScreen />
   return <>{children}</>
 }

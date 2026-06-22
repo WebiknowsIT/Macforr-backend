@@ -178,7 +178,7 @@ export default function DataTable<T extends object>({
           {toolbarActions}
           {primaryActionLabel && (
             <Button
-              variant="fill"
+              variant="primary"
               size="sm"
               onClick={onPrimaryActionClick}
               className="flex items-center gap-2"
@@ -189,7 +189,7 @@ export default function DataTable<T extends object>({
           )}
           {showAddUserButton && (
             <Button
-              variant="fill"
+              variant="primary"
               size="sm"
               onClick={onAddUserClick}
               className="flex items-center gap-2 cursor-pointer"
@@ -200,7 +200,7 @@ export default function DataTable<T extends object>({
           )}
           {showAddLoanButton && (
             <Button
-              variant="fill"
+              variant="primary"
               size="sm"
               onClick={onAddLoanClick}
               className="flex items-center gap-2"

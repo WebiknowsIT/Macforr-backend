@@ -122,8 +122,9 @@ export default function Login() {
 
                 <Button
                   type="submit"
+                  variant="primary"
                   size="lg"
-                  className="h-12 w-full rounded-xl bg-slate-950 text-base font-medium text-white shadow-lg shadow-slate-900/15 transition hover:bg-slate-800"
+                  className="h-12 w-full rounded-xl text-base"
                   disabled={isSubmitting}
                 >
                   {isSubmitting ? 'Signing in...' : 'Log In'}
