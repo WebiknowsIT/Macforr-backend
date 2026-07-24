@@ -43,9 +43,9 @@ export default async function CorporateDetailsPage(props: PageProps<'/corporates
 
   const corporateInvestors = investors.filter((investor) => investor.corporateId === corporate.id);
   const corporateInvestorIds = new Set(corporateInvestors.map((investor) => investor.id));
-  const corporateKycDocuments = kycDocuments.filter((document) =>
-    corporateInvestorIds.has(document.investorId),
-  );
+  const corporateKycDocuments = kycDocuments.filter((document) => {
+    return document.investorId != null && corporateInvestorIds.has(document.investorId);
+  });
   const corporateShares = unlistedShares.filter((share) => share.corporateId === corporate.id);
   const corporateTransactions = transactions.filter((transaction) =>
     corporateInvestorIds.has(transaction.investorId),
