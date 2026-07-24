@@ -1,8 +1,8 @@
 export type NavItem = {
   id?: string
-  path: string;
-  label: string;
-};
+  path?: string
+  label: string
+}
 
 const routeTitleRules: Array<{ match: (pathname: string) => boolean; title: string }> = [
   { match: (pathname) => pathname === '/dashboard', title: 'Dashboard' },
@@ -55,6 +55,11 @@ export function isRouteActive(pathname: string, itemPath: string) {
   return pathname === itemPath || pathname.startsWith(`${itemPath}/`);
 }
 
-export function hasActiveChild(pathname: string, items: NavItem[]) {
-  return items.some((item) => isRouteActive(pathname, item.path));
+export function hasActiveChild(
+  pathname: string,
+  items: Array<{ path?: string }>
+) {
+  return items.some(
+    (item) => typeof item.path === 'string' && isRouteActive(pathname, item.path)
+  )
 }
