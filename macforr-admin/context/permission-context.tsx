@@ -34,7 +34,13 @@ export function PermissionProvider({ userId, children }: PermissionProviderProps
     setLoading(true)
     try {
       const response = await getUserPermissions(userId)
-      setPermissions(response.data)
+      const data = response.data
+      const keys = Array.isArray(data)
+        ? data.map((item) =>
+            typeof item === 'string' ? item : item.permission
+          )
+        : []
+      setPermissions(keys.filter(Boolean))
     } catch {
       setPermissions([])
     } finally {
