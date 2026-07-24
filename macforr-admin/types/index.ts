@@ -81,6 +81,8 @@ export interface Transaction {
   investorName: string;
   type: InvestmentType;
   assetName: string;
+  /** Alias used by some screens; prefer assetName */
+  unlistedShareName?: string;
   amount: number;
   quantity: number;
   status: TransactionStatus;

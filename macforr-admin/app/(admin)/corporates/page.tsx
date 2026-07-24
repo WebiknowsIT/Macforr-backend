@@ -50,7 +50,10 @@ export default function Corporates() {
       .map((investor) => investor.id);
 
     const corporateKycStatuses = kycDocuments
-      .filter((document) => corporateInvestorIds.includes(document.investorId))
+      .filter(
+        (document) =>
+          document.investorId != null && corporateInvestorIds.includes(document.investorId)
+      )
       .map((document) => document.status);
 
     if (corporateKycStatuses.includes('under_review')) {
