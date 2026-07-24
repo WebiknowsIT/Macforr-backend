@@ -12,6 +12,9 @@ const companyPriceHistoryController = require('./controllers/companyPriceHistory
 const unlistedSharesController = require('./controllers/unlistedSharesController');
 const insightsController = require('./controllers/insightsController');
 const transactionsController = require('./controllers/transactionsController');
+const loansController = require('./controllers/loansController');
+const { uploadCorporateCardImage } = require('../../shared/middlewares/upload.middleware');
+const corporateCardsController = require('./controllers/corporateCardsController');
 
 const router = express.Router();
 const adminAccess = [authMiddleware, roleMiddleware('superadmin', 'admin', 'support_manager')];
@@ -73,5 +76,49 @@ router.delete('/insights/:id', ...adminAccess, insightsController.destroy);
 
 router.get('/transactions', ...adminAccess, transactionsController.index);
 router.get('/transactions/:id', ...adminAccess, transactionsController.show);
+
+router.get('/loans', ...adminAccess, loansController.index);
+router.get('/loans/:id', ...adminAccess, loansController.show);
+router.post('/loans', ...adminAccess, loansController.store);
+router.put('/loans/:id', ...adminAccess, loansController.update);
+router.delete('/loans/:id', ...adminAccess, loansController.destroy);
+
+router.get('/loan-applications', ...adminAccess, loansController.listApplications);
+router.get('/loan-applications/:id', ...adminAccess, loansController.showApplication);
+router.put('/loan-applications/:id/status', ...adminAccess, loansController.updateApplicationStatus);
+
+router.get('/corporate-cards/options', ...adminAccess, corporateCardsController.options);
+router.get('/corporate-cards', ...adminAccess, corporateCardsController.index);
+router.post(
+  '/corporate-cards/upload',
+  ...adminAccess,
+  (req, res, next) => {
+    uploadCorporateCardImage(req, res, (error) => {
+      if (error) {
+        if (error.code === 'LIMIT_FILE_SIZE') {
+          return res.status(400).json({
+            success: false,
+            message: 'Image must be 5MB or smaller.',
+          });
+        }
+        return res.status(error.statusCode || 400).json({
+          success: false,
+          message: error.message || 'Unable to upload image.',
+        });
+      }
+      return next();
+    });
+  },
+  corporateCardsController.uploadImage
+);
+router.get('/corporate-cards/:id/applications', ...adminAccess, corporateCardsController.listCardApplications);
+router.get('/corporate-cards/:id', ...adminAccess, corporateCardsController.show);
+router.post('/corporate-cards', ...adminAccess, corporateCardsController.store);
+router.put('/corporate-cards/:id', ...adminAccess, corporateCardsController.update);
+router.delete('/corporate-cards/:id', ...adminAccess, corporateCardsController.destroy);
+
+router.get('/corporate-card-applications', ...adminAccess, corporateCardsController.listApplications);
+router.get('/corporate-card-applications/:id', ...adminAccess, corporateCardsController.showApplication);
+router.put('/corporate-card-applications/:id/review', ...adminAccess, corporateCardsController.reviewApplication);
 
 module.exports = router;

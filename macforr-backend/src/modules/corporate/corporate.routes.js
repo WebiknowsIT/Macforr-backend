@@ -1,14 +1,74 @@
 const express = require('express');
 const authController = require('../auth/auth.controller');
 const authMiddleware = require('../../shared/middlewares/auth.middleware');
+const roleMiddleware = require('../../shared/middlewares/role.middleware');
+const signupTokenMiddleware = require('../../shared/middlewares/signupToken.middleware');
+const requireSignupComplete = require('./middlewares/requireSignupComplete.middleware');
+const corporateAuthController = require('./controllers/auth.controller');
+const signupController = require('./controllers/signup.controller');
+const kycController = require('./controllers/kyc.controller');
+const dashboardController = require('./controllers/dashboard.controller');
+const investorsController = require('./controllers/investors.controller');
+const loansController = require('./controllers/loans.controller');
+const corporateCardsController = require('./controllers/corporateCards.controller');
 
 const router = express.Router();
+const corporateAccess = [authMiddleware, roleMiddleware('corporate'), requireSignupComplete];
 
 router.post('/register', authController.registerCorporate);
-router.post('/login', authController.requestCorporateOtp);
-router.post('/verify-login', authController.verifyCorporateOtp);
-router.post('/refresh-token', authController.refreshToken);
-router.get('/profile', authMiddleware, authController.getProfile);
-router.post('/logout', authMiddleware, authController.logout);
+
+router.post('/signup/phone', signupController.submitPhone);
+router.post('/signup/verify-phone-otp', signupTokenMiddleware, signupController.verifyPhoneOtp);
+router.post('/signup/email', signupTokenMiddleware, signupController.submitEmail);
+router.post('/signup/verify-email-otp', signupTokenMiddleware, signupController.verifyEmailOtp);
+router.post('/signup/mpin', signupTokenMiddleware, signupController.setMpin);
+router.post('/signup/complete', signupTokenMiddleware, signupController.completeProfile);
+router.get('/signup/status', signupTokenMiddleware, signupController.getSignupStatus);
+
+router.post('/login', corporateAuthController.login);
+router.post('/login/otp', corporateAuthController.requestLoginOtp);
+router.post('/login/verify-otp', corporateAuthController.verifyLoginOtp);
+
+router.post('/refresh-token', corporateAuthController.refreshToken);
+router.get('/profile', authMiddleware, corporateAuthController.getProfile);
+router.post('/logout', authMiddleware, corporateAuthController.logout);
+
+router.get('/kyc/status', ...corporateAccess, kycController.getStatus);
+router.post('/kyc/aadhaar/send-otp', ...corporateAccess, kycController.sendAadhaarOtp);
+router.post('/kyc/aadhaar/verify', ...corporateAccess, kycController.verifyAadhaarOtp);
+router.post('/kyc/pan/verify', ...corporateAccess, kycController.verifyPan);
+router.get('/kyc/directors', ...corporateAccess, kycController.listDirectors);
+router.post('/kyc/directors', ...corporateAccess, kycController.addDirector);
+router.put('/kyc/directors/:id', ...corporateAccess, kycController.updateDirector);
+router.delete('/kyc/directors/:id', ...corporateAccess, kycController.deleteDirector);
+router.post('/kyc/documents', ...corporateAccess, kycController.uploadDocument);
+router.post('/kyc/authorized-person', ...corporateAccess, kycController.saveAuthorizedPerson);
+router.post('/kyc/bank', ...corporateAccess, kycController.saveBankDetails);
+router.post('/kyc/demat', ...corporateAccess, kycController.saveDematDetails);
+router.post('/kyc/submit', ...corporateAccess, kycController.submitKyc);
+
+router.get('/dashboard', ...corporateAccess, dashboardController.getDashboard);
+
+router.get('/investors', ...corporateAccess, investorsController.listInvestors);
+router.post('/investors', ...corporateAccess, investorsController.addInvestor);
+router.post('/investors/import', ...corporateAccess, investorsController.importInvestors);
+router.get('/investors/:id', ...corporateAccess, investorsController.getInvestor);
+router.put('/investors/:id', ...corporateAccess, investorsController.updateInvestor);
+router.delete('/investors/:id', ...corporateAccess, investorsController.deleteInvestor);
+
+router.get('/loans/filters', ...corporateAccess, loansController.getFilters);
+router.get('/loans/applications', ...corporateAccess, loansController.listApplications);
+router.get('/loans/applications/:id', ...corporateAccess, loansController.getApplication);
+router.get('/loans', ...corporateAccess, loansController.listLoans);
+router.get('/loans/:id', ...corporateAccess, loansController.getLoan);
+router.post('/loans/:id/apply', ...corporateAccess, loansController.applyForLoan);
+
+router.get('/corporate-cards/filters', ...corporateAccess, corporateCardsController.getFilters);
+router.get('/corporate-cards/applications', ...corporateAccess, corporateCardsController.listApplications);
+router.get('/corporate-cards/applications/:id', ...corporateAccess, corporateCardsController.getApplication);
+router.post('/corporate-cards/compare', ...corporateAccess, corporateCardsController.compareCards);
+router.get('/corporate-cards', ...corporateAccess, corporateCardsController.listCards);
+router.get('/corporate-cards/:id', ...corporateAccess, corporateCardsController.getCard);
+router.post('/corporate-cards/:id/apply', ...corporateAccess, corporateCardsController.applyForCard);
 
 module.exports = router;

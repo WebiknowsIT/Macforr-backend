@@ -1,0 +1,72 @@
+exports.up = async function (knex) {
+  await knex.schema.createTable('corporate_cards', (table) => {
+    table.bigIncrements('id').primary();
+    table.string('bank', 255).notNullable();
+    table.string('subtitle', 255).notNullable();
+    table.string('logo_color', 20).nullable();
+    table.string('logo_text', 50).nullable();
+    table.jsonb('gradient').nullable();
+    table.string('network', 50).nullable();
+    table.string('credit_limit', 100).nullable();
+    table.decimal('credit_limit_amount', 14, 2).nullable();
+    table.string('joining_fee', 100).nullable();
+    table.string('annual_fee', 100).nullable();
+    table.decimal('joining_fee_amount', 14, 2).nullable();
+    table.decimal('annual_fee_amount', 14, 2).nullable();
+    table.string('employee_cards', 100).nullable();
+    table.string('rewards', 100).nullable();
+    table.string('travel_benefits', 100).nullable();
+    table.string('lounge_access', 50).nullable();
+    table.string('expense_controls', 50).nullable();
+    table.string('reporting_dashboard', 50).nullable();
+    table.string('intl_banking', 100).nullable();
+    table.boolean('recommended').defaultTo(false);
+    table.jsonb('best_for').nullable();
+    table.jsonb('quick_benefits').nullable();
+    table.jsonb('features').nullable();
+    table.jsonb('rewards_benefits').nullable();
+    table.jsonb('charges_fees').nullable();
+    table.jsonb('eligibility').nullable();
+    table.jsonb('documents').nullable();
+    table.enu('status', ['active', 'inactive', 'draft']).defaultTo('active');
+    table.integer('display_order').defaultTo(0);
+    table.bigInteger('created_by').nullable().references('id').inTable('users');
+    table.bigInteger('updated_by').nullable().references('id').inTable('users');
+    table.timestamps(true, true);
+    table.timestamp('deleted_at').nullable();
+    table.index(['status']);
+    table.index(['bank']);
+    table.index(['display_order']);
+  });
+
+  await knex.schema.createTable('corporate_card_applications', (table) => {
+    table.bigIncrements('id').primary();
+    table.bigInteger('corporate_card_id').notNullable().references('id').inTable('corporate_cards');
+    table.bigInteger('user_id').notNullable().references('id').inTable('users');
+    table.bigInteger('corporate_id').notNullable().references('id').inTable('corporates');
+    table.string('reference_code', 50).nullable();
+    table.enu('status', ['applied', 'under_review', 'assigned', 'rejected']).defaultTo('applied');
+    table.boolean('authorized_profile_share').defaultTo(false);
+    table.text('eligibility_note').nullable();
+    table.text('rejection_reason').nullable();
+    table.bigInteger('reviewed_by').nullable().references('id').inTable('users');
+    table.timestamp('reviewed_at').nullable();
+    table.bigInteger('assigned_by').nullable().references('id').inTable('users');
+    table.timestamp('assigned_at').nullable();
+    table.jsonb('meta').nullable();
+    table.bigInteger('created_by').nullable().references('id').inTable('users');
+    table.bigInteger('updated_by').nullable().references('id').inTable('users');
+    table.timestamps(true, true);
+    table.timestamp('deleted_at').nullable();
+    table.index(['corporate_card_id']);
+    table.index(['corporate_id']);
+    table.index(['user_id']);
+    table.index(['status']);
+    table.index(['reference_code']);
+  });
+};
+
+exports.down = async function (knex) {
+  await knex.schema.dropTableIfExists('corporate_card_applications');
+  await knex.schema.dropTableIfExists('corporate_cards');
+};

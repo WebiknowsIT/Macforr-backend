@@ -9,6 +9,7 @@ export const protectedRoutePrefixes = [
   '/investments',
   '/subscription',
   '/loan-management',
+  '/corporate-cards',
   '/refer-earn-reports',
   '/insights',
   '/manage-announcements',

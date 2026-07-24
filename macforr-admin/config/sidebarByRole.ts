@@ -5,6 +5,7 @@ import {
   Boxes,
   Building2,
   ClipboardList,
+  CreditCard,
   Factory,
   FileCheck,
   Layers,
@@ -60,6 +61,25 @@ const allAdminMenus: SidebarItem[] = [
   { id: 'investments', path: '/investments', label: 'Investments', icon: Banknote },
   { id: 'transactions', path: '/transactions', label: 'Transactions', icon: BarChart3 },
   { id: 'loan-management', path: '/loan-management', label: 'Loan Management', icon: Banknote },
+  {
+    id: 'corporate-cards',
+    label: 'Corporate Cards',
+    icon: CreditCard,
+    children: [
+      {
+        id: 'corporate-card-products',
+        path: '/corporate-cards',
+        label: 'Card Products',
+        icon: CreditCard,
+      },
+      {
+        id: 'corporate-card-applications',
+        path: '/corporate-cards/applications',
+        label: 'Applications',
+        icon: FileCheck,
+      },
+    ],
+  },
   { id: 'refer-earn-reports', path: '/refer-earn-reports', label: 'Refer & Earn Reports', icon: Gift },
   { id: 'subscription', path: '/subscription', label: 'Subscription', icon: BarChart3 },
   { id: 'insights', path: '/insights', label: 'Insights', icon: Megaphone },
