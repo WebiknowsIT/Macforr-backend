@@ -3,8 +3,10 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev -H 0.0.0.0",
-    "build": "next build",
+    "typecheck": "tsc --noEmit",
+    "dev": "npm run typecheck && next dev -H 0.0.0.0",
+    "dev:fast": "next dev -H 0.0.0.0",
+    "build": "npm run typecheck && next build",
     "start": "next start",
     "lint": "eslint"
   },

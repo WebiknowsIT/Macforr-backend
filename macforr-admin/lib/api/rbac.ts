@@ -75,7 +75,7 @@ export function saveRolePermissions(roleId: string, permissions: string[]) {
 }
 
 export function getUserPermissions(userId: string) {
-  return apiRequest<ApiEnvelope<string[]>>(
+  return apiRequest<ApiEnvelope<string[] | UserOverride[]>>(
     `/api/admin/rbac/users/${userId}/permissions`,
     {
       method: 'GET',
