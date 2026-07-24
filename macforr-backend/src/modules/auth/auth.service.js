@@ -160,7 +160,12 @@ async function checkProfileStatus(user) {
       throw new AppError('Corporate account is not active', 403);
     }
 
-    return { corporateId: corporate.id };
+    return {
+      corporateId: corporate.id,
+      companyName: corporate.company_name || null,
+      kycStatus: corporate.kyc_status || null,
+      stepCompleted: corporate.step_completed || 0,
+    };
   }
 
   return {};
@@ -633,25 +638,27 @@ async function verifyOtp({ identifier, role, otp, context }) {
   return session;
 }
 
-async function investorMpinLogin({ email, mpin, context }) {
-  const normalizedEmail = normalizeIdentifier(email);
+async function mpinLogin({ identifier, mpin, role, context }) {
+  const normalizedIdentifier = normalizeIdentifier(identifier);
 
-  if (!normalizedEmail || !normalizedEmail.includes('@')) {
-    throw new AppError('Valid email is required', 400);
+  if (!normalizedIdentifier) {
+    throw new AppError('identifier is required', 400);
   }
 
+  const column = isEmail(normalizedIdentifier) ? 'email' : 'phone';
+
   const user = await db('users')
-    .where({ email: normalizedEmail, role: 'investor' })
+    .where({ [column]: normalizedIdentifier, role })
     .whereNull('deleted_at')
     .first();
 
   if (!user) {
     await createAuditLog({
-      userRole: 'investor',
+      userRole: role,
       module: 'auth',
       action: 'login',
       status: 'failed',
-      meta: { email: normalizedEmail, reason: 'user_not_found', loginType: 'mpin' },
+      meta: { identifier: normalizedIdentifier, reason: 'user_not_found', loginType: 'mpin' },
       ipAddress: context.ipAddress,
       userAgent: context.userAgent,
     });
@@ -704,6 +711,30 @@ async function investorMpinLogin({ email, mpin, context }) {
   });
 
   return session;
+}
+
+async function investorMpinLogin({ email, mpin, context }) {
+  const normalizedEmail = normalizeIdentifier(email);
+
+  if (!normalizedEmail || !normalizedEmail.includes('@')) {
+    throw new AppError('Valid email is required', 400);
+  }
+
+  return mpinLogin({
+    identifier: normalizedEmail,
+    mpin,
+    role: 'investor',
+    context,
+  });
+}
+
+async function corporateMpinLogin({ identifier, mpin, context }) {
+  return mpinLogin({
+    identifier,
+    mpin,
+    role: 'corporate',
+    context,
+  });
 }
 
 async function getProfile(userId) {
@@ -851,6 +882,7 @@ async function issueUserSession(user, context) {
 
 module.exports = {
   adminLogin,
+  corporateMpinLogin,
   getProfile,
   investorMpinLogin,
   issueUserSession,
