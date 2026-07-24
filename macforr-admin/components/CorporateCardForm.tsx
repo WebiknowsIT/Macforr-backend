@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useForm } from 'react-hook-form'
+import { useForm, type Resolver } from 'react-hook-form'
 import toast from 'react-hot-toast'
 import { z } from 'zod'
 
@@ -211,7 +211,7 @@ export default function CorporateCardForm({ mode, cardId }: CorporateCardFormPro
   const [isLoading, setIsLoading] = useState(mode === 'edit')
 
   const form = useForm<CorporateCardFormValues>({
-    resolver: zodResolver(corporateCardSchema),
+    resolver: zodResolver(corporateCardSchema) as Resolver<CorporateCardFormValues>,
     defaultValues: {
       bank: '',
       subtitle: '',
@@ -254,11 +254,12 @@ export default function CorporateCardForm({ mode, cardId }: CorporateCardFormPro
 
   useEffect(() => {
     if (mode !== 'edit' || !cardId) return
+    const id = cardId
 
     async function loadCard() {
       setIsLoading(true)
       try {
-        const response = await getCorporateCard(cardId)
+        const response = await getCorporateCard(id)
         const card = response.data
         const features = card.features || {}
         const rewardsBenefits = card.rewardsBenefits || {}

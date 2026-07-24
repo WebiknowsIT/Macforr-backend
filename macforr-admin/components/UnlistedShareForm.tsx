@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Plus, Trash2 } from 'lucide-react'
-import { useFieldArray, useForm } from 'react-hook-form'
+import { useFieldArray, useForm, type Resolver } from 'react-hook-form'
 import toast from 'react-hot-toast'
 import { z } from 'zod'
 
@@ -85,7 +85,7 @@ export default function UnlistedShareForm({ mode, shareId }: UnlistedShareFormPr
   const [companies, setCompanies] = useState<CompanyOption[]>([])
 
   const form = useForm<UnlistedShareFormValues>({
-    resolver: zodResolver(unlistedShareSchema),
+    resolver: zodResolver(unlistedShareSchema) as Resolver<UnlistedShareFormValues>,
     defaultValues: {
       companyId: '',
       type: 'unlisted_share',
@@ -119,11 +119,12 @@ export default function UnlistedShareForm({ mode, shareId }: UnlistedShareFormPr
 
   useEffect(() => {
     if (mode !== 'edit' || !shareId) return
+    const id = shareId
 
     async function loadShare() {
       setIsLoading(true)
       try {
-        const response = await getUnlistedShare(shareId)
+        const response = await getUnlistedShare(id)
         const share = response.data
 
         form.reset({

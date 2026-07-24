@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useForm } from 'react-hook-form'
+import { useForm, type Resolver } from 'react-hook-form'
 import toast from 'react-hot-toast'
 import { z } from 'zod'
 
@@ -61,7 +61,7 @@ export default function SectorForm({ mode, sectorId }: SectorFormProps) {
   const [isLoading, setIsLoading] = useState(mode === 'edit')
 
   const form = useForm<SectorFormValues>({
-    resolver: zodResolver(sectorSchema),
+    resolver: zodResolver(sectorSchema) as Resolver<SectorFormValues>,
     defaultValues: {
       name: '',
       slug: '',
@@ -74,11 +74,12 @@ export default function SectorForm({ mode, sectorId }: SectorFormProps) {
 
   useEffect(() => {
     if (mode !== 'edit' || !sectorId) return
+    const id = sectorId
 
     async function loadSector() {
       setIsLoading(true)
       try {
-        const response = await getSector(sectorId)
+        const response = await getSector(id)
         const sector = response.data
         form.reset({
           name: sector.name,

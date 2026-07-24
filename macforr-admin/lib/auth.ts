@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 
-import type { AdminLoginPayload } from '@/types/auth'
+import type { AdminLoginPayload, AdminSessionUser } from '@/types/auth'
 
 export const ACCESS_TOKEN_COOKIE = 'admin_access_token'
 export const REFRESH_TOKEN_COOKIE = 'admin_refresh_token'

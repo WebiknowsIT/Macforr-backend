@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useForm } from 'react-hook-form'
+import { useForm, type Resolver } from 'react-hook-form'
 import toast from 'react-hot-toast'
 import { z } from 'zod'
 
@@ -95,11 +95,12 @@ export default function InsightForm({ mode, insightId }: InsightFormProps) {
 
   useEffect(() => {
     if (mode !== 'edit' || !insightId) return
+    const id = insightId
 
     async function loadInsight() {
       setIsLoading(true)
       try {
-        const response = await getInsight(insightId)
+        const response = await getInsight(id)
         const insight = response.data
         form.reset({
           companyId: insight.companyId ? String(insight.companyId) : '',

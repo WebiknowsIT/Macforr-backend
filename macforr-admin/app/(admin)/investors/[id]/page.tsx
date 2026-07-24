@@ -311,7 +311,7 @@ export default async function InvestorDetailsPage(props: PageProps<'/investors/[
                     {transaction.id}
                   </span>,
                   <span key={`${transaction.id}-asset`} className="text-sm text-gray-700">
-                    {transaction.unlistedShareName}
+                    {transaction.unlistedShareName ?? transaction.assetName}
                   </span>,
                   <span key={`${transaction.id}-type`} className="text-sm text-gray-700">
                     {formatInvestmentType(transaction.type)}

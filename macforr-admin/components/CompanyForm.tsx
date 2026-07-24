@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Plus, Trash2 } from 'lucide-react'
-import { useFieldArray, useForm } from 'react-hook-form'
+import { useFieldArray, useForm, type Resolver } from 'react-hook-form'
 import toast from 'react-hot-toast'
 import { z } from 'zod'
 
@@ -94,8 +94,8 @@ type CompanyFormProps = {
   companyId?: string
 }
 
-function toOptionalNumber(value: string) {
-  const trimmed = value.trim()
+function toOptionalNumber(value?: string) {
+  const trimmed = value?.trim() ?? ''
   if (!trimmed) return null
   const parsed = Number(trimmed)
   return Number.isFinite(parsed) ? parsed : null
@@ -107,7 +107,7 @@ export default function CompanyForm({ mode, companyId }: CompanyFormProps) {
   const [sectorOptions, setSectorOptions] = useState<SectorOption[]>([])
 
   const form = useForm<CompanyFormValues>({
-    resolver: zodResolver(companySchema),
+    resolver: zodResolver(companySchema) as Resolver<CompanyFormValues>,
     defaultValues: {
       sectorId: '',
       name: '',
@@ -155,11 +155,12 @@ export default function CompanyForm({ mode, companyId }: CompanyFormProps) {
 
   useEffect(() => {
     if (mode !== 'edit' || !companyId) return
+    const id = companyId
 
     async function loadCompany() {
       setIsLoading(true)
       try {
-        const response = await getCompany(companyId)
+        const response = await getCompany(id)
         const company = response.data
         const fundamentals = company.fundamentals
 
