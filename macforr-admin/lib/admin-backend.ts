@@ -88,16 +88,20 @@ export async function adminBackendRequest<T>(
     throw new AdminBackendError('Unauthorized', 401)
   }
 
+  const headers = new Headers(init.headers)
+
+  if (init.body && !headers.has('Content-Type')) {
+    headers.set('Content-Type', 'application/json')
+  }
+
+  headers.set('Authorization', `Bearer ${accessToken}`)
+
   let response: Response
 
   try {
     response = await fetch(buildUrl(path, searchParams), {
       ...init,
-      headers: {
-        ...(init.body ? { 'Content-Type': 'application/json' } : {}),
-        ...(init.headers ?? {}),
-        Authorization: `Bearer ${accessToken}`,
-      },
+      headers,
       cache: 'no-store',
       signal: AbortSignal.timeout(10000),
     })
