@@ -1,6 +1,7 @@
-import { NextResponse } from 'next/server'
-
-import { adminBackendRequest, AdminBackendError } from '@/lib/admin-backend'
+import {
+  adminBackendRequest,
+  proxyAdminJson,
+} from '@/lib/admin-backend'
 import type {
   CompanyDetailsResponse,
   CompanyMutationPayload,
@@ -14,69 +15,35 @@ type RouteContext = {
 export async function GET(_request: Request, context: RouteContext) {
   const { id } = await context.params
 
-  try {
-    const payload = await adminBackendRequest<CompanyDetailsResponse>(
-      `/admin/companies/${id}`,
-      { method: 'GET' }
-    )
-    return NextResponse.json(payload)
-  } catch (error) {
-    const status = error instanceof AdminBackendError ? error.status : 500
-    return NextResponse.json(
-      {
-        success: false,
-        message:
-          error instanceof Error ? error.message : 'Unable to fetch company.',
-      },
-      { status }
-    )
-  }
+  return proxyAdminJson(
+    () =>
+      adminBackendRequest<CompanyDetailsResponse>(`/admin/companies/${id}`, {
+        method: 'GET',
+      }),
+    'Unable to fetch company.'
+  )
 }
 
 export async function PUT(request: Request, context: RouteContext) {
   const { id } = await context.params
 
-  try {
+  return proxyAdminJson(async () => {
     const body = (await request.json()) as CompanyMutationPayload
-    const payload = await adminBackendRequest<CompanyMutationResponse>(
-      `/admin/companies/${id}`,
-      {
-        method: 'PUT',
-        body: JSON.stringify(body),
-      }
-    )
-    return NextResponse.json(payload)
-  } catch (error) {
-    const status = error instanceof AdminBackendError ? error.status : 500
-    return NextResponse.json(
-      {
-        success: false,
-        message:
-          error instanceof Error ? error.message : 'Unable to update company.',
-      },
-      { status }
-    )
-  }
+    return adminBackendRequest<CompanyMutationResponse>(`/admin/companies/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(body),
+    })
+  }, 'Unable to update company.')
 }
 
 export async function DELETE(_request: Request, context: RouteContext) {
   const { id } = await context.params
 
-  try {
-    const payload = await adminBackendRequest<CompanyMutationResponse>(
-      `/admin/companies/${id}`,
-      { method: 'DELETE' }
-    )
-    return NextResponse.json(payload)
-  } catch (error) {
-    const status = error instanceof AdminBackendError ? error.status : 500
-    return NextResponse.json(
-      {
-        success: false,
-        message:
-          error instanceof Error ? error.message : 'Unable to delete company.',
-      },
-      { status }
-    )
-  }
+  return proxyAdminJson(
+    () =>
+      adminBackendRequest<CompanyMutationResponse>(`/admin/companies/${id}`, {
+        method: 'DELETE',
+      }),
+    'Unable to delete company.'
+  )
 }

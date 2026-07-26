@@ -1,6 +1,7 @@
-import { NextResponse } from 'next/server'
-
-import { adminBackendRequest, AdminBackendError } from '@/lib/admin-backend'
+import {
+  adminBackendRequest,
+  proxyAdminJson,
+} from '@/lib/admin-backend'
 import type {
   SectorDetailsResponse,
   SectorMutationPayload,
@@ -14,69 +15,35 @@ type RouteContext = {
 export async function GET(_request: Request, context: RouteContext) {
   const { id } = await context.params
 
-  try {
-    const payload = await adminBackendRequest<SectorDetailsResponse>(
-      `/admin/sectors/${id}`,
-      { method: 'GET' }
-    )
-    return NextResponse.json(payload)
-  } catch (error) {
-    const status = error instanceof AdminBackendError ? error.status : 500
-    return NextResponse.json(
-      {
-        success: false,
-        message:
-          error instanceof Error ? error.message : 'Unable to fetch sector.',
-      },
-      { status }
-    )
-  }
+  return proxyAdminJson(
+    () =>
+      adminBackendRequest<SectorDetailsResponse>(`/admin/sectors/${id}`, {
+        method: 'GET',
+      }),
+    'Unable to fetch sector.'
+  )
 }
 
 export async function PUT(request: Request, context: RouteContext) {
   const { id } = await context.params
 
-  try {
+  return proxyAdminJson(async () => {
     const body = (await request.json()) as SectorMutationPayload
-    const payload = await adminBackendRequest<SectorMutationResponse>(
-      `/admin/sectors/${id}`,
-      {
-        method: 'PUT',
-        body: JSON.stringify(body),
-      }
-    )
-    return NextResponse.json(payload)
-  } catch (error) {
-    const status = error instanceof AdminBackendError ? error.status : 500
-    return NextResponse.json(
-      {
-        success: false,
-        message:
-          error instanceof Error ? error.message : 'Unable to update sector.',
-      },
-      { status }
-    )
-  }
+    return adminBackendRequest<SectorMutationResponse>(`/admin/sectors/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(body),
+    })
+  }, 'Unable to update sector.')
 }
 
 export async function DELETE(_request: Request, context: RouteContext) {
   const { id } = await context.params
 
-  try {
-    const payload = await adminBackendRequest<SectorMutationResponse>(
-      `/admin/sectors/${id}`,
-      { method: 'DELETE' }
-    )
-    return NextResponse.json(payload)
-  } catch (error) {
-    const status = error instanceof AdminBackendError ? error.status : 500
-    return NextResponse.json(
-      {
-        success: false,
-        message:
-          error instanceof Error ? error.message : 'Unable to delete sector.',
-      },
-      { status }
-    )
-  }
+  return proxyAdminJson(
+    () =>
+      adminBackendRequest<SectorMutationResponse>(`/admin/sectors/${id}`, {
+        method: 'DELETE',
+      }),
+    'Unable to delete sector.'
+  )
 }
