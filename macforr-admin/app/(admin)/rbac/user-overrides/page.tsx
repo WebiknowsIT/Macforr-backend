@@ -13,8 +13,31 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { getPermissionKey } from '@/lib/rbac/utils'
-import type { Permission } from '@/types/rbac'
-import type { UserOverride, UserOverrideEffect } from '@/types/rbac'
+import type { Permission, UserOverride, UserOverrideEffect } from '@/types/rbac'
+
+function isUserOverride(value: unknown): value is UserOverride {
+  if (!value || typeof value !== 'object') return false
+  const item = value as { permission?: unknown; effect?: unknown }
+  return (
+    typeof item.permission === 'string' &&
+    (item.effect === 'allow' || item.effect === 'deny')
+  )
+}
+
+function normalizeOverrides(data: unknown): UserOverride[] {
+  if (!Array.isArray(data) || data.length === 0) {
+    return []
+  }
+
+  if (data.every((item): item is string => typeof item === 'string')) {
+    return data.map((permission) => ({
+      permission,
+      effect: 'allow' as const,
+    }))
+  }
+
+  return data.filter(isUserOverride)
+}
 
 export default function UserOverridesPage() {
   const searchParams = useSearchParams()
@@ -37,13 +60,13 @@ export default function UserOverridesPage() {
     setLoading(true)
     try {
       const response = await getUserPermissions(normalized)
-      const data = response.data
-      const mapped = Array.isArray(data) && typeof data[0] === 'string'
-        ? (data as string[]).map((item) => ({ permission: item, effect: 'allow' as const }))
-        : (data as UserOverride[])
-      setOverrides(mapped)
+      setOverrides(normalizeOverrides(response.data))
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Failed to load overrides')
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : 'Failed to load overrides'
+      )
     } finally {
       setLoading(false)
     }

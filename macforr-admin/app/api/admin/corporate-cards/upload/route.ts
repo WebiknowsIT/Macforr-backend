@@ -1,14 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
 
+import { getServerApiBaseUrl } from '@/lib/api-config'
 import { ACCESS_TOKEN_COOKIE } from '@/lib/auth'
 import { AdminBackendError } from '@/lib/admin-backend'
-
-const API_BASE_URL =
-  process.env.AUTH_API_BASE_URL ??
-  process.env.NEXT_PUBLIC_API_BASE_URL ??
-  process.env.NEXT_PUBLIC_API_URL ??
-  'http://localhost:5000/api'
 
 export async function POST(request: NextRequest) {
   try {
@@ -21,7 +16,7 @@ export async function POST(request: NextRequest) {
 
     const formData = await request.formData()
 
-    const response = await fetch(`${API_BASE_URL}/admin/corporate-cards/upload`, {
+    const response = await fetch(`${getServerApiBaseUrl()}/admin/corporate-cards/upload`, {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${accessToken}`,

@@ -14,6 +14,10 @@ export class ApiClientError extends Error {
   }
 }
 
+/**
+ * Shared browser JSON client for same-origin Next BFF calls (`/api/...`).
+ * Uses credentials so httpOnly session cookies are always included.
+ */
 export async function requestJson<T>(
   input: RequestInfo | URL,
   options: ApiClientOptions = {}
@@ -25,6 +29,7 @@ export async function requestJson<T>(
   try {
     response = await fetch(input, {
       ...init,
+      credentials: 'include',
       headers: {
         'Content-Type': 'application/json',
         ...headers,
@@ -52,3 +57,5 @@ export async function requestJson<T>(
 
   return payload as T
 }
+
+export type { ApiClientOptions }

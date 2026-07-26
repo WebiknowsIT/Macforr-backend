@@ -1,15 +1,10 @@
 import { NextResponse } from 'next/server'
 
+import { getServerApiBaseUrl } from '@/lib/api-config'
 import type { AdminLoginPayload, AdminSessionUser } from '@/types/auth'
 
 export const ACCESS_TOKEN_COOKIE = 'admin_access_token'
 export const REFRESH_TOKEN_COOKIE = 'admin_refresh_token'
-
-const API_BASE_URL =
-  process.env.AUTH_API_BASE_URL ??
-  process.env.NEXT_PUBLIC_API_BASE_URL ??
-  process.env.NEXT_PUBLIC_API_URL ??
-  'http://localhost:8000/api'
 
 const ACCESS_TOKEN_MAX_AGE = 60 * 15
 const REFRESH_TOKEN_MAX_AGE = 60 * 60 * 24 * 7
@@ -81,8 +76,10 @@ async function parseBackendResponse<T>(response: Response): Promise<T> {
 }
 
 async function fetchAuthEndpoint(path: string, init: RequestInit) {
+  const apiBaseUrl = getServerApiBaseUrl()
+
   try {
-    return await fetch(`${API_BASE_URL}${path}`, {
+    return await fetch(`${apiBaseUrl}${path}`, {
       ...init,
       cache: 'no-store',
       signal: AbortSignal.timeout(AUTH_REQUEST_TIMEOUT_MS),
@@ -100,7 +97,7 @@ async function fetchAuthEndpoint(path: string, init: RequestInit) {
     }
 
     throw new AuthApiError(
-      `Unable to reach authentication service at ${API_BASE_URL}. Check AUTH_API_BASE_URL or start the backend.`,
+      `Unable to reach authentication service at ${apiBaseUrl}. Check AUTH_API_BASE_URL or start the backend.`,
       503
     )
   }
