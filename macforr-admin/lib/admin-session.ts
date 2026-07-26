@@ -7,11 +7,17 @@ export const ADMIN_SESSION_COOKIE = 'admin_session'
 
 const SESSION_MAX_AGE = 60 * 60 * 24 * 7
 
+function shouldUseSecureCookies() {
+  if (process.env.AUTH_COOKIE_SECURE === 'true') return true
+  if (process.env.AUTH_COOKIE_SECURE === 'false') return false
+  return process.env.NODE_ENV === 'production'
+}
+
 function getCookieOptions() {
   return {
     httpOnly: true,
     sameSite: 'lax' as const,
-    secure: process.env.NODE_ENV === 'production',
+    secure: shouldUseSecureCookies(),
     path: '/',
     maxAge: SESSION_MAX_AGE,
   }

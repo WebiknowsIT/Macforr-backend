@@ -46,11 +46,22 @@ export class AuthApiError extends Error {
   }
 }
 
+/**
+ * Secure cookies are only sent over HTTPS. `next start` sets NODE_ENV=production,
+ * which previously forced Secure and broke auth on http://localhost / LAN IPs.
+ * Set AUTH_COOKIE_SECURE=true behind HTTPS in production.
+ */
+function shouldUseSecureCookies() {
+  if (process.env.AUTH_COOKIE_SECURE === 'true') return true
+  if (process.env.AUTH_COOKIE_SECURE === 'false') return false
+  return process.env.NODE_ENV === 'production'
+}
+
 function getCookieOptions(maxAge: number) {
   return {
     httpOnly: true,
     sameSite: 'lax' as const,
-    secure: process.env.NODE_ENV === 'production',
+    secure: shouldUseSecureCookies(),
     path: '/',
     maxAge,
   }
