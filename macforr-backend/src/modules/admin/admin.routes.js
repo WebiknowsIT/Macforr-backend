@@ -22,6 +22,7 @@ const adminAccess = [authMiddleware, roleMiddleware('superadmin', 'admin', 'supp
 router.post('/login', authController.adminLogin);
 router.post('/refresh-token', authController.refreshToken);
 router.get('/profile', ...adminAccess, authController.getProfile);
+router.post('/change-password', ...adminAccess, authController.changePassword);
 router.post('/logout', ...adminAccess, authController.logout);
 
 router.get('/dashboard', ...adminAccess, dashboardController);

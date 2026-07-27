@@ -244,8 +244,27 @@ const logout = asyncHandler(async (req, res) => {
   });
 });
 
+const changePassword = asyncHandler(async (req, res) => {
+  const { currentPassword, newPassword, confirmNewPassword } = req.body;
+
+  const data = await authService.changePassword({
+    userId: req.user.id,
+    currentPassword,
+    newPassword,
+    confirmNewPassword,
+    context: buildRequestContext(req),
+  });
+
+  res.json({
+    success: true,
+    message: 'Password changed successfully. Please login again.',
+    data,
+  });
+});
+
 module.exports = {
   adminLogin,
+  changePassword,
   getProfile,
   investorMpinLogin,
   logout,

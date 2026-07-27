@@ -879,6 +879,108 @@ async function logout({ user, context }) {
   };
 }
 
+async function changePassword({
+  userId,
+  currentPassword,
+  newPassword,
+  confirmNewPassword,
+  context,
+}) {
+  if (!currentPassword || !newPassword || !confirmNewPassword) {
+    throw new AppError(
+      'currentPassword, newPassword and confirmNewPassword are required',
+      400
+    );
+  }
+
+  if (newPassword !== confirmNewPassword) {
+    throw new AppError('newPassword and confirmNewPassword must match', 400);
+  }
+
+  if (String(newPassword).length < 8) {
+    throw new AppError('newPassword must be at least 8 characters', 400);
+  }
+
+  if (currentPassword === newPassword) {
+    throw new AppError('newPassword must be different from currentPassword', 400);
+  }
+
+  const user = await db('users')
+    .where({ id: userId })
+    .whereNull('deleted_at')
+    .first();
+
+  if (!user) {
+    throw new AppError('User not found', 404);
+  }
+
+  if (!canUsePasswordLogin(user.role)) {
+    throw new AppError('Password change is not available for this account type', 403);
+  }
+
+  if (!user.password) {
+    throw new AppError('Password is not set for this account', 400);
+  }
+
+  const isCurrentValid = await bcrypt.compare(currentPassword, user.password);
+
+  if (!isCurrentValid) {
+    await createAuditLog({
+      userId: user.id,
+      userRole: user.role,
+      module: 'auth',
+      action: 'update',
+      status: 'failed',
+      referenceId: user.id,
+      referenceType: 'user',
+      meta: { stage: 'change_password', reason: 'invalid_current_password' },
+      ipAddress: context.ipAddress,
+      userAgent: context.userAgent,
+    });
+
+    throw new AppError('Current password is incorrect', 401);
+  }
+
+  const hashedPassword = await bcrypt.hash(String(newPassword), 10);
+
+  await db.transaction(async (trx) => {
+    await trx('users')
+      .where({ id: user.id })
+      .update({
+        password: hashedPassword,
+        token_version: db.raw('COALESCE(token_version, 0) + 1'),
+        updated_at: db.fn.now(),
+      });
+
+    await trx('auth_refresh_tokens')
+      .where({ user_id: user.id })
+      .whereNull('revoked_at')
+      .update({
+        revoked_at: db.fn.now(),
+        updated_at: db.fn.now(),
+      });
+  });
+
+  await createAuditLog({
+    userId: user.id,
+    userRole: user.role,
+    module: 'auth',
+    action: 'update',
+    status: 'success',
+    referenceId: user.id,
+    referenceType: 'user',
+    meta: { stage: 'change_password' },
+    ipAddress: context.ipAddress,
+    userAgent: context.userAgent,
+  });
+
+  return {
+    id: user.id,
+    role: user.role,
+    requireRelogin: true,
+  };
+}
+
 async function issueUserSession(user, context) {
   const profile = await checkProfileStatus(user);
   return createSession(user, context, profile);
@@ -886,6 +988,7 @@ async function issueUserSession(user, context) {
 
 module.exports = {
   adminLogin,
+  changePassword,
   corporateMpinLogin,
   getProfile,
   investorMpinLogin,

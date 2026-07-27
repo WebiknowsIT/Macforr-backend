@@ -521,59 +521,93 @@ async function verifyEmailOtp({ userId, otp, context }) {
   });
 }
 
-async function setMpin({ userId, mpin, confirmMpin, context }) {
+async function setMpin({
+  userId,
+  mpin,
+  confirmMpin,
+  name,
+  companyName,
+  registrationNumber,
+  companyType,
+  address,
+  context,
+}) {
   const { user, corporate } = await loadSignupUser(userId);
 
   if (corporate.signup_step < SIGNUP_STEP.EMAIL_VERIFIED) {
     throw new AppError('Please verify email before setting M-PIN', 400);
   }
 
-  if (user.mpin_hash) {
+  if (user.mpin_hash || corporate.signup_step >= SIGNUP_STEP.MPIN_SET) {
     throw new AppError('M-PIN is already set', 409);
+  }
+
+  if (!name || !companyName) {
+    throw new AppError('name and companyName are required', 400);
   }
 
   const normalizedMpin = validateMpinPair(mpin, confirmMpin);
   const mpinHash = await bcrypt.hash(normalizedMpin, 10);
+  const trimmedName = String(name).trim();
+  const trimmedCompanyName = String(companyName).trim();
 
-  await db.transaction(async (trx) => {
+  const referralCode = await db.transaction(async (trx) => {
+    const ownReferralCode = await buildUniqueReferralCode(trx, trimmedName);
+
     await trx('users')
       .where({ id: user.id })
       .update({
+        name: trimmedName,
         mpin_hash: mpinHash,
         mpin_set_at: trx.fn.now(),
+        status: 'active',
+        referral_code: ownReferralCode,
         updated_at: trx.fn.now(),
       });
 
     await trx('corporates')
       .where({ id: corporate.id })
       .update({
-        signup_step: SIGNUP_STEP.MPIN_SET,
+        company_name: trimmedCompanyName,
+        registration_number: registrationNumber || null,
+        company_type: companyType || null,
+        address: address || null,
+        status: 'active',
+        signup_step: SIGNUP_STEP.COMPLETED,
+        step_completed: 1,
         updated_at: trx.fn.now(),
       });
+
+    return ownReferralCode;
   });
+
+  const updatedUser = await db('users').where({ id: user.id }).first();
+  const session = await authService.issueUserSession(updatedUser, context);
 
   await createAuditLog({
     userId: user.id,
     userRole: 'corporate',
     module: 'auth',
-    action: 'update',
+    action: 'create',
     status: 'success',
     referenceId: user.id,
     referenceType: 'user',
-    meta: { stage: 'corporate_signup_mpin_set' },
+    meta: { stage: 'corporate_signup_mpin_and_complete' },
     ipAddress: context.ipAddress,
     userAgent: context.userAgent,
   });
 
-  return buildNextStepResponse({
-    signupStep: SIGNUP_STEP.MPIN_SET,
-    skipMobileOtp: user.skip_mobile_otp,
-    userId: user.id,
-    signupToken: buildSignupToken(user.id),
-    extra: {
-      isMpinSet: true,
-    },
-  });
+  return {
+    accessToken: session.accessToken,
+    refreshToken: session.refreshToken,
+    user: session.user,
+    signupStep: SIGNUP_STEP.COMPLETED,
+    skipMobileOtp: updatedUser.skip_mobile_otp,
+    userId: updatedUser.id,
+    nextStep: 'completed',
+    referralCode,
+    isMpinSet: true,
+  };
 }
 
 async function completeProfile({
@@ -587,8 +621,17 @@ async function completeProfile({
 }) {
   const { user, corporate } = await loadSignupUser(userId);
 
+  // Legacy path: users who set M-PIN on the old 2-step flow (signup_step = MPIN_SET).
+  // New apps should use POST /signup/mpin with profile fields instead.
   if (corporate.signup_step < SIGNUP_STEP.MPIN_SET) {
-    throw new AppError('Please set your M-PIN before completing signup', 400);
+    throw new AppError(
+      'Please complete signup via Set M-PIN (include name and companyName)',
+      400
+    );
+  }
+
+  if (corporate.signup_step >= SIGNUP_STEP.COMPLETED) {
+    throw new AppError('Signup already completed. Please login.', 409);
   }
 
   if (!user.mpin_hash) {

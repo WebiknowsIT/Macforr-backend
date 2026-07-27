@@ -136,6 +136,34 @@
           }
         },
         {
+          "name": "Change password",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"currentPassword\": \"Admin@123\",\n  \"newPassword\": \"NewAdmin@123\",\n  \"confirmNewPassword\": \"NewAdmin@123\"\n}"
+            },
+            "url": "{{baseUrl}}/api/admin/change-password",
+            "description": "Requires Bearer access token. Invalidates all sessions (token_version + refresh tokens). Client must login again."
+          }
+        },
+        {
           "name": "Logout",
           "request": {
             "auth": {
@@ -1951,7 +1979,7 @@
               }
             },
             {
-              "name": "5. Set M-PIN",
+              "name": "5. Set M-PIN + complete (+ login)",
               "request": {
                 "auth": {
                   "type": "bearer",
@@ -1972,14 +2000,14 @@
                 ],
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"mpin\": \"5678\",\n  \"confirmMpin\": \"5678\"\n}"
+                  "raw": "{\n  \"mpin\": \"5678\",\n  \"confirmMpin\": \"5678\",\n  \"name\": \"Corporate Admin\",\n  \"companyName\": \"Acme Unlisted Ltd\",\n  \"registrationNumber\": \"U12345MH2020PTC123456\",\n  \"companyType\": \"Private Limited\",\n  \"address\": \"Mumbai, Maharashtra\"\n}"
                 },
                 "url": "{{baseUrl}}/api/corporate/signup/mpin",
-                "description": "M-PIN must be exactly 4 digits."
+                "description": "Corporate only: merges set M-PIN + complete profile. Required: mpin, confirmMpin, name, companyName. Returns accessToken, refreshToken, user. nextStep=completed — go to home. Investor flow unchanged."
               }
             },
             {
-              "name": "6. Complete profile (+ login)",
+              "name": "6. Complete profile (legacy)",
               "request": {
                 "auth": {
                   "type": "bearer",
@@ -2003,7 +2031,7 @@
                   "raw": "{\n  \"name\": \"Corporate Admin\",\n  \"companyName\": \"Acme Unlisted Ltd\",\n  \"registrationNumber\": \"U12345MH2020PTC123456\",\n  \"companyType\": \"Private Limited\",\n  \"address\": \"Mumbai, Maharashtra\"\n}"
                 },
                 "url": "{{baseUrl}}/api/corporate/signup/complete",
-                "description": "Required: name, companyName. Returns data.accessToken and data.refreshToken on success."
+                "description": "Legacy only for users stuck at signup_step=MPIN_SET from the old 2-step flow. New apps should use step 5 only."
               }
             },
             {
