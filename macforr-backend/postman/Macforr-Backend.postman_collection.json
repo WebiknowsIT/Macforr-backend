@@ -2003,7 +2003,7 @@
                   "raw": "{\n  \"mpin\": \"5678\",\n  \"confirmMpin\": \"5678\",\n  \"name\": \"Corporate Admin\",\n  \"companyName\": \"Acme Unlisted Ltd\",\n  \"registrationNumber\": \"U12345MH2020PTC123456\",\n  \"companyType\": \"Private Limited\",\n  \"address\": \"Mumbai, Maharashtra\"\n}"
                 },
                 "url": "{{baseUrl}}/api/corporate/signup/mpin",
-                "description": "Corporate only: merges set M-PIN + complete profile. Required: mpin, confirmMpin, name, companyName. Returns accessToken, refreshToken, user. nextStep=completed — go to home. Investor flow unchanged."
+                "description": "Corporate testing flow: phone + email + M-PIN only. Required: mpin, confirmMpin (exactly 4 digits, must match). Profile fields optional (name, companyName, registrationNumber, companyType, address) — missing name/companyName fall back to Pending. Returns accessToken, refreshToken, user. nextStep=completed."
               }
             },
             {
