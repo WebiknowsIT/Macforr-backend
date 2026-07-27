@@ -1286,7 +1286,8 @@
                   "mode": "raw",
                   "raw": "{\n  \"email\": \"investor@example.com\"\n}"
                 },
-                "url": "{{baseUrl}}/api/investor/signup/email"
+                "url": "{{baseUrl}}/api/investor/signup/email",
+                "description": "Requires Bearer signupToken. Dev: data.otp.otp has the email OTP (SMTP optional)."
               }
             },
             {
@@ -1918,7 +1919,8 @@
                   "mode": "raw",
                   "raw": "{\n  \"email\": \"corporate@example.com\"\n}"
                 },
-                "url": "{{baseUrl}}/api/corporate/signup/email"
+                "url": "{{baseUrl}}/api/corporate/signup/email",
+                "description": "Requires Bearer signupToken. Dev: data.otp.otp has the email OTP (SMTP optional)."
               }
             },
             {
@@ -2062,7 +2064,7 @@
                   "raw": "{\n  \"identifier\": \"signupcorp@test.com\"\n}"
                 },
                 "url": "{{baseUrl}}/api/corporate/login/otp",
-                "description": "Dev: OTP returned in response data."
+                "description": "identifier: email or phone. Dev: data.otp has the OTP (SMTP optional for email)."
               }
             },
             {

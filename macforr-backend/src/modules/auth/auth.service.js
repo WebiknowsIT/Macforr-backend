@@ -540,13 +540,17 @@ async function requestOtp({ identifier, role, context }) {
   };
 
   if (isEmail(normalizedIdentifier)) {
+    // Without SMTP in development, sendOtpEmail skips delivery and logs the OTP.
     await emailService.sendOtpEmail({
       to: normalizedIdentifier,
       otp,
       purpose: 'login',
       expiresInMinutes: OTP_EXPIRY_MINUTES,
     });
-  } else if (process.env.NODE_ENV !== 'production') {
+  }
+
+  // Dev/local: expose OTP in API response (phone + email) so clients can verify without SMS/SMTP.
+  if (process.env.NODE_ENV !== 'production') {
     response.otp = otp;
   }
 
