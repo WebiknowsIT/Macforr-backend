@@ -107,10 +107,6 @@ const setMpin = asyncHandler(async (req, res) => {
     throw new AppError('mpin and confirmMpin are required', 400);
   }
 
-  if (!name || !companyName) {
-    throw new AppError('name and companyName are required', 400);
-  }
-
   const data = await signupService.setMpin({
     userId: req.signupUserId,
     mpin,
@@ -132,10 +128,6 @@ const setMpin = asyncHandler(async (req, res) => {
 
 const completeProfile = asyncHandler(async (req, res) => {
   const { name, companyName, registrationNumber, companyType, address } = req.body;
-
-  if (!name || !companyName) {
-    throw new AppError('name and companyName are required', 400);
-  }
 
   const data = await signupService.completeProfile({
     userId: req.signupUserId,

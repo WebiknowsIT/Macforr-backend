@@ -542,14 +542,12 @@ async function setMpin({
     throw new AppError('M-PIN is already set', 409);
   }
 
-  if (!name || !companyName) {
-    throw new AppError('name and companyName are required', 400);
-  }
-
   const normalizedMpin = validateMpinPair(mpin, confirmMpin);
   const mpinHash = await bcrypt.hash(normalizedMpin, 10);
-  const trimmedName = String(name).trim();
-  const trimmedCompanyName = String(companyName).trim();
+  const trimmedName = name ? String(name).trim() : user.name || 'Pending';
+  const trimmedCompanyName = companyName
+    ? String(companyName).trim()
+    : corporate.company_name || 'Pending';
 
   const referralCode = await db.transaction(async (trx) => {
     const ownReferralCode = await buildUniqueReferralCode(trx, trimmedName);
@@ -622,12 +620,9 @@ async function completeProfile({
   const { user, corporate } = await loadSignupUser(userId);
 
   // Legacy path: users who set M-PIN on the old 2-step flow (signup_step = MPIN_SET).
-  // New apps should use POST /signup/mpin with profile fields instead.
+  // New apps should use POST /signup/mpin instead.
   if (corporate.signup_step < SIGNUP_STEP.MPIN_SET) {
-    throw new AppError(
-      'Please complete signup via Set M-PIN (include name and companyName)',
-      400
-    );
+    throw new AppError('Please complete signup via Set M-PIN', 400);
   }
 
   if (corporate.signup_step >= SIGNUP_STEP.COMPLETED) {
@@ -638,13 +633,18 @@ async function completeProfile({
     throw new AppError('M-PIN is required to complete signup', 400);
   }
 
+  const trimmedName = name ? String(name).trim() : user.name || 'Pending';
+  const trimmedCompanyName = companyName
+    ? String(companyName).trim()
+    : corporate.company_name || 'Pending';
+
   const referralCode = await db.transaction(async (trx) => {
-    const ownReferralCode = await buildUniqueReferralCode(trx, name);
+    const ownReferralCode = await buildUniqueReferralCode(trx, trimmedName);
 
     await trx('users')
       .where({ id: user.id })
       .update({
-        name: String(name).trim(),
+        name: trimmedName,
         status: 'active',
         referral_code: ownReferralCode,
         updated_at: trx.fn.now(),
@@ -653,7 +653,7 @@ async function completeProfile({
     await trx('corporates')
       .where({ id: corporate.id })
       .update({
-        company_name: String(companyName).trim(),
+        company_name: trimmedCompanyName,
         registration_number: registrationNumber || null,
         company_type: companyType || null,
         address: address || null,
