@@ -11,6 +11,7 @@ function buildRequestContext(req) {
 }
 
 const adminLogin = asyncHandler(async (req, res) => {
+  
   const { identifier, password } = req.body;
 
   if (!identifier || !password) {
@@ -210,6 +211,7 @@ const verifyCorporateOtp = asyncHandler(async (req, res) => {
 });
 
 const refreshToken = asyncHandler(async (req, res) => {
+ console.log("Body:", req.body);
   const { refreshToken } = req.body;
 
   if (!refreshToken) {

@@ -11,6 +11,10 @@ const companiesController = require('./controllers/companiesController');
 const companyPriceHistoryController = require('./controllers/companyPriceHistoryController');
 const unlistedSharesController = require('./controllers/unlistedSharesController');
 const insightsController = require('./controllers/insightsController');
+const announcementsController = require('./controllers/announcementsController');
+const servicesController = require('./controllers/servicesController');
+
+
 const transactionsController = require('./controllers/transactionsController');
 
 const router = express.Router();
@@ -70,6 +74,15 @@ router.get('/insights/:id', ...adminAccess, insightsController.show);
 router.post('/insights', ...adminAccess, insightsController.store);
 router.put('/insights/:id', ...adminAccess, insightsController.update);
 router.delete('/insights/:id', ...adminAccess, insightsController.destroy);
+
+router.get('/announcements', ...adminAccess, announcementsController.index);
+router.get('/announcements/:id', ...adminAccess, announcementsController.show);
+router.post('/announcements', ...adminAccess, announcementsController.store);
+router.put('/announcements/:id', ...adminAccess, announcementsController.update);
+router.delete('/announcements/:id', ...adminAccess, announcementsController.destroy);
+
+router.get('/services', ...adminAccess, servicesController.index);
+router.put('/services/:id', ...adminAccess, servicesController.update);
 
 router.get('/transactions', ...adminAccess, transactionsController.index);
 router.get('/transactions/:id', ...adminAccess, transactionsController.show);
