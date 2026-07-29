@@ -126,28 +126,286 @@ async function getAnnouncementById(announcementId) {
   };
 }
 
+// const axios = require('axios');
+// const corporateExpoTokens = [
+//   'ExponentPushToken[Nu0gaAHvKEM19alRwSwNnS]',
+//   // 'ExponentPushToken[l4TRlYOT19_cEkh3DghyzC]',
+//   // 'ExponentPushToken[dnHvCrDKZI2jTbM5ifCZzn]',
+// ];
+
+// const investorExpoTokens = [
+//   'ExponentPushToken[l4TRlYOT19_cEkh3DghyzC]',
+//   // 'ExponentPushToken[2LPcVHLBD8o8dT7-TsxRQ3]',
+// ];
+
+// async function addAnnouncement({ payload, actor, context }) {
+//   const title = String(payload.title || '').trim();
+//   if (!title) {
+//     throw new AppError('title is required', 400);
+//   }
+
+//   const status = payload.status || 'draft';
+//   if (!ANNOUNCEMENT_STATUSES.includes(status)) {
+//     throw new AppError('status must be draft, scheduled, or active', 400);
+//   }
+
+//   const audience = String(payload.audience || '')
+//     .trim()
+//     .toLowerCase();
+
+//   if (!['corporate', 'investor', 'both'].includes(audience)) {
+//     throw new AppError(
+//       'audience must be corporate, investor, or both',
+//       400
+//     );
+//   }
+
+//   const [announcement] = await db('manage_announcements')
+//     .insert({
+//       title,
+//       message: payload.message ? String(payload.message).trim() : null,
+//       category: payload.category ? String(payload.category).trim() : null,
+//       audience: payload.audience ? String(payload.audience).trim() : null,
+//       status,
+//       created_by: actor.id,
+//       updated_by: actor.id,
+//     })
+//     .returning(['id']);
+
+//   // Get tokens based on audience
+//     let expoTokens = [];
+
+//     if (audience === 'corporate') {
+//       expoTokens = corporateExpoTokens;
+//     }
+
+//     if (audience === 'investor') {
+//       expoTokens = investorExpoTokens;
+//     }
+
+//     if (audience === 'both') {
+//       expoTokens = [
+//         ...corporateExpoTokens,
+//         ...investorExpoTokens,
+//       ];
+//     }
+
+//     console.log('Audience:', audience);
+//     console.log('Expo Tokens:', expoTokens);
+
+//     // Send notification
+//     if (expoTokens.length > 0) {
+//       try {
+//         await sendAnnouncementNotification({
+//           tokens: expoTokens,
+//           title,
+//           message: payload.message || '',
+//           announcementId: announcement.id,
+//         });
+//       } catch (error) {
+//         console.error('Expo notification error:', error);
+//         console.error('Expo error message:', error.message);
+//         console.error('Expo error stack:', error.stack);
+
+//         throw error;
+//       }
+//     }
+
+
+//   await createAuditLog({
+//     userId: actor.id,
+//     userRole: actor.role,
+//     module: 'admin',
+//     action: 'create',
+//     status: 'success',
+//     referenceId: announcement.id,
+//     referenceType: 'announcement',
+//     newData: { title, status },
+//     meta: { stage: 'announcement_create' },
+//     ipAddress: context.ipAddress,
+//     userAgent: context.userAgent,
+//   });
+
+//   return getAnnouncementById(announcement.id);
+// }
+
+
+const axios = require('axios');
+
+const corporateExpoTokens = [
+  'ExponentPushToken[Nu0gaAHvKEM19alRwSwNnS]',
+  // 'ExponentPushToken[l4TRlYOT19_cEkh3DghyzC]',
+  'ExponentPushToken[dnHvCrDKZI2jTbM5ifCZzn]',
+  'ExponentPushToken[2LPcVHLBD8o8dT7-TsxRQ3]',
+];
+
+const investorExpoTokens = [
+  'ExponentPushToken[l4TRlYOT19_cEkh3DghyzC]',
+  // 'ExponentPushToken[2LPcVHLBD8o8dT7-TsxRQ3]',
+];
+
+/**
+ * Send announcement push notification using Expo
+ */
+async function sendAnnouncementNotification({
+  tokens,
+  title,
+  message,
+  announcementId,
+}) {
+  if (!tokens || tokens.length === 0) {
+    console.log('No Expo tokens found');
+    return null;
+  }
+
+  const messages = tokens.map((token) => ({
+    to: token,
+    sound: 'default',
+    title,
+    body: message,
+    data: {
+      type: 'announcement',
+      announcementId,
+    },
+  }));
+
+  console.log('Sending Expo messages:', messages);
+
+  try {
+    const response = await axios.post(
+      'https://exp.host/--/api/v2/push/send',
+      messages,
+      {
+        headers: {
+          Accept: 'application/json',
+          'Content-Type': 'application/json',
+        },
+      }
+    );
+
+    console.log('Expo API response:', response.data);
+
+    return response.data;
+  } catch (error) {
+    console.error(
+      'Expo API Error:',
+      error.response?.data || error.message
+    );
+
+    throw error;
+  }
+}
+
 async function addAnnouncement({ payload, actor, context }) {
   const title = String(payload.title || '').trim();
+
   if (!title) {
     throw new AppError('title is required', 400);
   }
 
   const status = payload.status || 'draft';
+
   if (!ANNOUNCEMENT_STATUSES.includes(status)) {
-    throw new AppError('status must be draft, scheduled, or active', 400);
+    throw new AppError(
+      'status must be draft, scheduled, or active',
+      400
+    );
   }
 
+  const audience = String(payload.audience || '')
+    .trim()
+    .toLowerCase();
+
+  if (!['corporate', 'investor', 'both'].includes(audience)) {
+    throw new AppError(
+      'audience must be corporate, investor, or both',
+      400
+    );
+  }
+
+  // Create announcement
   const [announcement] = await db('manage_announcements')
     .insert({
       title,
-      message: payload.message ? String(payload.message).trim() : null,
-      category: payload.category ? String(payload.category).trim() : null,
-      audience: payload.audience ? String(payload.audience).trim() : null,
+
+      message: payload.message
+        ? String(payload.message).trim()
+        : null,
+
+      category: payload.category
+        ? String(payload.category).trim()
+        : null,
+
+      // Use normalized audience
+      audience,
+
       status,
       created_by: actor.id,
       updated_by: actor.id,
     })
     .returning(['id']);
+
+  // -----------------------------------------
+  // Get Expo tokens according to audience
+  // -----------------------------------------
+
+  let expoTokens = [];
+
+  if (audience === 'corporate') {
+    expoTokens = [...corporateExpoTokens];
+  } else if (audience === 'investor') {
+    expoTokens = [...investorExpoTokens];
+  } else if (audience === 'both') {
+    expoTokens = [
+      ...corporateExpoTokens,
+      ...investorExpoTokens,
+    ];
+  }
+
+  // Remove duplicate tokens
+  expoTokens = [...new Set(expoTokens)];
+
+  console.log('Audience:', audience);
+  console.log('Expo Tokens:', expoTokens);
+
+  // -----------------------------------------
+  // Send Push Notification
+  // -----------------------------------------
+
+  let notificationResult = null;
+
+  if (expoTokens.length > 0) {
+    try {
+      notificationResult = await sendAnnouncementNotification({
+        tokens: expoTokens,
+        title,
+        message: payload.message || '',
+        announcementId: announcement.id,
+      });
+
+      console.log(
+        '========== EXPO RESPONSE =========='
+      );
+
+      console.log(
+        JSON.stringify(notificationResult, null, 2)
+      );
+
+      console.log(
+        '==================================='
+      );
+    } catch (error) {
+      console.error(
+        'Expo notification error:',
+        error.response?.data || error.message
+      );
+
+      throw error;
+    }
+  }
+  // -----------------------------------------
+  // Audit Log
+  // -----------------------------------------
 
   await createAuditLog({
     userId: actor.id,
@@ -157,14 +415,26 @@ async function addAnnouncement({ payload, actor, context }) {
     status: 'success',
     referenceId: announcement.id,
     referenceType: 'announcement',
-    newData: { title, status },
-    meta: { stage: 'announcement_create' },
+
+    newData: {
+      title,
+      status,
+      audience,
+    },
+
+    meta: {
+      stage: 'announcement_create',
+      notificationRecipients: expoTokens.length,
+    },
+
     ipAddress: context.ipAddress,
     userAgent: context.userAgent,
   });
 
   return getAnnouncementById(announcement.id);
 }
+
+
 
 async function updateAnnouncement({ announcementId, payload, actor, context }) {
   await getAnnouncementById(announcementId);

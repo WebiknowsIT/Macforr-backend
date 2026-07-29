@@ -20,16 +20,30 @@ const show = asyncHandler(async (req, res) => {
 });
 
 const store = asyncHandler(async (req, res) => {
-  const data = await announcementsService.addAnnouncement({
-    payload: req.body,
-    actor: req.user,
-    context: buildRequestContext(req),
-  });
-  res.status(201).json({
-    success: true,
-    message: 'Announcement created successfully',
-    data,
-  });
+  try{
+    const data = await announcementsService.addAnnouncement({
+      payload: req.body,
+      actor: req.user,
+      context: buildRequestContext(req),
+    });
+    res.status(201).json({
+      success: true,
+      message: 'Announcement created successfully',
+      data,
+    });
+  }catch (error) {
+    console.error('========== ANNOUNCEMENT ERROR ==========');
+    console.error('Message:', error.message);
+    console.error('Stack:', error.stack);
+    console.error('Full Error:', error);
+    console.error('========================================');
+
+    res.status(error.statusCode || 500).json({
+      success: false,
+      message: error.message,
+      error: error.stack, // TEMPORARY
+    });
+  }
 });
 
 const update = asyncHandler(async (req, res) => {
