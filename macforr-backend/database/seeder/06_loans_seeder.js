@@ -1,7 +1,11 @@
+/**
+ * Dummy loan products for corporate loan catalog.
+ * Safe to re-run on live: inserts only titles that do not already exist.
+ *
+ * Run alone:
+ *   npm run seed:loans
+ */
 exports.seed = async function (knex) {
-  const existing = await knex('loans').whereNotNull('company_name').whereNull('deleted_at').first();
-  if (existing) return;
-
   const products = [
     {
       title: 'Bajaj Finance Business Loan',
@@ -221,13 +225,28 @@ exports.seed = async function (knex) {
     },
   ];
 
-  await knex('loans').insert(
-    products.map((product) => ({
+  const titles = products.map((p) => p.title);
+  const existing = await knex('loans')
+    .whereIn('title', titles)
+    .whereNull('deleted_at')
+    .select('title');
+
+  const existingTitles = new Set(existing.map((row) => row.title));
+  const toInsert = products
+    .filter((product) => !existingTitles.has(product.title))
+    .map((product) => ({
       ...product,
       created_at: knex.fn.now(),
       updated_at: knex.fn.now(),
-    }))
-  );
+    }));
+
+  if (!toInsert.length) {
+    console.log('[06_loans_seeder] All dummy loan products already exist — skipped');
+    return;
+  }
+
+  await knex('loans').insert(toInsert);
+  console.log(`[06_loans_seeder] Inserted ${toInsert.length} loan product(s)`);
 };
 
 function calculateEmi(principal, annualRate, tenureMonths) {

@@ -1,10 +1,14 @@
+/**
+ * Dummy corporate card products for the card catalog.
+ * Safe to re-run on live: inserts only bank+subtitle pairs that do not already exist.
+ *
+ * Run alone:
+ *   npm run seed:cards
+ */
 const corporateCards = require('../../src/modules/corporate/data/corporateCards.mock');
 const { parseCurrency } = require('../../src/shared/utils/corporateCardFormatter');
 
 exports.seed = async function (knex) {
-  const existing = await knex('corporate_cards').whereNull('deleted_at').first();
-  if (existing) return;
-
   const rows = corporateCards.map((card, index) => ({
     bank: card.bank,
     subtitle: card.subtitle,
@@ -39,5 +43,16 @@ exports.seed = async function (knex) {
     updated_at: knex.fn.now(),
   }));
 
-  await knex('corporate_cards').insert(rows);
+  const existing = await knex('corporate_cards').whereNull('deleted_at').select('bank', 'subtitle');
+
+  const existingKeys = new Set(existing.map((row) => `${row.bank}||${row.subtitle}`));
+  const toInsert = rows.filter((row) => !existingKeys.has(`${row.bank}||${row.subtitle}`));
+
+  if (!toInsert.length) {
+    console.log('[07_corporate_cards_seeder] All dummy cards already exist — skipped');
+    return;
+  }
+
+  await knex('corporate_cards').insert(toInsert);
+  console.log(`[07_corporate_cards_seeder] Inserted ${toInsert.length} corporate card(s)`);
 };

@@ -8,6 +8,9 @@
     "start": "node src/server.js",
     "migrate": "knex migrate:latest",
     "seed": "knex seed:run",
+    "seed:loans": "knex seed:run --specific=06_loans_seeder.js",
+    "seed:cards": "knex seed:run --specific=07_corporate_cards_seeder.js",
+    "seed:loans-cards": "npm run seed:loans && npm run seed:cards",
     "test": "echo \"Error: no test specified\" && exit 1",
     "migrate:fresh": "knex migrate:rollback --all && knex migrate:latest"
   },
