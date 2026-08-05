@@ -7,10 +7,15 @@ const systemUsersController = require('./controllers/systemUsersController');
 const corporatesController = require('./controllers/corporatesController');
 const investorsController = require('./controllers/investorsController');
 const sectorsController = require('./controllers/sectorsController');
+const industriesController = require('./controllers/industriesController');
+const subCategoriesController = require('./controllers/subCategoriesController');
+const businessTypesController = require('./controllers/businessTypesController');
+const coveragesController = require('./controllers/coveragesController');
 const companiesController = require('./controllers/companiesController');
 const companyPriceHistoryController = require('./controllers/companyPriceHistoryController');
 const unlistedSharesController = require('./controllers/unlistedSharesController');
 const insightsController = require('./controllers/insightsController');
+const reelsController = require('./controllers/reelsController');
 const transactionsController = require('./controllers/transactionsController');
 const loansController = require('./controllers/loansController');
 const { uploadCorporateCardImage } = require('../../shared/middlewares/upload.middleware');
@@ -33,8 +38,10 @@ router.post('/system-users', ...adminAccess, systemUsersController.store);
 router.put('/system-users/:id', ...adminAccess, systemUsersController.update);
 router.delete('/system-users/:id', ...adminAccess, systemUsersController.destroy);
 
+router.get('/corporates/options', ...adminAccess, corporatesController.options);
 router.get('/corporates', ...adminAccess, corporatesController.index);
 router.get('/corporates/:id', ...adminAccess, corporatesController.show);
+router.put('/corporates/:id', ...adminAccess, corporatesController.update);
 
 router.get('/investors', ...adminAccess, investorsController.index);
 router.get('/investors/:id', ...adminAccess, investorsController.show);
@@ -45,6 +52,34 @@ router.get('/sectors/:id', ...adminAccess, sectorsController.show);
 router.post('/sectors', ...adminAccess, sectorsController.store);
 router.put('/sectors/:id', ...adminAccess, sectorsController.update);
 router.delete('/sectors/:id', ...adminAccess, sectorsController.destroy);
+
+router.get('/industries/options', ...adminAccess, industriesController.options);
+router.get('/industries', ...adminAccess, industriesController.index);
+router.get('/industries/:id', ...adminAccess, industriesController.show);
+router.post('/industries', ...adminAccess, industriesController.store);
+router.put('/industries/:id', ...adminAccess, industriesController.update);
+router.delete('/industries/:id', ...adminAccess, industriesController.destroy);
+
+router.get('/sub-categories/options', ...adminAccess, subCategoriesController.options);
+router.get('/sub-categories', ...adminAccess, subCategoriesController.index);
+router.get('/sub-categories/:id', ...adminAccess, subCategoriesController.show);
+router.post('/sub-categories', ...adminAccess, subCategoriesController.store);
+router.put('/sub-categories/:id', ...adminAccess, subCategoriesController.update);
+router.delete('/sub-categories/:id', ...adminAccess, subCategoriesController.destroy);
+
+router.get('/business-types/options', ...adminAccess, businessTypesController.options);
+router.get('/business-types', ...adminAccess, businessTypesController.index);
+router.get('/business-types/:id', ...adminAccess, businessTypesController.show);
+router.post('/business-types', ...adminAccess, businessTypesController.store);
+router.put('/business-types/:id', ...adminAccess, businessTypesController.update);
+router.delete('/business-types/:id', ...adminAccess, businessTypesController.destroy);
+
+router.get('/coverages/options', ...adminAccess, coveragesController.options);
+router.get('/coverages', ...adminAccess, coveragesController.index);
+router.get('/coverages/:id', ...adminAccess, coveragesController.show);
+router.post('/coverages', ...adminAccess, coveragesController.store);
+router.put('/coverages/:id', ...adminAccess, coveragesController.update);
+router.delete('/coverages/:id', ...adminAccess, coveragesController.destroy);
 
 router.get('/companies/options', ...adminAccess, companiesController.options);
 router.get('/companies', ...adminAccess, companiesController.index);
@@ -74,6 +109,12 @@ router.get('/insights/:id', ...adminAccess, insightsController.show);
 router.post('/insights', ...adminAccess, insightsController.store);
 router.put('/insights/:id', ...adminAccess, insightsController.update);
 router.delete('/insights/:id', ...adminAccess, insightsController.destroy);
+
+router.get('/reels', ...adminAccess, reelsController.index);
+router.get('/reels/:id', ...adminAccess, reelsController.show);
+router.post('/reels', ...adminAccess, reelsController.store);
+router.put('/reels/:id', ...adminAccess, reelsController.update);
+router.delete('/reels/:id', ...adminAccess, reelsController.destroy);
 
 router.get('/transactions', ...adminAccess, transactionsController.index);
 router.get('/transactions/:id', ...adminAccess, transactionsController.show);

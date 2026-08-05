@@ -1,0 +1,143 @@
+async function upsertLookup(knex, table, rows) {
+  for (const row of rows) {
+    const existing = await knex(table).where({ slug: row.slug }).first();
+
+    if (existing) {
+      await knex(table)
+        .where({ id: existing.id })
+        .update({
+          name: row.name,
+          description: row.description || null,
+          display_order: row.display_order || 0,
+          status: 'active',
+          deleted_at: null,
+          updated_at: knex.fn.now(),
+        });
+    } else {
+      await knex(table).insert({
+        ...row,
+        status: 'active',
+        created_at: knex.fn.now(),
+        updated_at: knex.fn.now(),
+      });
+    }
+  }
+}
+
+exports.seed = async function (knex) {
+  await upsertLookup(knex, 'industries', [
+    {
+      name: 'Biotechnology',
+      slug: 'biotechnology',
+      description: 'Biotech and life sciences.',
+      display_order: 1,
+    },
+    {
+      name: 'Technology',
+      slug: 'technology',
+      description: 'Software and technology companies.',
+      display_order: 2,
+    },
+    {
+      name: 'Finance',
+      slug: 'finance',
+      description: 'Banking and financial services.',
+      display_order: 3,
+    },
+    {
+      name: 'Agriculture',
+      slug: 'agriculture',
+      description: 'Farming and agribusiness.',
+      display_order: 4,
+    },
+  ]);
+
+  const industries = await knex('industries').whereNull('deleted_at').select('id', 'slug');
+  const industryBySlug = Object.fromEntries(industries.map((row) => [row.slug, row.id]));
+
+  const subCategories = [
+    {
+      industry_id: industryBySlug.biotechnology || null,
+      name: 'AgriTech',
+      slug: 'agritech',
+      description: 'Agriculture technology solutions.',
+      display_order: 1,
+    },
+    {
+      industry_id: industryBySlug.technology || null,
+      name: 'SaaS',
+      slug: 'saas',
+      description: 'Software as a service.',
+      display_order: 2,
+    },
+    {
+      industry_id: industryBySlug.finance || null,
+      name: 'FinTech',
+      slug: 'fintech',
+      description: 'Financial technology.',
+      display_order: 3,
+    },
+    {
+      industry_id: industryBySlug.agriculture || null,
+      name: 'Precision Farming',
+      slug: 'precision-farming',
+      description: 'Data-driven farming practices.',
+      display_order: 4,
+    },
+  ];
+
+  for (const row of subCategories) {
+    const existing = await knex('sub_categories').where({ slug: row.slug }).first();
+
+    if (existing) {
+      await knex('sub_categories')
+        .where({ id: existing.id })
+        .update({
+          industry_id: row.industry_id,
+          name: row.name,
+          description: row.description,
+          display_order: row.display_order,
+          status: 'active',
+          deleted_at: null,
+          updated_at: knex.fn.now(),
+        });
+    } else {
+      await knex('sub_categories').insert({
+        ...row,
+        status: 'active',
+        created_at: knex.fn.now(),
+        updated_at: knex.fn.now(),
+      });
+    }
+  }
+
+  await upsertLookup(knex, 'business_types', [
+    {
+      name: 'Product & Services',
+      slug: 'product-services',
+      description: 'Offers both products and services.',
+      display_order: 1,
+    },
+    {
+      name: 'Product',
+      slug: 'product',
+      description: 'Product-focused business.',
+      display_order: 2,
+    },
+    {
+      name: 'Services',
+      slug: 'services',
+      description: 'Service-focused business.',
+      display_order: 3,
+    },
+  ]);
+
+  await upsertLookup(knex, 'coverages', [
+    { name: 'Bengaluru', slug: 'bengaluru', display_order: 1 },
+    { name: 'Hyderabad', slug: 'hyderabad', display_order: 2 },
+    { name: 'Chennai', slug: 'chennai', display_order: 3 },
+    { name: 'Mumbai', slug: 'mumbai', display_order: 4 },
+    { name: 'Delhi NCR', slug: 'delhi-ncr', display_order: 5 },
+    { name: 'India', slug: 'india', display_order: 6 },
+  ]);
+};

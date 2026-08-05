@@ -11,6 +11,7 @@ const dashboardController = require('./controllers/dashboard.controller');
 const investorsController = require('./controllers/investors.controller');
 const loansController = require('./controllers/loans.controller');
 const corporateCardsController = require('./controllers/corporateCards.controller');
+const networkingController = require('./controllers/networking.controller');
 
 const router = express.Router();
 const corporateAccess = [authMiddleware, roleMiddleware('corporate'), requireSignupComplete];
@@ -71,4 +72,15 @@ router.get('/corporate-cards', ...corporateAccess, corporateCardsController.list
 router.get('/corporate-cards/:id', ...corporateAccess, corporateCardsController.getCard);
 router.post('/corporate-cards/:id/apply', ...corporateAccess, corporateCardsController.applyForCard);
 
+
+router.get('/networking/reels', ...corporateAccess, networkingController.listReels);
+router.post('/networking/reels/:id/save', ...corporateAccess, networkingController.saveReel);
+router.delete('/networking/reels/:id/save', ...corporateAccess, networkingController.unsaveReel);
+
+router.get('/networking/businesses', ...corporateAccess, networkingController.listBusinesses);
+router.get('/networking/businesses/:id', ...corporateAccess, networkingController.getBusinessDetails);
+router.post('/networking/businesses/:id/save', ...corporateAccess, networkingController.saveBusiness);
+router.delete('/networking/businesses/:id/save', ...corporateAccess, networkingController.unsaveBusiness);
+
+router.get('/networking/saved', ...corporateAccess, networkingController.listSaved);
 module.exports = router;

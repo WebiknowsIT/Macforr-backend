@@ -1,17 +1,19 @@
-'use client';
+'use client'
 
-import { useMemo, useState } from 'react';
-import { Building2 } from 'lucide-react';
-import { useRouter } from 'next/navigation';
-import TableFilterPopover, { type TableFilterSection } from '@/components/TableFilterPopover';
-import TableActionMenu from '@/components/TableActionMenu';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import DataTable, { Column } from '@/components/DataTable';
-import { StatusBadge } from '@/components/StatusBadge';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { corporates, kycDocuments, investors } from '@/lib/data';
-import type { Corporate } from '@/types';
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Building2 } from 'lucide-react'
+import { useRouter } from 'next/navigation'
+import toast from 'react-hot-toast'
+
+import TableFilterPopover, { type TableFilterSection } from '@/components/TableFilterPopover'
+import TableActionMenu from '@/components/TableActionMenu'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import DataTable, { Column } from '@/components/DataTable'
+import { StatusBadge } from '@/components/StatusBadge'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { listCorporates } from '@/services/admin-api/corporates'
+import type { AdminCorporate } from '@/types/masters'
 
 const corporateFilterSections: TableFilterSection[] = [
   {
@@ -21,7 +23,7 @@ const corporateFilterSections: TableFilterSection[] = [
       { label: 'Active', value: 'active' },
       { label: 'Inactive', value: 'inactive' },
       { label: 'Blocked', value: 'blocked' },
-      { label: 'Suspended', value: 'suspended' },
+      { label: 'Pending', value: 'pending' },
     ],
   },
   {
@@ -31,81 +33,94 @@ const corporateFilterSections: TableFilterSection[] = [
       { label: 'Approved', value: 'approved' },
       { label: 'Pending', value: 'pending' },
       { label: 'Rejected', value: 'rejected' },
-      { label: 'Under Review', value: 'under_review' },
-      { label: 'No KYC', value: 'No KYC' },
     ],
   },
 ]
 
+function coverageLabel(row: AdminCorporate) {
+  if (!row.coverages?.length) return '—'
+  return row.coverages.map((item) => item.name).join(', ')
+}
+
 export default function Corporates() {
-  const router = useRouter();
+  const router = useRouter()
+  const [corporates, setCorporates] = useState<AdminCorporate[]>([])
+  const [isLoading, setIsLoading] = useState(true)
+  const [search, setSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState<string[]>([])
   const [kycStatusFilter, setKycStatusFilter] = useState<string[]>([])
   const [dateFrom, setDateFrom] = useState('')
   const [dateTo, setDateTo] = useState('')
 
-  const getCorporateKycStatus = (corporateId: string) => {
-    const corporateInvestorIds = investors
-      .filter((investor) => investor.corporateId === corporateId)
-      .map((investor) => investor.id);
-
-    const corporateKycStatuses = kycDocuments
-      .filter(
-        (document) =>
-          document.investorId != null && corporateInvestorIds.includes(document.investorId)
+  const loadCorporates = useCallback(async () => {
+    setIsLoading(true)
+    try {
+      const response = await listCorporates({ search, page: 1, limit: 100 })
+      setCorporates(response.data.items)
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : 'Unable to fetch corporates.'
       )
-      .map((document) => document.status);
-
-    if (corporateKycStatuses.includes('under_review')) {
-      return 'under_review';
+    } finally {
+      setIsLoading(false)
     }
+  }, [search])
 
-    if (corporateKycStatuses.includes('pending')) {
-      return 'pending';
-    }
+  useEffect(() => {
+    void loadCorporates()
+  }, [loadCorporates])
 
-    if (corporateKycStatuses.includes('rejected')) {
-      return 'rejected';
-    }
+  const filteredCorporates = useMemo(() => {
+    return corporates.filter((corporate) => {
+      const matchesStatus =
+        statusFilter.length === 0 || statusFilter.includes(corporate.status)
+      const matchesKycStatus =
+        kycStatusFilter.length === 0 ||
+        kycStatusFilter.includes(corporate.kyc_status)
 
-    if (corporateKycStatuses.includes('approved')) {
-      return 'approved';
-    }
+      const createdDate = new Date(corporate.created_at)
+      const matchesFrom = !dateFrom || createdDate >= new Date(`${dateFrom}T00:00:00`)
+      const matchesTo = !dateTo || createdDate <= new Date(`${dateTo}T23:59:59`)
 
-    return 'No KYC';
-  };
+      return matchesStatus && matchesKycStatus && matchesFrom && matchesTo
+    })
+  }, [corporates, dateFrom, dateTo, kycStatusFilter, statusFilter])
 
   const handleDownloadClick = () => {
     const rows = filteredCorporates.map((corporate) => ({
-      'Corporate Name': corporate.name,
-      Email: corporate.email,
-      'Registration Number': corporate.registrationNumber,
-      GST: corporate.gst,
-      Investors: corporate.totalInvestors,
-      'Total Investments': corporate.totalInvestments,
+      'Corporate Name': corporate.company_name,
+      Email: corporate.email || '',
+      'Registration Number': corporate.registration_number || '',
+      Industry: corporate.industry_name || '',
+      'Sub Category': corporate.sub_category_name || '',
+      'Business Type': corporate.business_type_name || '',
+      Coverage: coverageLabel(corporate),
       Status: corporate.status,
-      'KYC Status': getCorporateKycStatus(corporate.id),
-      Created: new Date(corporate.createdAt).toLocaleDateString('en-IN'),
+      'KYC Status': corporate.kyc_status,
+      Created: new Date(corporate.created_at).toLocaleDateString('en-IN'),
     }))
 
-    const headers = Object.keys(rows[0] ?? {
-      'Corporate Name': '',
-      Email: '',
-      'Registration Number': '',
-      GST: '',
-      Investors: '',
-      'Total Investments': '',
-      Status: '',
-      'KYC Status': '',
-      Created: '',
-    })
+    const headers = Object.keys(
+      rows[0] ?? {
+        'Corporate Name': '',
+        Email: '',
+        'Registration Number': '',
+        Industry: '',
+        'Sub Category': '',
+        'Business Type': '',
+        Coverage: '',
+        Status: '',
+        'KYC Status': '',
+        Created: '',
+      }
+    )
 
     const csv = [
       headers.join(','),
       ...rows.map((row) =>
         headers
           .map((header) => `"${String(row[header as keyof typeof row] ?? '').replace(/"/g, '""')}"`)
-          .join(','),
+          .join(',')
       ),
     ].join('\n')
 
@@ -118,24 +133,7 @@ export default function Corporates() {
     link.click()
     document.body.removeChild(link)
     window.URL.revokeObjectURL(url)
-  };
-
-  const filteredCorporates = useMemo(() => {
-    return corporates.filter((corporate) => {
-      const kycStatus = getCorporateKycStatus(corporate.id)
-
-      const matchesStatus =
-        statusFilter.length === 0 || statusFilter.includes(corporate.status)
-      const matchesKycStatus =
-        kycStatusFilter.length === 0 || kycStatusFilter.includes(kycStatus)
-
-      const createdDate = new Date(corporate.createdAt)
-      const matchesFrom = !dateFrom || createdDate >= new Date(`${dateFrom}T00:00:00`)
-      const matchesTo = !dateTo || createdDate <= new Date(`${dateTo}T23:59:59`)
-
-      return matchesStatus && matchesKycStatus && matchesFrom && matchesTo
-    })
-  }, [dateFrom, dateTo, kycStatusFilter, statusFilter])
+  }
 
   const handleFilterChange = (sectionId: string, values: string[]) => {
     if (sectionId === 'status') {
@@ -161,59 +159,62 @@ export default function Corporates() {
     (dateFrom ? 1 : 0) +
     (dateTo ? 1 : 0)
 
-  const columns: Column<Corporate>[] = [
+  const columns: Column<AdminCorporate>[] = [
     {
-      key: 'name',
+      key: 'company_name',
       header: 'Corporate Name',
-      render: (row: Corporate) => (
+      render: (row) => (
         <div>
-          <p className="font-medium text-gray-900">{row.name}</p>
-          <p className="text-sm text-gray-600">{row.email}</p>
+          <p className="font-medium text-gray-900">{row.company_name}</p>
+          <p className="text-sm text-gray-600">{row.email || '—'}</p>
         </div>
       ),
     },
     {
-      key: 'registrationNumber',
+      key: 'registration_number',
       header: 'Registration Number',
+      render: (row) => row.registration_number || '—',
     },
     {
-      key: 'gst',
-      header: 'GST',
+      key: 'industry_name',
+      header: 'Industry',
+      render: (row) => row.industry_name || '—',
     },
     {
-      key: 'totalInvestors',
-      header: 'Investors',
-      render: (row: Corporate) => (
-        <span className="font-medium text-gray-900">{row.totalInvestors}</span>
-      ),
+      key: 'sub_category_name',
+      header: 'Sub Category',
+      render: (row) => row.sub_category_name || '—',
     },
     {
-      key: 'totalInvestments',
-      header: 'Total Investments',
-      render: (row: Corporate) => (
-        <span className="font-medium text-gray-900">
-          ₹{(row.totalInvestments / 10000000).toFixed(1)}Cr
-        </span>
+      key: 'business_type_name',
+      header: 'Business Type',
+      render: (row) => row.business_type_name || '—',
+    },
+    {
+      key: 'coverages',
+      header: 'Coverage',
+      sortable: false,
+      searchable: false,
+      render: (row) => (
+        <span className="text-sm text-gray-700">{coverageLabel(row)}</span>
       ),
     },
     {
       key: 'status',
       header: 'Status',
-      render: (row: Corporate) => <StatusBadge status={row.status} />,
+      render: (row) => <StatusBadge status={row.status} />,
     },
     {
-      key: 'kycStatus',
+      key: 'kyc_status',
       header: 'KYC Status',
-      sortable: false,
-      searchable: false,
-      render: (row: Corporate) => <StatusBadge status={getCorporateKycStatus(row.id)} />,
+      render: (row) => <StatusBadge status={row.kyc_status} />,
     },
     {
-      key: 'createdAt',
+      key: 'created_at',
       header: 'Created',
-      render: (row: Corporate) => (
+      render: (row) => (
         <span className="text-sm text-gray-600">
-          {new Date(row.createdAt).toLocaleDateString('en-IN')}
+          {new Date(row.created_at).toLocaleDateString('en-IN')}
         </span>
       ),
     },
@@ -222,18 +223,22 @@ export default function Corporates() {
       header: 'Actions',
       sortable: false,
       searchable: false,
-      render: (row: Corporate) => (
+      render: (row) => (
         <TableActionMenu
           items={[
             {
               label: 'View',
               onSelect: () => router.push(`/corporates/${row.id}`),
             },
+            {
+              label: 'Edit',
+              onSelect: () => router.push(`/corporates/${row.id}/edit`),
+            },
           ]}
         />
       ),
     },
-  ];
+  ]
 
   return (
     <div className="space-y-6">
@@ -246,7 +251,9 @@ export default function Corporates() {
               </div>
               <div>
                 <p className="text-sm text-gray-600">Total Corporates</p>
-                <p className="text-2xl font-semibold text-gray-900">{corporates.length}</p>
+                <p className="text-2xl font-semibold text-gray-900">
+                  {corporates.length}
+                </p>
               </div>
             </div>
           </CardContent>
@@ -261,17 +268,17 @@ export default function Corporates() {
         </Card>
         <Card>
           <CardContent className="p-4">
-            <p className="text-sm text-gray-600">Total Investors</p>
+            <p className="text-sm text-gray-600">With Industry</p>
             <p className="mt-1 text-2xl font-semibold text-gray-900">
-              {corporates.reduce((sum, c) => sum + c.totalInvestors, 0)}
+              {corporates.filter((c) => c.industry_id).length}
             </p>
           </CardContent>
         </Card>
         <Card>
           <CardContent className="p-4">
-            <p className="text-sm text-gray-600">Total AUM</p>
+            <p className="text-sm text-gray-600">Pending KYC</p>
             <p className="mt-1 text-2xl font-semibold text-gray-900">
-              ₹{(corporates.reduce((sum, c) => sum + c.totalInvestments, 0) / 10000000).toFixed(1)}Cr
+              {corporates.filter((c) => c.kyc_status === 'pending').length}
             </p>
           </CardContent>
         </Card>
@@ -286,8 +293,12 @@ export default function Corporates() {
             data={filteredCorporates}
             columns={columns}
             searchPlaceholder="Search corporates..."
+            searchValue={search}
+            onSearchValueChange={setSearch}
+            disableClientSearch
             showDownloadButton
             onDownloadClick={handleDownloadClick}
+            emptyMessage={isLoading ? 'Loading corporates...' : 'No corporates found.'}
             toolbarActions={
               <TableFilterPopover
                 sections={corporateFilterSections}
@@ -303,7 +314,10 @@ export default function Corporates() {
                     </p>
                     <div className="grid gap-3 sm:grid-cols-2">
                       <div className="space-y-2">
-                        <Label htmlFor="corporates-date-from" className="text-xs font-medium text-slate-600">
+                        <Label
+                          htmlFor="corporates-date-from"
+                          className="text-xs font-medium text-slate-600"
+                        >
                           From
                         </Label>
                         <Input
@@ -315,7 +329,10 @@ export default function Corporates() {
                         />
                       </div>
                       <div className="space-y-2">
-                        <Label htmlFor="corporates-date-to" className="text-xs font-medium text-slate-600">
+                        <Label
+                          htmlFor="corporates-date-to"
+                          className="text-xs font-medium text-slate-600"
+                        >
                           To
                         </Label>
                         <Input
@@ -335,5 +352,5 @@ export default function Corporates() {
         </CardContent>
       </Card>
     </div>
-  );
+  )
 }
