@@ -13,15 +13,30 @@ exports.up = async function (knex) {
 };
 
 exports.down = async function (knex) {
-  await knex.schema.alterTable('corporates', (table) => {
-    table.dropColumn('tagline');
-    table.dropColumn('cover_image');
-    table.dropColumn('description');
-    table.dropColumn('established');
-    table.dropColumn('website');
-    table.dropColumn('linkedin');
-    table.dropColumn('head_office');
-    table.dropColumn('map_image');
-    table.dropColumn('logo_url');
-  });
+  const columns = [
+    'tagline',
+    'cover_image',
+    'description',
+    'established',
+    'website',
+    'linkedin',
+    'head_office',
+    'map_image',
+    'logo_url',
+  ];
+  const toDrop = [];
+
+  for (const column of columns) {
+    if (await knex.schema.hasColumn('corporates', column)) {
+      toDrop.push(column);
+    }
+  }
+
+  if (toDrop.length) {
+    await knex.schema.alterTable('corporates', (table) => {
+      for (const column of toDrop) {
+        table.dropColumn(column);
+      }
+    });
+  }
 };

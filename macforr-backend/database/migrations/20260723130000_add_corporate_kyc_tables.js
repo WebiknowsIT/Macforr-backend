@@ -29,9 +29,21 @@ exports.up = async function (knex) {
 
 exports.down = async function (knex) {
   await knex.schema.dropTableIfExists('corporate_directors');
-  await knex.schema.alterTable('corporates', (table) => {
-    table.dropColumn('aadhaar_masked');
-    table.dropColumn('pan');
-    table.dropColumn('kyc_step');
-  });
+
+  const columns = ['aadhaar_masked', 'pan', 'kyc_step'];
+  const toDrop = [];
+
+  for (const column of columns) {
+    if (await knex.schema.hasColumn('corporates', column)) {
+      toDrop.push(column);
+    }
+  }
+
+  if (toDrop.length) {
+    await knex.schema.alterTable('corporates', (table) => {
+      for (const column of toDrop) {
+        table.dropColumn(column);
+      }
+    });
+  }
 };

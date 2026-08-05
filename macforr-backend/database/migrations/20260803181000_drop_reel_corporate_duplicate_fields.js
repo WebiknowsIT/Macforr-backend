@@ -1,9 +1,20 @@
 exports.up = async function (knex) {
-  await knex.schema.alterTable('reels', (table) => {
-    table.dropColumn('location');
-    table.dropColumn('category');
-    table.dropColumn('description');
-  });
+  const columns = ['location', 'category', 'description'];
+  const toDrop = [];
+
+  for (const column of columns) {
+    if (await knex.schema.hasColumn('reels', column)) {
+      toDrop.push(column);
+    }
+  }
+
+  if (toDrop.length) {
+    await knex.schema.alterTable('reels', (table) => {
+      for (const column of toDrop) {
+        table.dropColumn(column);
+      }
+    });
+  }
 };
 
 exports.down = async function (knex) {

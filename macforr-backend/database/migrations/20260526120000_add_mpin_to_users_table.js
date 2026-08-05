@@ -16,8 +16,17 @@ exports.down = async function (knex) {
     .where({ signup_step: 6 })
     .update({ signup_step: 5, updated_at: knex.fn.now() });
 
-  await knex.schema.alterTable('users', (table) => {
-    table.dropColumn('mpin_set_at');
-    table.dropColumn('mpin_hash');
-  });
+  const hasMpinSetAt = await knex.schema.hasColumn('users', 'mpin_set_at');
+  const hasMpinHash = await knex.schema.hasColumn('users', 'mpin_hash');
+
+  if (hasMpinSetAt || hasMpinHash) {
+    await knex.schema.alterTable('users', (table) => {
+      if (hasMpinSetAt) {
+        table.dropColumn('mpin_set_at');
+      }
+      if (hasMpinHash) {
+        table.dropColumn('mpin_hash');
+      }
+    });
+  }
 };

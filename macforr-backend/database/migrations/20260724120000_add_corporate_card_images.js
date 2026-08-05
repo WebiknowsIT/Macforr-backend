@@ -6,8 +6,17 @@ exports.up = async function (knex) {
 };
 
 exports.down = async function (knex) {
-  await knex.schema.alterTable('corporate_cards', (table) => {
-    table.dropColumn('logo_url');
-    table.dropColumn('card_image_url');
-  });
+  const hasLogoUrl = await knex.schema.hasColumn('corporate_cards', 'logo_url');
+  const hasCardImageUrl = await knex.schema.hasColumn('corporate_cards', 'card_image_url');
+
+  if (hasLogoUrl || hasCardImageUrl) {
+    await knex.schema.alterTable('corporate_cards', (table) => {
+      if (hasLogoUrl) {
+        table.dropColumn('logo_url');
+      }
+      if (hasCardImageUrl) {
+        table.dropColumn('card_image_url');
+      }
+    });
+  }
 };

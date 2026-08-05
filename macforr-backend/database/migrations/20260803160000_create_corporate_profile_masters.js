@@ -90,11 +90,22 @@ exports.up = async function (knex) {
 exports.down = async function (knex) {
   await knex.schema.dropTableIfExists('corporate_coverages');
 
-  await knex.schema.alterTable('corporates', (table) => {
-    table.dropColumn('industry_id');
-    table.dropColumn('sub_category_id');
-    table.dropColumn('business_type_id');
-  });
+  const columns = ['industry_id', 'sub_category_id', 'business_type_id'];
+  const toDrop = [];
+
+  for (const column of columns) {
+    if (await knex.schema.hasColumn('corporates', column)) {
+      toDrop.push(column);
+    }
+  }
+
+  if (toDrop.length) {
+    await knex.schema.alterTable('corporates', (table) => {
+      for (const column of toDrop) {
+        table.dropColumn(column);
+      }
+    });
+  }
 
   await knex.schema.dropTableIfExists('sub_categories');
   await knex.schema.dropTableIfExists('coverages');
