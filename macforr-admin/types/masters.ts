@@ -146,3 +146,114 @@ export type CompanyDetailsResponse = {
 }
 
 export type CompanyMutationResponse = CompanyDetailsResponse
+
+export type LookupMaster = {
+  id: number
+  name: string
+  slug: string
+  description: string | null
+  display_order: number
+  status: MasterStatus
+  created_at: string
+  updated_at?: string
+  industry_id?: number | null
+  industry_name?: string | null
+}
+
+export type LookupMasterOption = {
+  id: number
+  name: string
+  slug: string
+  industry_id?: number | null
+}
+
+export type LookupMasterMutationPayload = {
+  name: string
+  slug?: string
+  description?: string
+  displayOrder?: number
+  status?: MasterStatus
+  industryId?: number | null
+}
+
+export type LookupMasterDetailsResponse = {
+  success: boolean
+  message: string
+  data: LookupMaster
+}
+
+export type LookupMasterMutationResponse = LookupMasterDetailsResponse
+
+export type LookupMasterOptionsResponse = {
+  success: boolean
+  message: string
+  data: LookupMasterOption[]
+}
+
+export type CorporateCoverage = {
+  id: number
+  name: string
+}
+
+export type AdminCorporate = {
+  id: number
+  company_name: string
+  registration_number: string | null
+  company_type: string | null
+  kyc_status: string
+  status: string
+  step_completed?: number
+  tagline?: string | null
+  cover_image?: string | null
+  description?: string | null
+  established?: string | null
+  website?: string | null
+  linkedin?: string | null
+  head_office?: string | null
+  map_image?: string | null
+  logo_url?: string | null
+  industry_id: number | null
+  industry_name: string | null
+  sub_category_id: number | null
+  sub_category_name: string | null
+  business_type_id: number | null
+  business_type_name: string | null
+  coverages: CorporateCoverage[]
+  user_id: number | null
+  contact_name: string | null
+  email: string | null
+  phone: string | null
+  address?: string | null
+  corporate_status?: string
+  created_at: string
+  updated_at?: string
+}
+
+export type CorporateUpdatePayload = {
+  companyName?: string
+  registrationNumber?: string | null
+  companyType?: string | null
+  address?: string | null
+  status?: string
+  tagline?: string | null
+  coverImage?: string | null
+  description?: string | null
+  established?: string | null
+  website?: string | null
+  linkedin?: string | null
+  headOffice?: string | null
+  mapImage?: string | null
+  logoUrl?: string | null
+  industryId?: number | null
+  subCategoryId?: number | null
+  businessTypeId?: number | null
+  coverageIds?: number[]
+}
+
+export type CorporateDetailsResponse = {
+  success: boolean
+  message: string
+  data: AdminCorporate
+}
+
+export type CorporateMutationResponse = CorporateDetailsResponse

@@ -15,6 +15,7 @@ import {
   Megaphone,
   Settings,
   ShieldCheck,
+  MapPinned,
   Tags,
   Users,
 } from 'lucide-react'
@@ -56,6 +57,27 @@ const allAdminMenus: SidebarItem[] = [
       { id: 'sectors', path: '/masters/sectors', label: 'Sectors', icon: Building2 },
       { id: 'companies', path: '/masters/companies', label: 'Companies', icon: Factory },
       { id: 'unlisted-shares', path: '/masters/unlisted-shares', label: 'Shares', icon: Layers },
+    ],
+  },
+  {
+    id: 'corporate-masters',
+    label: 'Corporate Masters',
+    icon: Tags,
+    children: [
+      { id: 'industries', path: '/masters/industries', label: 'Industries', icon: Factory },
+      {
+        id: 'sub-categories',
+        path: '/masters/sub-categories',
+        label: 'Sub Categories',
+        icon: Layers,
+      },
+      {
+        id: 'business-types',
+        path: '/masters/business-types',
+        label: 'Business Types',
+        icon: Boxes,
+      },
+      { id: 'coverages', path: '/masters/coverages', label: 'Coverages', icon: MapPinned },
     ],
   },
   { id: 'investments', path: '/investments', label: 'Investments', icon: Banknote },
