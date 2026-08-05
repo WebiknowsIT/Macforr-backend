@@ -14,6 +14,42 @@ export class ApiClientError extends Error {
   }
 }
 
+function getRequestUrl(input: RequestInfo | URL) {
+  if (typeof input === 'string') return input
+  if (input instanceof URL) return input.toString()
+  return input.url
+}
+
+function shouldSkipLoginRedirect(input: RequestInfo | URL) {
+  const url = getRequestUrl(input)
+  return (
+    url.includes('/api/auth/login') ||
+    url.includes('/api/auth/logout') ||
+    url.includes('/api/auth/session')
+  )
+}
+
+/**
+ * Clear local session cookies then hard-redirect to login.
+ * Used when API requests time out so proxy does not bounce back to dashboard.
+ */
+export async function redirectToLoginOnTimeout() {
+  if (typeof window === 'undefined') return
+  if (window.location.pathname.startsWith('/login')) return
+
+  try {
+    await fetch('/api/auth/logout', {
+      method: 'POST',
+      credentials: 'include',
+      signal: AbortSignal.timeout(3000),
+    })
+  } catch {
+    // Ignore — still redirect so the user can re-authenticate.
+  }
+
+  window.location.assign('/login')
+}
+
 /**
  * Shared browser JSON client for same-origin Next BFF calls (`/api/...`).
  * Uses credentials so httpOnly session cookies are always included.
@@ -38,6 +74,9 @@ export async function requestJson<T>(
     })
   } catch (error) {
     if (error instanceof Error && error.name === 'TimeoutError') {
+      if (!shouldSkipLoginRedirect(input)) {
+        void redirectToLoginOnTimeout()
+      }
       throw new ApiClientError('Request timed out. Please try again.', 408)
     }
 

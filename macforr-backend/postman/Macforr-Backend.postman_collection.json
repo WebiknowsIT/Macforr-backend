@@ -329,13 +329,185 @@
                   "key": "Content-Type",
                   "value": "application/json"
                 }
-              ],
-              "body": {
-                "mode": "raw",
-                "raw": "{\n  \"name\": \"Updated Name\",\n  \"status\": \"active\"\n}"
-              },
-              "url": "{{baseUrl}}/api/admin/system-users/1",
-              "description": "Optional fields: name, email, phone, role, status (active|inactive|blocked|pending), password."
+              ]
+            }
+          }
+        },
+        {
+          "name": "Loan applications — update status",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/admin/loan-applications/{{loanApplicationId}}/status",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"under_review\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Corporate cards — list",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/admin/corporate-cards?page=1&limit=10&search=&status=",
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{adminAccessToken}}", "type": "string" }]
+            }
+          }
+        },
+        {
+          "name": "Corporate cards — options",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/admin/corporate-cards/options",
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{adminAccessToken}}", "type": "string" }]
+            },
+            "description": "Active cards dropdown for filters/forms."
+          }
+        },
+        {
+          "name": "Corporate cards — get by id",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/admin/corporate-cards/{{corporateCardId}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{adminAccessToken}}", "type": "string" }]
+            }
+          }
+        },
+        {
+          "name": "Corporate cards — applications by card",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/admin/corporate-cards/{{corporateCardId}}/applications?page=1&limit=10&status=",
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{adminAccessToken}}", "type": "string" }]
+            },
+            "description": "Applications for one card. Includes statusCounts."
+          }
+        },
+        {
+          "name": "Corporate cards — create",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"bank\": \"Sample Bank\",\n  \"subtitle\": \"Business Corporate Card\",\n  \"logoUrl\": null,\n  \"cardImageUrl\": null,\n  \"logoText\": \"SB\",\n  \"network\": \"VISA\",\n  \"creditLimit\": \"₹5 Lakhs\",\n  \"joiningFee\": \"₹0\",\n  \"annualFee\": \"₹499\",\n  \"employeeCards\": \"10\",\n  \"rewards\": \"1% Cashback\",\n  \"recommended\": false,\n  \"status\": \"active\"\n}"
+            },
+            "url": "{{baseUrl}}/api/admin/corporate-cards",
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{adminAccessToken}}", "type": "string" }]
+            }
+          }
+        },
+        {
+          "name": "Corporate cards — update",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"recommended\": true,\n  \"status\": \"active\"\n}"
+            },
+            "url": "{{baseUrl}}/api/admin/corporate-cards/{{corporateCardId}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{adminAccessToken}}", "type": "string" }]
+            }
+          }
+        },
+        {
+          "name": "Corporate cards — delete",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/admin/corporate-cards/{{corporateCardId}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{adminAccessToken}}", "type": "string" }]
+            }
+          }
+        },
+        {
+          "name": "Corporate card applications — list",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/admin/corporate-card-applications?page=1&limit=10&status=",
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{adminAccessToken}}", "type": "string" }]
+            },
+            "description": "Review applications from corporate users. Check eligibility snapshot."
+          }
+        },
+        {
+          "name": "Corporate card applications — get by id",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/admin/corporate-card-applications/{{corporateCardApplicationId}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{adminAccessToken}}", "type": "string" }]
+            }
+          }
+        },
+        {
+          "name": "Corporate card applications — mark under review",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"under_review\",\n  \"eligibilityNote\": \"Reviewing company profile and KYC documents\"\n}"
+            },
+            "url": "{{baseUrl}}/api/admin/corporate-card-applications/{{corporateCardApplicationId}}/review",
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{adminAccessToken}}", "type": "string" }]
+            }
+          }
+        },
+        {
+          "name": "Corporate card applications — assign card",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"assigned\",\n  \"eligibilityNote\": \"Eligible. Corporate profile and KYC verified.\"\n}"
+            },
+            "url": "{{baseUrl}}/api/admin/corporate-card-applications/{{corporateCardApplicationId}}/review",
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{adminAccessToken}}", "type": "string" }]
             }
           },
           {
@@ -436,16 +608,28 @@
                 "host": [
                   "{{baseUrl}}"
                 ],
-                "path": [
-                  "api",
-                  "admin",
-                  "investors"
-                ],
-                "query": [
-                  {
-                    "key": "page",
-                    "value": "1"
-                  },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"otp\": \"123456\"\n}"
+                },
+                "url": "{{baseUrl}}/api/investor/signup/verify-email-otp"
+              }
+            },
+            {
+              "name": "5. Set M-PIN + complete (+ login)",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{investorSignupToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [
                   {
                     "key": "limit",
                     "value": "10"
@@ -454,26 +638,62 @@
                     "key": "search",
                     "value": ""
                   }
-                ]
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"mpin\": \"1234\",\n  \"confirmMpin\": \"1234\"\n}"
+                },
+                "url": "{{baseUrl}}/api/investor/signup/mpin",
+                "description": "Same as corporate (testing). Required: mpin, confirmMpin. Optional: name/fullName. Completes signup and returns accessToken, refreshToken, user. nextStep=completed. Dev OTP: signup phone/email responses include data.otp when NODE_ENV !== production."
               }
-            }
-          },
-          {
-            "name": "Investors — get by id",
-            "request": {
-              "auth": {
-                "type": "bearer",
-                "bearer": [
+            },
+            {
+              "name": "6. PAN (legacy complete)",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{investorSignupToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [
                   {
                     "key": "token",
                     "value": "{{adminAccessToken}}",
                     "type": "string"
                   }
-                ]
-              },
-              "method": "GET",
-              "header": [],
-              "url": "{{baseUrl}}/api/admin/investors/1"
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"fullName\": \"Jane Doe\",\n  \"pan\": \"ABCDE1234F\",\n  \"dob\": \"1990-01-15\"\n}"
+                },
+                "url": "{{baseUrl}}/api/investor/signup/pan",
+                "description": "Legacy only for stuck MPIN_SET users. New apps complete via Set M-PIN. fullName/pan/dob optional during testing."
+              }
+            },
+            {
+              "name": "Status (resume)",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{investorSignupToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/api/investor/signup/status",
+                "description": "Resume incomplete signup. Returns current step."
+              }
             }
           },
           {
@@ -496,10 +716,59 @@
                 "host": [
                   "{{baseUrl}}"
                 ],
-                "path": [
-                  "api",
-                  "admin",
-                  "sectors"
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"identifier\": \"investor@example.com\",\n  \"mpin\": \"1234\"\n}"
+                },
+                "url": "{{baseUrl}}/api/investor/login",
+                "description": "Same as corporate. identifier = email or phone + mpin. (email still accepted.) Returns accessToken and refreshToken."
+              }
+            },
+            {
+              "name": "Login — Request OTP",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"identifier\": \"investor@example.com\"\n}"
+                },
+                "url": "{{baseUrl}}/api/investor/login/otp",
+                "description": "Send login OTP to investor email or phone. Same as corporate /login/otp."
+              }
+            },
+            {
+              "name": "Login — Verify OTP",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"identifier\": \"investor@example.com\",\n  \"otp\": \"123456\"\n}"
+                },
+                "url": "{{baseUrl}}/api/investor/login/verify-otp",
+                "description": "Verify login OTP. Returns accessToken and refreshToken."
+              }
+            },
+            {
+              "name": "Refresh token",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
                 ],
                 "query": [
                   {
@@ -2271,352 +2540,31 @@
                   "url": "{{baseUrl}}/api/corporate/logout"
                 }
               }
-            ]
-          },
-          {
-            "name": "KYC",
-            "description": "Progressive KYC flow. Requires Bearer accessToken and completed signup.",
-            "item": [
-              {
-                "name": "Status",
-                "request": {
-                  "auth": {
-                    "type": "bearer",
-                    "bearer": [
-                      {
-                        "key": "token",
-                        "value": "{{corporateAccessToken}}",
-                        "type": "string"
-                      }
-                    ]
-                  },
-                  "method": "GET",
-                  "header": [],
-                  "url": "{{baseUrl}}/api/corporate/kyc/status"
-                }
-              },
-              {
-                "name": "Aadhaar — send OTP",
-                "request": {
-                  "auth": {
-                    "type": "bearer",
-                    "bearer": [
-                      {
-                        "key": "token",
-                        "value": "{{corporateAccessToken}}",
-                        "type": "string"
-                      }
-                    ]
-                  },
-                  "method": "POST",
-                  "header": [
-                    {
-                      "key": "Content-Type",
-                      "value": "application/json"
-                    }
-                  ],
-                  "body": {
-                    "mode": "raw",
-                    "raw": "{\n  \"mobile\": \"9876543210\"\n}"
-                  },
-                  "url": "{{baseUrl}}/api/corporate/kyc/aadhaar/send-otp"
-                }
-              },
-              {
-                "name": "Aadhaar — verify OTP",
-                "request": {
-                  "auth": {
-                    "type": "bearer",
-                    "bearer": [
-                      {
-                        "key": "token",
-                        "value": "{{corporateAccessToken}}",
-                        "type": "string"
-                      }
-                    ]
-                  },
-                  "method": "POST",
-                  "header": [
-                    {
-                      "key": "Content-Type",
-                      "value": "application/json"
-                    }
-                  ],
-                  "body": {
-                    "mode": "raw",
-                    "raw": "{\n  \"aadhaar\": \"123456789012\",\n  \"otp\": \"123456\"\n}"
-                  },
-                  "url": "{{baseUrl}}/api/corporate/kyc/aadhaar/verify"
-                }
-              },
-              {
-                "name": "PAN — verify",
-                "request": {
-                  "auth": {
-                    "type": "bearer",
-                    "bearer": [
-                      {
-                        "key": "token",
-                        "value": "{{corporateAccessToken}}",
-                        "type": "string"
-                      }
-                    ]
-                  },
-                  "method": "POST",
-                  "header": [
-                    {
-                      "key": "Content-Type",
-                      "value": "application/json"
-                    }
-                  ],
-                  "body": {
-                    "mode": "raw",
-                    "raw": "{\n  \"pan\": \"ABCDE1234F\"\n}"
-                  },
-                  "url": "{{baseUrl}}/api/corporate/kyc/pan/verify"
-                }
-              },
-              {
-                "name": "Directors — list",
-                "request": {
-                  "auth": {
-                    "type": "bearer",
-                    "bearer": [
-                      {
-                        "key": "token",
-                        "value": "{{corporateAccessToken}}",
-                        "type": "string"
-                      }
-                    ]
-                  },
-                  "method": "GET",
-                  "header": [],
-                  "url": "{{baseUrl}}/api/corporate/kyc/directors"
-                }
-              },
-              {
-                "name": "Directors — add",
-                "request": {
-                  "auth": {
-                    "type": "bearer",
-                    "bearer": [
-                      {
-                        "key": "token",
-                        "value": "{{corporateAccessToken}}",
-                        "type": "string"
-                      }
-                    ]
-                  },
-                  "method": "POST",
-                  "header": [
-                    {
-                      "key": "Content-Type",
-                      "value": "application/json"
-                    }
-                  ],
-                  "body": {
-                    "mode": "raw",
-                    "raw": "{\n  \"fullName\": \"Jane Director\",\n  \"din\": \"01234567\",\n  \"pan\": \"ABCDE1234F\",\n  \"email\": \"director@example.com\",\n  \"phone\": \"9876543212\",\n  \"designation\": \"Managing Director\",\n  \"isAuthorizedPerson\": true\n}"
-                  },
-                  "url": "{{baseUrl}}/api/corporate/kyc/directors"
-                }
-              },
-              {
-                "name": "Directors — update",
-                "request": {
-                  "auth": {
-                    "type": "bearer",
-                    "bearer": [
-                      {
-                        "key": "token",
-                        "value": "{{corporateAccessToken}}",
-                        "type": "string"
-                      }
-                    ]
-                  },
-                  "method": "PUT",
-                  "header": [
-                    {
-                      "key": "Content-Type",
-                      "value": "application/json"
-                    }
-                  ],
-                  "body": {
-                    "mode": "raw",
-                    "raw": "{\n  \"fullName\": \"Jane Director Updated\",\n  \"designation\": \"Director\"\n}"
-                  },
-                  "url": "{{baseUrl}}/api/corporate/kyc/directors/1"
-                }
-              },
-              {
-                "name": "Directors — delete",
-                "request": {
-                  "auth": {
-                    "type": "bearer",
-                    "bearer": [
-                      {
-                        "key": "token",
-                        "value": "{{corporateAccessToken}}",
-                        "type": "string"
-                      }
-                    ]
-                  },
-                  "method": "DELETE",
-                  "header": [],
-                  "url": "{{baseUrl}}/api/corporate/kyc/directors/1"
-                }
-              },
-              {
-                "name": "Documents — upload",
-                "request": {
-                  "auth": {
-                    "type": "bearer",
-                    "bearer": [
-                      {
-                        "key": "token",
-                        "value": "{{corporateAccessToken}}",
-                        "type": "string"
-                      }
-                    ]
-                  },
-                  "method": "POST",
-                  "header": [
-                    {
-                      "key": "Content-Type",
-                      "value": "application/json"
-                    }
-                  ],
-                  "body": {
-                    "mode": "raw",
-                    "raw": "{\n  \"documentType\": \"incorporation\",\n  \"documentNumber\": \"U12345MH2020PTC123456\",\n  \"fileUrl\": \"https://cdn.example.com/docs/incorporation.pdf\"\n}"
-                  },
-                  "url": "{{baseUrl}}/api/corporate/kyc/documents",
-                  "description": "documentType: incorporation | gst | pan | bank_proof | moa | aoa | board_resolution | other"
-                }
-              },
-              {
-                "name": "Authorized person",
-                "request": {
-                  "auth": {
-                    "type": "bearer",
-                    "bearer": [
-                      {
-                        "key": "token",
-                        "value": "{{corporateAccessToken}}",
-                        "type": "string"
-                      }
-                    ]
-                  },
-                  "method": "POST",
-                  "header": [
-                    {
-                      "key": "Content-Type",
-                      "value": "application/json"
-                    }
-                  ],
-                  "body": {
-                    "mode": "raw",
-                    "raw": "{\n  \"name\": \"Authorized Signatory\",\n  \"pan\": \"ABCDE1234F\",\n  \"signatureFileUrl\": \"https://cdn.example.com/docs/signature.png\",\n  \"sebiRegistrationNumber\": null\n}"
-                  },
-                  "url": "{{baseUrl}}/api/corporate/kyc/authorized-person"
-                }
-              },
-              {
-                "name": "Bank details",
-                "request": {
-                  "auth": {
-                    "type": "bearer",
-                    "bearer": [
-                      {
-                        "key": "token",
-                        "value": "{{corporateAccessToken}}",
-                        "type": "string"
-                      }
-                    ]
-                  },
-                  "method": "POST",
-                  "header": [
-                    {
-                      "key": "Content-Type",
-                      "value": "application/json"
-                    }
-                  ],
-                  "body": {
-                    "mode": "raw",
-                    "raw": "{\n  \"accountNumber\": \"123456789012\",\n  \"ifsc\": \"HDFC0001234\",\n  \"bankName\": \"HDFC Bank\",\n  \"accountHolderName\": \"Acme Unlisted Ltd\",\n  \"fileUrl\": \"https://cdn.example.com/docs/bank-proof.pdf\"\n}"
-                  },
-                  "url": "{{baseUrl}}/api/corporate/kyc/bank"
-                }
-              },
-              {
-                "name": "Demat details",
-                "request": {
-                  "auth": {
-                    "type": "bearer",
-                    "bearer": [
-                      {
-                        "key": "token",
-                        "value": "{{corporateAccessToken}}",
-                        "type": "string"
-                      }
-                    ]
-                  },
-                  "method": "POST",
-                  "header": [
-                    {
-                      "key": "Content-Type",
-                      "value": "application/json"
-                    }
-                  ],
-                  "body": {
-                    "mode": "raw",
-                    "raw": "{\n  \"dematAccountNumber\": \"1208160001234567\",\n  \"dpId\": \"12081600\",\n  \"clientId\": \"01234567\",\n  \"fileUrl\": \"https://cdn.example.com/docs/demat-proof.pdf\"\n}"
-                  },
-                  "url": "{{baseUrl}}/api/corporate/kyc/demat"
-                }
-              },
-              {
-                "name": "Submit KYC",
-                "request": {
-                  "auth": {
-                    "type": "bearer",
-                    "bearer": [
-                      {
-                        "key": "token",
-                        "value": "{{corporateAccessToken}}",
-                        "type": "string"
-                      }
-                    ]
-                  },
-                  "method": "POST",
-                  "header": [],
-                  "url": "{{baseUrl}}/api/corporate/kyc/submit"
-                }
+            },
+            {
+              "name": "List cards",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [{ "key": "token", "value": "{{corporateAccessToken}}", "type": "string" }]
+                },
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/api/corporate/corporate-cards?bank=&search=&recommended=&sort=recommended",
+                "description": "List cards for Corporate Card screen. Response items include logoUrl and cardImageUrl (nullable). No logoColor/gradient color fields."
               }
-            ]
-          },
-          {
-            "name": "Dashboard",
-            "description": "Corporate home dashboard metrics. Requires completed signup.",
-            "item": [
-              {
-                "name": "Get dashboard",
-                "request": {
-                  "auth": {
-                    "type": "bearer",
-                    "bearer": [
-                      {
-                        "key": "token",
-                        "value": "{{corporateAccessToken}}",
-                        "type": "string"
-                      }
-                    ]
-                  },
-                  "method": "GET",
-                  "header": [],
-                  "url": "{{baseUrl}}/api/corporate/dashboard",
-                  "description": "Profile completion, investor metrics, shareholding, services, announcements."
-                }
+            },
+            {
+              "name": "Card detail",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [{ "key": "token", "value": "{{corporateAccessToken}}", "type": "string" }]
+                },
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/api/corporate/corporate-cards/{{corporateCardId}}",
+                "description": "Card details for UI tabs. Returns keyBenefits, features (includes creditLimit + employeeCards), rewardsBenefits, chargesFees (+ termsUrl), eligibility, documents, documentsNote — all admin-managed."
               }
             ]
           },

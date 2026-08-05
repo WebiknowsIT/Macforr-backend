@@ -1,5 +1,6 @@
 const express = require('express');
 const authController = require('../auth/auth.controller');
+const investorAuthController = require('./controllers/auth.controller');
 const authMiddleware = require('../../shared/middlewares/auth.middleware');
 const signupTokenMiddleware = require('../../shared/middlewares/signupToken.middleware');
 const signupController = require('./controllers/signup.controller');
@@ -17,10 +18,12 @@ router.post('/signup/mpin', signupTokenMiddleware, signupController.setMpin);
 router.post('/signup/pan', signupTokenMiddleware, signupController.submitPan);
 router.get('/signup/status', signupTokenMiddleware, signupController.getSignupStatus);
 
-router.post('/login', authController.investorMpinLogin);
-router.post('/refresh-token', authController.refreshToken);
-router.get('/profile', authMiddleware, authController.getProfile);
-router.post('/logout', authMiddleware, authController.logout);
+router.post('/login', investorAuthController.login);
+router.post('/login/otp', investorAuthController.requestLoginOtp);
+router.post('/login/verify-otp', investorAuthController.verifyLoginOtp);
+router.post('/refresh-token', investorAuthController.refreshToken);
+router.get('/profile', authMiddleware, investorAuthController.getProfile);
+router.post('/logout', authMiddleware, investorAuthController.logout);
 
 router.get('/unlisted-shares', authMiddleware, unlistedSharesController.index);
 router.get('/unlisted-shares/:id/pricing', authMiddleware, unlistedSharesController.pricing);

@@ -63,8 +63,8 @@ const corporateCardSchema = z.object({
   intlBanking: z.string().trim().optional(),
   recommended: z.boolean(),
   bestFor: z.string().trim().optional(),
-  quickBenefits: z.string().trim().optional(),
-  // Key Features tab extras
+  keyBenefits: z.string().trim().optional(),
+  // Features tab
   featureVirtualCards: z.string().trim().optional(),
   featureSpendingControls: z.string().trim().optional(),
   featureApprovalWorkflow: z.string().trim().optional(),
@@ -80,8 +80,10 @@ const corporateCardSchema = z.object({
   chargeAnnualFee: z.string().trim().optional(),
   chargeForeignTxnFee: z.string().trim().optional(),
   chargeLateFee: z.string().trim().optional(),
+  termsUrl: z.string().trim().optional(),
   eligibility: z.string().trim().optional(),
   documents: z.string().trim().optional(),
+  documentsNote: z.string().trim().optional(),
   status: z.enum(['active', 'inactive', 'draft']),
   displayOrder: z.coerce.number().min(0, 'Display order cannot be negative.'),
 })
@@ -231,7 +233,7 @@ export default function CorporateCardForm({ mode, cardId }: CorporateCardFormPro
       intlBanking: '',
       recommended: false,
       bestFor: '',
-      quickBenefits: '',
+      keyBenefits: '',
       featureVirtualCards: '',
       featureSpendingControls: '',
       featureApprovalWorkflow: '',
@@ -245,8 +247,10 @@ export default function CorporateCardForm({ mode, cardId }: CorporateCardFormPro
       chargeAnnualFee: '',
       chargeForeignTxnFee: '',
       chargeLateFee: '',
+      termsUrl: '',
       eligibility: '',
       documents: '',
+      documentsNote: 'Additional Documents may be requested during assessment.',
       status: 'active',
       displayOrder: 0,
     },
@@ -284,7 +288,7 @@ export default function CorporateCardForm({ mode, cardId }: CorporateCardFormPro
           intlBanking: card.intlBanking || '',
           recommended: card.recommended,
           bestFor: stringifyLines(card.bestFor),
-          quickBenefits: stringifyLines(card.quickBenefits),
+          keyBenefits: stringifyLines(card.keyBenefits || card.quickBenefits),
           featureVirtualCards: features.virtualCards || '',
           featureSpendingControls: features.spendingControls || '',
           featureApprovalWorkflow: features.approvalWorkflow || '',
@@ -298,8 +302,12 @@ export default function CorporateCardForm({ mode, cardId }: CorporateCardFormPro
           chargeAnnualFee: chargesFees.annualFee || '',
           chargeForeignTxnFee: chargesFees.foreignTxnFee || '',
           chargeLateFee: chargesFees.lateFee || '',
+          termsUrl: card.termsUrl || chargesFees.termsUrl || '',
           eligibility: stringifyLines(card.eligibility),
           documents: stringifyLines(card.documents),
+          documentsNote:
+            card.documentsNote ||
+            'Additional Documents may be requested during assessment.',
           status: card.status,
           displayOrder: card.displayOrder,
         })
@@ -337,7 +345,7 @@ export default function CorporateCardForm({ mode, cardId }: CorporateCardFormPro
         intlBanking: values.intlBanking || undefined,
         recommended: values.recommended,
         bestFor: parseLines(values.bestFor),
-        quickBenefits: parseLines(values.quickBenefits),
+        keyBenefits: parseLines(values.keyBenefits),
         features: {
           virtualCards: values.featureVirtualCards || '',
           spendingControls: values.featureSpendingControls || '',
@@ -356,9 +364,12 @@ export default function CorporateCardForm({ mode, cardId }: CorporateCardFormPro
           annualFee: values.chargeAnnualFee || values.annualFee || '',
           foreignTxnFee: values.chargeForeignTxnFee || '',
           lateFee: values.chargeLateFee || '',
+          termsUrl: values.termsUrl || '',
         },
         eligibility: parseLines(values.eligibility),
         documents: parseLines(values.documents),
+        documentsNote: values.documentsNote || undefined,
+        termsUrl: values.termsUrl || undefined,
         status: values.status,
         displayOrder: values.displayOrder,
       }
@@ -668,16 +679,16 @@ export default function CorporateCardForm({ mode, cardId }: CorporateCardFormPro
               </div>
             </div>
 
-            {/* More Details → Key Features: Best For + Quick Benefits */}
+            {/* Card details → Key Benefits */}
             <div>
-              <SectionTitle>More details — Key features</SectionTitle>
+              <SectionTitle>Card details — Key Benefits</SectionTitle>
               <div className="grid gap-4 md:grid-cols-2">
                 <FormField
                   control={form.control}
                   name="bestFor"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Best for</FormLabel>
+                      <FormLabel>Best for (listing chips)</FormLabel>
                       <FormControl>
                         <Textarea
                           rows={4}
@@ -685,29 +696,44 @@ export default function CorporateCardForm({ mode, cardId }: CorporateCardFormPro
                           {...field}
                         />
                       </FormControl>
-                      <FormDescription>One item per line (checkmark list).</FormDescription>
+                      <FormDescription>One item per line.</FormDescription>
                       <FormMessage />
                     </FormItem>
                   )}
                 />
                 <FormField
                   control={form.control}
-                  name="quickBenefits"
+                  name="keyBenefits"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Quick benefits</FormLabel>
+                      <FormLabel>Why businesses choose this card</FormLabel>
                       <FormControl>
                         <Textarea
-                          rows={4}
-                          placeholder={'Expense Controls\nSpending Limits\nReal-Time Tracking'}
+                          rows={5}
+                          placeholder={
+                            'Expense Management Dashboard\nEmployee Spending Controls\nVendor Payments\nBusiness Rewards\nReal-time Expense Tracking'
+                          }
                           {...field}
                         />
                       </FormControl>
-                      <FormDescription>One item per line (numbered list).</FormDescription>
+                      <FormDescription>
+                        Key Benefits tab checklist — one item per line.
+                      </FormDescription>
                       <FormMessage />
                     </FormItem>
                   )}
                 />
+              </div>
+            </div>
+
+            {/* Card details → Features */}
+            <div>
+              <SectionTitle>Card details — Features</SectionTitle>
+              <p className="mb-4 text-xs text-slate-500">
+                Credit Limit and Employee Cards come from Listing highlights above. These
+                values are also returned inside <code>features</code> on the detail API.
+              </p>
+              <div className="grid gap-4 md:grid-cols-2">
                 <FormField
                   control={form.control}
                   name="featureVirtualCards"
@@ -765,7 +791,7 @@ export default function CorporateCardForm({ mode, cardId }: CorporateCardFormPro
 
             {/* Rewards & benefits detail */}
             <div>
-              <SectionTitle>More details — Rewards & benefits</SectionTitle>
+              <SectionTitle>Card details — Rewards & Benefits</SectionTitle>
               <div className="grid gap-4 md:grid-cols-2">
                 <FormField
                   control={form.control}
@@ -837,14 +863,14 @@ export default function CorporateCardForm({ mode, cardId }: CorporateCardFormPro
 
             {/* Charges & Fees tab */}
             <div>
-              <SectionTitle>More details — Charges & fees</SectionTitle>
+              <SectionTitle>Card details — Charges & Fees</SectionTitle>
               <div className="grid gap-4 md:grid-cols-2">
                 <FormField
                   control={form.control}
                   name="chargeJoiningFee"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Joining fee (charges tab)</FormLabel>
+                      <FormLabel>Joining fee</FormLabel>
                       <FormControl>
                         <Input placeholder="₹0" {...field} />
                       </FormControl>
@@ -857,7 +883,7 @@ export default function CorporateCardForm({ mode, cardId }: CorporateCardFormPro
                   name="chargeAnnualFee"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Annual fee (charges tab)</FormLabel>
+                      <FormLabel>Annual fee</FormLabel>
                       <FormControl>
                         <Input placeholder="₹0" {...field} />
                       </FormControl>
@@ -883,7 +909,7 @@ export default function CorporateCardForm({ mode, cardId }: CorporateCardFormPro
                   name="chargeLateFee"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Late fee</FormLabel>
+                      <FormLabel>Late payment charges</FormLabel>
                       <FormControl>
                         <Input placeholder="As Per Issuer Policy" {...field} />
                       </FormControl>
@@ -891,13 +917,49 @@ export default function CorporateCardForm({ mode, cardId }: CorporateCardFormPro
                     </FormItem>
                   )}
                 />
+                <FormField
+                  control={form.control}
+                  name="termsUrl"
+                  render={({ field }) => (
+                    <FormItem className="md:col-span-2">
+                      <FormLabel>View full terms URL</FormLabel>
+                      <FormControl>
+                        <Input placeholder="https://example.com/terms" {...field} />
+                      </FormControl>
+                      <FormDescription>
+                        Used by &quot;View full terms: View details&quot; on the card details screen.
+                      </FormDescription>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
               </div>
             </div>
 
-            {/* Documents Required + Eligibility / Process */}
+            {/* Eligibility + Documents */}
             <div>
-              <SectionTitle>More details — Documents & eligibility</SectionTitle>
+              <SectionTitle>Card details — Eligibility & Documents</SectionTitle>
               <div className="grid gap-4 md:grid-cols-2">
+                <FormField
+                  control={form.control}
+                  name="eligibility"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Eligibility (minimum requirements)</FormLabel>
+                      <FormControl>
+                        <Textarea
+                          rows={5}
+                          placeholder={
+                            'Registered Business\nPAN Verified\nBusiness Bank Account\nAuthorized Representative Verified'
+                          }
+                          {...field}
+                        />
+                      </FormControl>
+                      <FormDescription>One requirement per line.</FormDescription>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
                 <FormField
                   control={form.control}
                   name="documents"
@@ -906,7 +968,7 @@ export default function CorporateCardForm({ mode, cardId }: CorporateCardFormPro
                       <FormLabel>Documents required</FormLabel>
                       <FormControl>
                         <Textarea
-                          rows={4}
+                          rows={5}
                           placeholder={'Company PAN\nOwner Verification\nCompany Profile'}
                           {...field}
                         />
@@ -918,20 +980,16 @@ export default function CorporateCardForm({ mode, cardId }: CorporateCardFormPro
                 />
                 <FormField
                   control={form.control}
-                  name="eligibility"
+                  name="documentsNote"
                   render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Eligibility / process steps</FormLabel>
+                    <FormItem className="md:col-span-2">
+                      <FormLabel>Documents footer note</FormLabel>
                       <FormControl>
-                        <Textarea
-                          rows={4}
-                          placeholder={
-                            'Registered Business\nPAN Verified\nBusiness Bank Account\nAuthorized Representative Verified'
-                          }
+                        <Input
+                          placeholder="Additional Documents may be requested during assessment."
                           {...field}
                         />
                       </FormControl>
-                      <FormDescription>One requirement/step per line.</FormDescription>
                       <FormMessage />
                     </FormItem>
                   )}

@@ -1,20 +1,54 @@
 const { parseJsonArray, parseJsonObject } = require('./loanFormatter');
 
+const DEFAULT_DOCUMENTS_NOTE =
+  'Additional Documents may be requested during assessment.';
+
 function parseCurrency(value) {
   const digits = String(value || '').replace(/[^\d.]/g, '');
   return Number(digits || 0);
 }
 
+function buildFeatures(row, featureExtras = {}) {
+  return {
+    creditLimit: row.credit_limit || featureExtras.creditLimit || null,
+    employeeCards: row.employee_cards || featureExtras.employeeCards || null,
+    virtualCards: featureExtras.virtualCards || null,
+    spendingControls: featureExtras.spendingControls || null,
+    approvalWorkflow: featureExtras.approvalWorkflow || null,
+    expenseAnalytics: featureExtras.expenseAnalytics || null,
+  };
+}
+
+function buildRewardsBenefits(rewards = {}) {
+  return {
+    cashback: rewards.cashback || null,
+    travelBenefits: rewards.travelBenefits || null,
+    fuelBenefits: rewards.fuelBenefits || null,
+    businessOffers: rewards.businessOffers || null,
+    rewardPoints: rewards.rewardPoints || null,
+  };
+}
+
+function buildChargesFees(row, charges = {}) {
+  return {
+    joiningFee: charges.joiningFee || row.joining_fee || null,
+    annualFee: charges.annualFee || row.annual_fee || null,
+    foreignTxnFee: charges.foreignTxnFee || null,
+    lateFee: charges.lateFee || null,
+    termsUrl: row.terms_url || charges.termsUrl || null,
+  };
+}
+
 function formatCorporateCardRow(row, { summary = false } = {}) {
+  const keyBenefits = parseJsonArray(row.quick_benefits);
+
   const card = {
     id: row.id,
     bank: row.bank,
     subtitle: row.subtitle,
     logoUrl: row.logo_url || null,
     cardImageUrl: row.card_image_url || null,
-    logoColor: row.logo_color,
-    logoText: row.logo_text,
-    gradient: parseJsonArray(row.gradient),
+    logoText: row.logo_text || null,
     network: row.network || '',
     creditLimit: row.credit_limit,
     joiningFee: row.joining_fee,
@@ -28,18 +62,26 @@ function formatCorporateCardRow(row, { summary = false } = {}) {
     intlBanking: row.intl_banking,
     recommended: Boolean(row.recommended),
     bestFor: parseJsonArray(row.best_for),
-    quickBenefits: parseJsonArray(row.quick_benefits),
+    keyBenefits,
+    quickBenefits: keyBenefits,
   };
 
   if (summary) return card;
 
+  const featureExtras = parseJsonObject(row.features) || {};
+  const rewards = parseJsonObject(row.rewards_benefits) || {};
+  const charges = parseJsonObject(row.charges_fees) || {};
+
   return {
     ...card,
-    features: parseJsonObject(row.features) || {},
-    rewardsBenefits: parseJsonObject(row.rewards_benefits) || {},
-    chargesFees: parseJsonObject(row.charges_fees) || {},
+    // Card details screen tabs — all dynamic from admin
+    features: buildFeatures(row, featureExtras),
+    rewardsBenefits: buildRewardsBenefits(rewards),
+    chargesFees: buildChargesFees(row, charges),
     eligibility: parseJsonArray(row.eligibility),
     documents: parseJsonArray(row.documents),
+    documentsNote: row.documents_note || DEFAULT_DOCUMENTS_NOTE,
+    termsUrl: row.terms_url || charges.termsUrl || null,
     status: row.status,
     displayOrder: row.display_order,
     createdAt: row.created_at,
@@ -63,15 +105,30 @@ function normalizeCorporateCardPayload(payload, existing = null) {
   const joiningFee = payload.joiningFee ?? payload.joining_fee ?? existing?.joining_fee;
   const annualFee = payload.annualFee ?? payload.annual_fee ?? existing?.annual_fee;
 
+  const keyBenefits =
+    payload.keyBenefits ??
+    payload.key_benefits ??
+    payload.quickBenefits ??
+    payload.quick_benefits ??
+    parseJsonArray(existing?.quick_benefits);
+
+  const existingCharges = parseJsonObject(existing?.charges_fees) || {};
+  const chargesFees = {
+    ...existingCharges,
+    ...(payload.chargesFees || payload.charges_fees || {}),
+  };
+
+  if (payload.termsUrl !== undefined || payload.terms_url !== undefined) {
+    chargesFees.termsUrl = payload.termsUrl ?? payload.terms_url;
+  }
+
   return {
     bank: payload.bank ?? existing?.bank,
     subtitle: payload.subtitle ?? existing?.subtitle,
     logo_url: payload.logoUrl ?? payload.logo_url ?? existing?.logo_url ?? null,
     card_image_url:
       payload.cardImageUrl ?? payload.card_image_url ?? existing?.card_image_url ?? null,
-    logo_color: payload.logoColor ?? payload.logo_color ?? existing?.logo_color ?? null,
     logo_text: payload.logoText ?? payload.logo_text ?? existing?.logo_text ?? null,
-    gradient: JSON.stringify(payload.gradient ?? parseJsonArray(existing?.gradient)),
     network: payload.network ?? existing?.network ?? null,
     credit_limit: creditLimit ?? null,
     credit_limit_amount:
@@ -98,20 +155,17 @@ function normalizeCorporateCardPayload(payload, existing = null) {
     intl_banking: payload.intlBanking ?? payload.intl_banking ?? existing?.intl_banking ?? null,
     recommended: payload.recommended ?? existing?.recommended ?? false,
     best_for: JSON.stringify(payload.bestFor ?? payload.best_for ?? parseJsonArray(existing?.best_for)),
-    quick_benefits: JSON.stringify(
-      payload.quickBenefits ?? payload.quick_benefits ?? parseJsonArray(existing?.quick_benefits)
-    ),
+    quick_benefits: JSON.stringify(keyBenefits),
     features: JSON.stringify(payload.features ?? parseJsonObject(existing?.features) ?? {}),
     rewards_benefits: JSON.stringify(
       payload.rewardsBenefits ?? payload.rewards_benefits ?? parseJsonObject(existing?.rewards_benefits) ?? {}
     ),
-    charges_fees: JSON.stringify(
-      payload.chargesFees ?? payload.charges_fees ?? parseJsonObject(existing?.charges_fees) ?? {}
-    ),
-    eligibility: JSON.stringify(
-      payload.eligibility ?? parseJsonArray(existing?.eligibility)
-    ),
+    charges_fees: JSON.stringify(chargesFees),
+    eligibility: JSON.stringify(payload.eligibility ?? parseJsonArray(existing?.eligibility)),
     documents: JSON.stringify(payload.documents ?? parseJsonArray(existing?.documents)),
+    terms_url: payload.termsUrl ?? payload.terms_url ?? existing?.terms_url ?? null,
+    documents_note:
+      payload.documentsNote ?? payload.documents_note ?? existing?.documents_note ?? null,
     status: payload.status ?? existing?.status ?? 'active',
     display_order: payload.displayOrder ?? payload.display_order ?? existing?.display_order ?? 0,
   };
@@ -154,6 +208,7 @@ function buildCardApplicationProgress(status) {
 
 module.exports = {
   parseCurrency,
+  DEFAULT_DOCUMENTS_NOTE,
   formatCorporateCardRow,
   formatAdminCorporateCard,
   normalizeCorporateCardPayload,

@@ -12,9 +12,7 @@ export type CorporateCard = {
   subtitle: string
   logoUrl: string | null
   cardImageUrl: string | null
-  logoColor: string | null
   logoText: string | null
-  gradient: string[]
   network: string | null
   creditLimit: string | null
   joiningFee: string | null
@@ -28,12 +26,38 @@ export type CorporateCard = {
   intlBanking: string | null
   recommended: boolean
   bestFor: string[]
-  quickBenefits: string[]
-  features: Record<string, string>
-  rewardsBenefits: Record<string, string>
-  chargesFees: Record<string, string>
+  /** Key Benefits tab — "Why Businesses Choose This Card" */
+  keyBenefits: string[]
+  quickBenefits?: string[]
+  features: {
+    creditLimit?: string | null
+    employeeCards?: string | null
+    virtualCards?: string | null
+    spendingControls?: string | null
+    approvalWorkflow?: string | null
+    expenseAnalytics?: string | null
+    [key: string]: string | null | undefined
+  }
+  rewardsBenefits: {
+    cashback?: string | null
+    travelBenefits?: string | null
+    fuelBenefits?: string | null
+    businessOffers?: string | null
+    rewardPoints?: string | null
+    [key: string]: string | null | undefined
+  }
+  chargesFees: {
+    joiningFee?: string | null
+    annualFee?: string | null
+    foreignTxnFee?: string | null
+    lateFee?: string | null
+    termsUrl?: string | null
+    [key: string]: string | null | undefined
+  }
   eligibility: string[]
   documents: string[]
+  documentsNote?: string | null
+  termsUrl?: string | null
   status: CorporateCardStatus
   displayOrder: number
   applications?: number
@@ -48,8 +72,8 @@ export type CorporateCardOption = {
   bank: string
   subtitle: string
   logoText: string | null
-  logoColor: string | null
-  logoUrl?: string | null
+  logoUrl: string | null
+  cardImageUrl?: string | null
 }
 
 export type CorporateCardMutationPayload = {
@@ -71,12 +95,15 @@ export type CorporateCardMutationPayload = {
   intlBanking?: string
   recommended?: boolean
   bestFor?: string[]
+  keyBenefits?: string[]
   quickBenefits?: string[]
   features?: Record<string, string>
   rewardsBenefits?: Record<string, string>
   chargesFees?: Record<string, string>
   eligibility?: string[]
   documents?: string[]
+  documentsNote?: string
+  termsUrl?: string
   status?: CorporateCardStatus
   displayOrder?: number
 }
