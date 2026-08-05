@@ -4,8 +4,12 @@ exports.up = function (knex) {
   });
 };
 
-exports.down = function (knex) {
-  return knex.schema.alterTable('users', (table) => {
-    table.dropColumn('token_version');
-  });
+exports.down = async function (knex) {
+  const hasTokenVersion = await knex.schema.hasColumn('users', 'token_version');
+
+  if (hasTokenVersion) {
+    await knex.schema.alterTable('users', (table) => {
+      table.dropColumn('token_version');
+    });
+  }
 };

@@ -7,9 +7,20 @@ exports.up = async function (knex) {
 };
 
 exports.down = async function (knex) {
-  await knex.schema.alterTable('corporates', (table) => {
-    table.dropColumn('is_email_verified');
-    table.dropColumn('is_phone_verified');
-    table.dropColumn('signup_step');
-  });
+  const columns = ['is_email_verified', 'is_phone_verified', 'signup_step'];
+  const toDrop = [];
+
+  for (const column of columns) {
+    if (await knex.schema.hasColumn('corporates', column)) {
+      toDrop.push(column);
+    }
+  }
+
+  if (toDrop.length) {
+    await knex.schema.alterTable('corporates', (table) => {
+      for (const column of toDrop) {
+        table.dropColumn(column);
+      }
+    });
+  }
 };

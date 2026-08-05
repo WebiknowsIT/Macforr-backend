@@ -12,12 +12,27 @@ exports.up = function (knex) {
   });
 };
 
-exports.down = function (knex) {
-  return knex.schema.alterTable('assets', (table) => {
-    table.dropIndex(['company_id']);
-    table.dropColumn('company_id');
-    table.dropColumn('min_purchase_qty');
-    table.dropColumn('settlement_date');
-    table.dropColumn('display_order');
-  });
+exports.down = async function (knex) {
+  const hasCompanyId = await knex.schema.hasColumn('assets', 'company_id');
+  const hasMinPurchaseQty = await knex.schema.hasColumn('assets', 'min_purchase_qty');
+  const hasSettlementDate = await knex.schema.hasColumn('assets', 'settlement_date');
+  const hasDisplayOrder = await knex.schema.hasColumn('assets', 'display_order');
+
+  if (hasCompanyId || hasMinPurchaseQty || hasSettlementDate || hasDisplayOrder) {
+    await knex.schema.alterTable('assets', (table) => {
+      if (hasCompanyId) {
+        table.dropIndex(['company_id']);
+        table.dropColumn('company_id');
+      }
+      if (hasMinPurchaseQty) {
+        table.dropColumn('min_purchase_qty');
+      }
+      if (hasSettlementDate) {
+        table.dropColumn('settlement_date');
+      }
+      if (hasDisplayOrder) {
+        table.dropColumn('display_order');
+      }
+    });
+  }
 };

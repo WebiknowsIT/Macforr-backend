@@ -44,37 +44,73 @@ exports.up = async function (knex) {
 };
 
 exports.down = async function (knex) {
-  await knex.schema.alterTable('loan_applications', (table) => {
-    table.dropIndex(['corporate_id']);
-    table.dropIndex(['reference_code']);
-    table.dropColumn('corporate_id');
-    table.dropColumn('reference_code');
-    table.dropColumn('authorized_profile_share');
-  });
+  const appColumns = ['corporate_id', 'reference_code', 'authorized_profile_share'];
+  const appToDrop = [];
 
-  await knex.schema.alterTable('loans', (table) => {
-    table.dropIndex(['category']);
-    table.dropIndex(['loan_type']);
-    table.dropIndex(['display_order']);
-    table.dropColumn('title');
-    table.dropColumn('company_name');
-    table.dropColumn('category');
-    table.dropColumn('loan_type');
-    table.dropColumn('max_funding');
-    table.dropColumn('funding_text');
-    table.dropColumn('processing_time');
-    table.dropColumn('tags');
-    table.dropColumn('flexibility');
-    table.dropColumn('approval_score');
-    table.dropColumn('badge');
-    table.dropColumn('logo_url');
-    table.dropColumn('description');
-    table.dropColumn('min_cibil');
-    table.dropColumn('charges');
-    table.dropColumn('documents_required');
-    table.dropColumn('loan_process');
-    table.dropColumn('industries');
-    table.dropColumn('display_order');
-    table.dropColumn('is_featured');
-  });
+  for (const column of appColumns) {
+    if (await knex.schema.hasColumn('loan_applications', column)) {
+      appToDrop.push(column);
+    }
+  }
+
+  if (appToDrop.length) {
+    await knex.schema.alterTable('loan_applications', (table) => {
+      if (appToDrop.includes('corporate_id')) {
+        table.dropIndex(['corporate_id']);
+      }
+      if (appToDrop.includes('reference_code')) {
+        table.dropIndex(['reference_code']);
+      }
+      for (const column of appToDrop) {
+        table.dropColumn(column);
+      }
+    });
+  }
+
+  const loanColumns = [
+    'title',
+    'company_name',
+    'category',
+    'loan_type',
+    'max_funding',
+    'funding_text',
+    'processing_time',
+    'tags',
+    'flexibility',
+    'approval_score',
+    'badge',
+    'logo_url',
+    'description',
+    'min_cibil',
+    'charges',
+    'documents_required',
+    'loan_process',
+    'industries',
+    'display_order',
+    'is_featured',
+  ];
+  const loanToDrop = [];
+
+  for (const column of loanColumns) {
+    if (await knex.schema.hasColumn('loans', column)) {
+      loanToDrop.push(column);
+    }
+  }
+
+  if (loanToDrop.length) {
+    await knex.schema.alterTable('loans', (table) => {
+      if (loanToDrop.includes('category')) {
+        table.dropIndex(['category']);
+      }
+      if (loanToDrop.includes('loan_type')) {
+        table.dropIndex(['loan_type']);
+      }
+      if (loanToDrop.includes('display_order')) {
+        table.dropIndex(['display_order']);
+      }
+      for (const column of loanToDrop) {
+        table.dropColumn(column);
+      }
+    });
+  }
 };
