@@ -169,14 +169,15 @@ const verifyInvestorOtp = asyncHandler(async (req, res) => {
 });
 
 const investorMpinLogin = asyncHandler(async (req, res) => {
-  const { email, mpin } = req.body;
+  const { identifier, email, mpin } = req.body;
+  const loginIdentifier = identifier || email;
 
-  if (!email || !mpin) {
-    throw new AppError('email and mpin are required', 400);
+  if (!loginIdentifier || !mpin) {
+    throw new AppError('identifier and mpin are required', 400);
   }
 
   const data = await authService.investorMpinLogin({
-    email,
+    identifier: loginIdentifier,
     mpin,
     context: buildRequestContext(req),
   });

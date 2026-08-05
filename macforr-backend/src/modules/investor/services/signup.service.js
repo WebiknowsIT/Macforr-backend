@@ -209,7 +209,7 @@ function splitFullName(fullName) {
   const parts = String(fullName || '').trim().split(/\s+/).filter(Boolean);
 
   if (parts.length === 0) {
-    throw new AppError('fullName is required', 400);
+    return { firstName: 'Pending', middleName: null, lastName: null };
   }
 
   if (parts.length === 1) {
@@ -542,91 +542,117 @@ async function verifyEmailOtp({ userId, otp, context }) {
   });
 }
 
-async function setMpin({ userId, mpin, confirmMpin, context }) {
+async function setMpin({ userId, mpin, confirmMpin, name, fullName, context }) {
   const { user, investor } = await loadSignupUser(userId);
 
   if (investor.signup_step < SIGNUP_STEP.EMAIL_VERIFIED) {
     throw new AppError('Please verify email before setting M-PIN', 400);
   }
 
-  if (user.mpin_hash) {
+  if (user.mpin_hash || investor.signup_step >= SIGNUP_STEP.MPIN_SET) {
     throw new AppError('M-PIN is already set', 409);
   }
 
   const normalizedMpin = validateMpinPair(mpin, confirmMpin);
   const mpinHash = await bcrypt.hash(normalizedMpin, 10);
+  const displayName = name || fullName;
+  const trimmedName = displayName ? String(displayName).trim() : user.name || 'Pending';
+  const { firstName, middleName, lastName } = splitFullName(trimmedName);
 
-  await db.transaction(async (trx) => {
+  const referralCode = await db.transaction(async (trx) => {
+    const ownReferralCode = await buildUniqueReferralCode(trx, trimmedName);
+
     await trx('users')
       .where({ id: user.id })
       .update({
+        name: trimmedName,
         mpin_hash: mpinHash,
         mpin_set_at: trx.fn.now(),
+        status: 'active',
+        referral_code: ownReferralCode,
         updated_at: trx.fn.now(),
       });
 
     await trx('investors')
       .where({ id: investor.id })
       .update({
-        signup_step: SIGNUP_STEP.MPIN_SET,
+        first_name: firstName,
+        middle_name: middleName,
+        last_name: lastName,
+        status: 'active',
+        signup_step: SIGNUP_STEP.COMPLETED,
         updated_at: trx.fn.now(),
       });
+
+    return ownReferralCode;
   });
+
+  const updatedUser = await db('users').where({ id: user.id }).first();
+  const session = await authService.issueUserSession(updatedUser, context);
 
   await createAuditLog({
     userId: user.id,
     userRole: 'investor',
     module: 'auth',
-    action: 'update',
+    action: 'create',
     status: 'success',
     referenceId: user.id,
     referenceType: 'user',
-    meta: { stage: 'investor_signup_mpin_set' },
+    meta: { stage: 'investor_signup_mpin_and_complete' },
     ipAddress: context.ipAddress,
     userAgent: context.userAgent,
   });
 
-  return buildNextStepResponse({
-    signupStep: SIGNUP_STEP.MPIN_SET,
-    skipMobileOtp: user.skip_mobile_otp,
-    userId: user.id,
-    signupToken: buildSignupToken(user.id),
-    extra: {
-      isMpinSet: true,
-    },
-  });
+  return {
+    accessToken: session.accessToken,
+    refreshToken: session.refreshToken,
+    user: session.user,
+    signupStep: SIGNUP_STEP.COMPLETED,
+    skipMobileOtp: updatedUser.skip_mobile_otp,
+    userId: updatedUser.id,
+    nextStep: 'completed',
+    referralCode,
+    isMpinSet: true,
+  };
 }
 
 async function submitPan({ userId, fullName, pan, dob, context }) {
   const { user, investor } = await loadSignupUser(userId);
 
+  // Legacy path: users who set M-PIN on the old flow (signup_step = MPIN_SET).
+  // New apps complete signup via POST /signup/mpin.
   if (investor.signup_step < SIGNUP_STEP.MPIN_SET) {
-    throw new AppError('Please set your M-PIN before submitting PAN details', 400);
+    throw new AppError('Please complete signup via Set M-PIN', 400);
+  }
+
+  if (investor.signup_step >= SIGNUP_STEP.COMPLETED) {
+    throw new AppError('Signup already completed. Please login.', 409);
   }
 
   if (!user.mpin_hash) {
     throw new AppError('M-PIN is required to complete signup', 400);
   }
 
-  if (!fullName || !pan || !dob) {
-    throw new AppError('fullName, pan and dob are required', 400);
-  }
+  const trimmedName = fullName ? String(fullName).trim() : user.name || 'Pending';
+  const { firstName, middleName, lastName } = splitFullName(trimmedName);
+  const normalizedPan = pan ? validatePan(pan) : null;
+  let parsedDob = null;
 
-  const normalizedPan = validatePan(pan);
-  const { firstName, middleName, lastName } = splitFullName(fullName);
-  const parsedDob = new Date(dob);
-
-  if (Number.isNaN(parsedDob.getTime())) {
-    throw new AppError('Invalid date of birth', 400);
+  if (dob) {
+    parsedDob = new Date(dob);
+    if (Number.isNaN(parsedDob.getTime())) {
+      throw new AppError('Invalid date of birth', 400);
+    }
   }
 
   const referralCode = await db.transaction(async (trx) => {
-    const ownReferralCode = await buildUniqueReferralCode(trx, fullName);
+    const ownReferralCode =
+      user.referral_code || (await buildUniqueReferralCode(trx, trimmedName));
 
     await trx('users')
       .where({ id: user.id })
       .update({
-        name: String(fullName).trim(),
+        name: trimmedName,
         status: 'active',
         referral_code: ownReferralCode,
         updated_at: trx.fn.now(),
@@ -639,7 +665,7 @@ async function submitPan({ userId, fullName, pan, dob, context }) {
         middle_name: middleName,
         last_name: lastName,
         pan: normalizedPan,
-        dob: parsedDob.toISOString().slice(0, 10),
+        dob: parsedDob ? parsedDob.toISOString().slice(0, 10) : null,
         status: 'active',
         signup_step: SIGNUP_STEP.COMPLETED,
         updated_at: trx.fn.now(),

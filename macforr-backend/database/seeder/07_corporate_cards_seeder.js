@@ -1,6 +1,6 @@
 /**
  * Dummy corporate card products for the card catalog.
- * Safe to re-run on live: inserts only bank+subtitle pairs that do not already exist.
+ * Safe to re-run on live: inserts missing cards and refreshes detail fields for known seed cards.
  *
  * Run alone:
  *   npm run seed:cards
@@ -8,13 +8,15 @@
 const corporateCards = require('../../src/modules/corporate/data/corporateCards.mock');
 const { parseCurrency } = require('../../src/shared/utils/corporateCardFormatter');
 
-exports.seed = async function (knex) {
-  const rows = corporateCards.map((card, index) => ({
+function toRow(card, index, knex) {
+  const keyBenefits = card.keyBenefits || card.quickBenefits || [];
+
+  return {
     bank: card.bank,
     subtitle: card.subtitle,
-    logo_color: card.logoColor,
+    logo_url: card.logoUrl || null,
+    card_image_url: card.cardImageUrl || null,
     logo_text: card.logoText,
-    gradient: JSON.stringify(card.gradient),
     network: card.network || null,
     credit_limit: card.creditLimit,
     credit_limit_amount: parseCurrency(card.creditLimit),
@@ -30,29 +32,47 @@ exports.seed = async function (knex) {
     reporting_dashboard: card.reportingDashboard,
     intl_banking: card.intlBanking,
     recommended: card.recommended,
-    best_for: JSON.stringify(card.bestFor),
-    quick_benefits: JSON.stringify(card.quickBenefits),
-    features: JSON.stringify(card.features),
-    rewards_benefits: JSON.stringify(card.rewardsBenefits),
-    charges_fees: JSON.stringify(card.chargesFees),
-    eligibility: JSON.stringify(card.eligibility),
-    documents: JSON.stringify(card.documents),
+    best_for: JSON.stringify(card.bestFor || []),
+    quick_benefits: JSON.stringify(keyBenefits),
+    features: JSON.stringify(card.features || {}),
+    rewards_benefits: JSON.stringify(card.rewardsBenefits || {}),
+    charges_fees: JSON.stringify(card.chargesFees || {}),
+    eligibility: JSON.stringify(card.eligibility || []),
+    documents: JSON.stringify(card.documents || []),
+    terms_url: card.termsUrl || null,
+    documents_note: card.documentsNote || null,
     status: 'active',
     display_order: index + 1,
-    created_at: knex.fn.now(),
     updated_at: knex.fn.now(),
-  }));
+  };
+}
 
-  const existing = await knex('corporate_cards').whereNull('deleted_at').select('bank', 'subtitle');
+exports.seed = async function (knex) {
+  let inserted = 0;
+  let updated = 0;
 
-  const existingKeys = new Set(existing.map((row) => `${row.bank}||${row.subtitle}`));
-  const toInsert = rows.filter((row) => !existingKeys.has(`${row.bank}||${row.subtitle}`));
+  for (let index = 0; index < corporateCards.length; index += 1) {
+    const card = corporateCards[index];
+    const row = toRow(card, index, knex);
 
-  if (!toInsert.length) {
-    console.log('[07_corporate_cards_seeder] All dummy cards already exist — skipped');
-    return;
+    const existing = await knex('corporate_cards')
+      .where({ bank: card.bank, subtitle: card.subtitle })
+      .whereNull('deleted_at')
+      .first();
+
+    if (existing) {
+      await knex('corporate_cards').where({ id: existing.id }).update(row);
+      updated += 1;
+    } else {
+      await knex('corporate_cards').insert({
+        ...row,
+        created_at: knex.fn.now(),
+      });
+      inserted += 1;
+    }
   }
 
-  await knex('corporate_cards').insert(toInsert);
-  console.log(`[07_corporate_cards_seeder] Inserted ${toInsert.length} corporate card(s)`);
+  console.log(
+    `[07_corporate_cards_seeder] Inserted ${inserted}, updated ${updated} corporate card(s)`
+  );
 };

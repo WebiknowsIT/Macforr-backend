@@ -717,15 +717,9 @@ async function mpinLogin({ identifier, mpin, role, context }) {
   return session;
 }
 
-async function investorMpinLogin({ email, mpin, context }) {
-  const normalizedEmail = normalizeIdentifier(email);
-
-  if (!normalizedEmail || !normalizedEmail.includes('@')) {
-    throw new AppError('Valid email is required', 400);
-  }
-
+async function investorMpinLogin({ identifier, email, mpin, context }) {
   return mpinLogin({
-    identifier: normalizedEmail,
+    identifier: identifier || email,
     mpin,
     role: 'investor',
     context,
