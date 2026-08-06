@@ -1,41 +1,28 @@
-# Postman collection
+# Postman collection download
 
-Latest Macforr Backend API collection for frontend / mobile developers.
+Always serves this file as a downloadable JSON for Postman Import:
 
-## Share these links (no auth)
+`macforr-backend/postman/Macforr-Backend.postman_collection.json`
 
-| Purpose | URL |
-|--------|-----|
-| **Download (recommended)** | `{host}/api/docs/postman` |
-| Metadata (updated time, size) | `{host}/api/docs/postman/info` |
+## Download URLs (no auth)
 
-### Local (Express)
+| Environment | Download link |
+|-------------|---------------|
+| **Live (use this)** | https://macforr.webiknows.cloud/api/investor/docs/postman |
+| Live (alias) | https://macforr.webiknows.cloud/api/corporate/docs/postman |
+| Local Express | http://localhost:5000/api/docs/postman |
+| Local Express | http://localhost:5000/api/investor/docs/postman |
 
-- http://localhost:5000/api/docs/postman
-- http://localhost:5000/api/docs/postman/info
+Info (metadata only, not the collection):
 
-### Live
-
-**Works now (Express — share this until admin is redeployed):**
-
-- **https://macforr.webiknows.cloud/api/investor/docs/postman**
-- https://macforr.webiknows.cloud/api/corporate/docs/postman
-
-After admin redeploy (Next serves/proxies without hanging):
-
-- https://macforr.webiknows.cloud/api/docs/postman
-- https://macforr.webiknows.cloud/api/docs/postman/info
-
-On the server, admin `.env` must use loopback Express, not the public URL:
-
-```env
-AUTH_API_BASE_URL=http://127.0.0.1:5000/api
-```
-
-Using `https://macforr.webiknows.cloud/api` here causes a proxy loop and LiteSpeed "Request Timeout".
+- https://macforr.webiknows.cloud/api/investor/docs/postman/info
 
 ## Import in Postman
 
-1. Open Postman → **Import**
-2. Paste the download URL under **Link**, or download the JSON and use **File**
-3. Set collection variable `baseUrl` to the API host if needed
+1. **Link:** Postman → Import → Link → paste the download URL  
+2. **File:** open the URL in a browser → saves `Macforr-Backend.postman_collection.json` → Import → File
+
+Response headers:
+
+- `Content-Type: application/json`
+- `Content-Disposition: attachment; filename="Macforr-Backend.postman_collection.json"`
