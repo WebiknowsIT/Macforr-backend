@@ -58,7 +58,7 @@ function getInternalApiBaseUrl(): string {
   }
 }
 
-function jsonDownloadResponse(body: Buffer | ArrayBuffer) {
+function jsonDownloadResponse(body: string) {
   return new Response(body, {
     status: 200,
     headers: {
@@ -89,7 +89,7 @@ export async function GET(request: NextRequest) {
   try {
     const filePath = resolvePostmanPath()
     if (filePath) {
-      return jsonDownloadResponse(fs.readFileSync(filePath))
+      return jsonDownloadResponse(fs.readFileSync(filePath, 'utf8'))
     }
 
     const base = getInternalApiBaseUrl()
@@ -103,7 +103,7 @@ export async function GET(request: NextRequest) {
       if (!upstream.ok) {
         throw new Error(`Upstream returned ${upstream.status}`)
       }
-      return jsonDownloadResponse(await upstream.arrayBuffer())
+      return jsonDownloadResponse(await upstream.text())
     } finally {
       clearTimeout(timer)
     }
