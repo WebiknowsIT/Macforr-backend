@@ -16,15 +16,23 @@ Latest Macforr Backend API collection for frontend / mobile developers.
 
 ### Live
 
-After backend + admin deploy:
+**Works now (Express — share this until admin is redeployed):**
 
-- **https://macforr.webiknows.cloud/api/docs/postman**
+- **https://macforr.webiknows.cloud/api/investor/docs/postman**
+- https://macforr.webiknows.cloud/api/corporate/docs/postman
+
+After admin redeploy (Next serves/proxies without hanging):
+
+- https://macforr.webiknows.cloud/api/docs/postman
 - https://macforr.webiknows.cloud/api/docs/postman/info
 
-Direct Express fallbacks (if `/api/docs` is not routed yet):
+On the server, admin `.env` must use loopback Express, not the public URL:
 
-- https://macforr.webiknows.cloud/api/investor/docs/postman
-- https://macforr.webiknows.cloud/api/corporate/docs/postman
+```env
+AUTH_API_BASE_URL=http://127.0.0.1:5000/api
+```
+
+Using `https://macforr.webiknows.cloud/api` here causes a proxy loop and LiteSpeed "Request Timeout".
 
 ## Import in Postman
 
