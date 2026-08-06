@@ -2,7 +2,7 @@
     "info": {
       "_postman_id": "a1b2c3d4-macforr-backend",
       "name": "Macforr Backend API",
-      "description": "Macforr backend APIs in one collection. Folders: Health, Admin, Investor (mobile app), Corporate (mobile app). Use separate token variables per app.",
+      "description": "Macforr backend APIs in one collection. Folders: Health, Admin, Investor (mobile app), Corporate (mobile app). Latest collection download (no auth): GET {{baseUrl}}/api/docs/postman — info: GET {{baseUrl}}/api/docs/postman/info",
       "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
     },
     "variable": [
@@ -206,7 +206,8 @@
               },
               "method": "GET",
               "header": [],
-              "url": "{{baseUrl}}/api/admin/dashboard"
+              "url": "{{baseUrl}}/api/admin/dashboard?period=monthly&dateFrom=&dateTo=&year=&quarter=",
+              "description": "Report dashboard. period=7d|30d|monthly|quarterly|yearly|custom. For custom use dateFrom/dateTo. For quarterly use year+quarter (1-4). For yearly use year. Returns counts, periodStats, charts, recentUsers, recentActivity."
             }
           },
           {
