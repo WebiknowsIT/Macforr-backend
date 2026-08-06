@@ -106,7 +106,8 @@ const logout = asyncHandler(async (req, res) => {
     user: req.user,
     context: {
       ...buildRequestContext(req),
-      refreshToken: req.body.refreshToken || null,
+      refreshToken: req.body?.refreshToken || null,
+      revokeDevices: req.body?.revokeDevices === true,
     },
   });
 
