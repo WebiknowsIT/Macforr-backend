@@ -1,6 +1,8 @@
 import fs from 'fs'
 import path from 'path'
 
+import { NextRequest, NextResponse } from 'next/server'
+
 import { getServerApiBaseUrl } from '@/lib/api-config'
 
 const FILENAME = 'Macforr-Backend.postman_collection.json'
@@ -19,16 +21,18 @@ function resolvePostmanPath(): string | null {
     try {
       if (fs.existsSync(candidate)) return candidate
     } catch {
-      // ignore path access errors
+      // ignore
     }
   }
   return null
 }
 
-/**
- * Next must call Express on loopback only.
- * Public AUTH_API_BASE_URL causes a proxy loop → LiteSpeed "Request Timeout".
- */
+function isLocalHost(host: string | null): boolean {
+  if (!host) return true
+  const h = host.split(':')[0].toLowerCase()
+  return h === 'localhost' || h === '127.0.0.1' || h === '::1'
+}
+
 function getInternalApiBaseUrl(): string {
   let base: string
   try {
@@ -46,76 +50,63 @@ function getInternalApiBaseUrl(): string {
       host.includes('macforr') ||
       (!isLoopback && url.protocol === 'https:')
 
-    if (looksPublic) {
-      return 'http://127.0.0.1:5000/api'
-    }
-
-    if (host === 'localhost' || host === '::1') {
-      url.hostname = '127.0.0.1'
-    }
-
+    if (looksPublic) return 'http://127.0.0.1:5000/api'
+    if (host === 'localhost' || host === '::1') url.hostname = '127.0.0.1'
     return url.toString().replace(/\/$/, '')
   } catch {
     return 'http://127.0.0.1:5000/api'
   }
 }
 
-async function fetchUpstreamCollection(): Promise<ArrayBuffer> {
-  const base = getInternalApiBaseUrl()
-  const paths = ['/docs/postman', '/investor/docs/postman', '/corporate/docs/postman']
+function jsonDownloadResponse(body: Buffer | ArrayBuffer) {
+  return new Response(body, {
+    status: 200,
+    headers: {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Content-Disposition': `attachment; filename="${FILENAME}"`,
+      'Cache-Control': 'no-store',
+    },
+  })
+}
 
-  let lastError: Error | null = null
-  for (const p of paths) {
+/**
+ * Always returns Macforr-Backend.postman_collection.json for Postman Import.
+ * On live: redirect to Express /api/investor/docs/postman (real .json download).
+ * Locally: serve monorepo file or proxy 127.0.0.1:5000.
+ */
+export async function GET(request: NextRequest) {
+  const host = request.headers.get('x-forwarded-host') || request.headers.get('host')
+  const proto = request.headers.get('x-forwarded-proto') || 'http'
+
+  // Live: LiteSpeed owns /api/investor → Express file download (no proxy hang).
+  if (!isLocalHost(host)) {
+    return NextResponse.redirect(
+      `${proto}://${host}/api/investor/docs/postman`,
+      302
+    )
+  }
+
+  try {
+    const filePath = resolvePostmanPath()
+    if (filePath) {
+      return jsonDownloadResponse(fs.readFileSync(filePath))
+    }
+
+    const base = getInternalApiBaseUrl()
     const ac = new AbortController()
     const timer = setTimeout(() => ac.abort(), UPSTREAM_TIMEOUT_MS)
     try {
-      const upstream = await fetch(`${base}${p}`, {
+      const upstream = await fetch(`${base}/investor/docs/postman`, {
         cache: 'no-store',
         signal: ac.signal,
       })
       if (!upstream.ok) {
-        lastError = new Error(`Upstream ${p} returned ${upstream.status}`)
-        continue
+        throw new Error(`Upstream returned ${upstream.status}`)
       }
-      return await upstream.arrayBuffer()
-    } catch (error) {
-      lastError = error instanceof Error ? error : new Error(String(error))
+      return jsonDownloadResponse(await upstream.arrayBuffer())
     } finally {
       clearTimeout(timer)
     }
-  }
-
-  throw lastError || new Error('Unable to reach Postman collection upstream.')
-}
-
-/**
- * Public download for the latest Postman collection.
- * Prefer local file; otherwise proxy Express on 127.0.0.1 (never the public host).
- */
-export async function GET() {
-  try {
-    const filePath = resolvePostmanPath()
-    if (filePath) {
-      const body = fs.readFileSync(filePath)
-      return new Response(body, {
-        status: 200,
-        headers: {
-          'Content-Type': 'application/json; charset=utf-8',
-          'Content-Disposition': `attachment; filename="${FILENAME}"`,
-          'Cache-Control': 'no-store',
-        },
-      })
-    }
-
-    const body = await fetchUpstreamCollection()
-    return new Response(body, {
-      status: 200,
-      headers: {
-        'Content-Type': 'application/json; charset=utf-8',
-        'Content-Disposition': `attachment; filename="${FILENAME}"`,
-        'Cache-Control': 'no-store',
-      },
-    })
   } catch (error) {
     const message =
       error instanceof Error ? error.message : 'Unable to download Postman collection.'
@@ -123,7 +114,7 @@ export async function GET() {
       {
         success: false,
         message,
-        hint: 'Use /api/investor/docs/postman (Express) or set POSTMAN_COLLECTION_PATH / AUTH_API_BASE_URL=http://127.0.0.1:5000/api',
+        hint: 'Open http://127.0.0.1:5000/api/investor/docs/postman or start Express on :5000',
         data: [],
       },
       { status: 502 }
