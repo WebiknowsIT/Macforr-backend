@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "a1b2c3d4-macforr-backend",
     "name": "Macforr Backend API",
-    "description": "Macforr backend APIs (Postman Collection v2.1). Folders: Health, Admin, Investor, Corporate. Download latest JSON anytime: GET {{baseUrl}}/api/investor/docs/postman — then Postman → Import → Link or File.",
+    "description": "Macforr backend APIs (Postman Collection v2.1). Folders: Health, Admin, Investor, Corporate, Docs. Biometric: register device after login, then challenge+signature or refreshToken login. Download: GET {{baseUrl}}/api/investor/docs/postman Orders module: GET /api/corporate/orders (+ summary, detail, documents).",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -60,6 +60,22 @@
     },
     {
       "key": "corporateCardApplicationId",
+      "value": "1"
+    },
+    {
+      "key": "deviceId",
+      "value": "device-uuid-001"
+    },
+    {
+      "key": "biometricChallenge",
+      "value": ""
+    },
+    {
+      "key": "biometricSignature",
+      "value": ""
+    },
+    {
+      "key": "orderId",
       "value": "1"
     }
   ],
@@ -1621,6 +1637,164 @@
                 },
                 "url": "{{baseUrl}}/api/investor/logout"
               }
+            },
+            {
+              "name": "Biometric / Devices",
+              "item": [
+                {
+                  "name": "1. Register device (after login)",
+                  "request": {
+                    "method": "POST",
+                    "header": [
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      }
+                    ],
+                    "url": "{{baseUrl}}/api/investor/devices/register",
+                    "description": "Call after MPIN/OTP login. App generates keypair; private key stays in Keychain/Keystore behind biometrics. publicKey optional but required for challenge/signature login.",
+                    "auth": {
+                      "type": "bearer",
+                      "bearer": [
+                        {
+                          "key": "token",
+                          "value": "{{investorAccessToken}}",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"deviceId\": \"{{deviceId}}\",\n  \"deviceName\": \"iPhone 15\",\n  \"platform\": \"ios\",\n  \"biometricEnabled\": true,\n  \"publicKey\": \"-----BEGIN PUBLIC KEY-----\\nREPLACE_WITH_DEVICE_PUBLIC_KEY\\n-----END PUBLIC KEY-----\"\n}"
+                    }
+                  }
+                },
+                {
+                  "name": "2. List devices",
+                  "request": {
+                    "method": "GET",
+                    "header": [],
+                    "url": "{{baseUrl}}/api/investor/devices",
+                    "description": "List active trusted devices for this user.",
+                    "auth": {
+                      "type": "bearer",
+                      "bearer": [
+                        {
+                          "key": "token",
+                          "value": "{{investorAccessToken}}",
+                          "type": "string"
+                        }
+                      ]
+                    }
+                  }
+                },
+                {
+                  "name": "3. Update device / toggle biometric",
+                  "request": {
+                    "method": "PUT",
+                    "header": [
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      }
+                    ],
+                    "url": "{{baseUrl}}/api/investor/devices/{{deviceId}}",
+                    "description": "Enable/disable biometric or update device metadata / publicKey.",
+                    "auth": {
+                      "type": "bearer",
+                      "bearer": [
+                        {
+                          "key": "token",
+                          "value": "{{investorAccessToken}}",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"biometricEnabled\": true,\n  \"deviceName\": \"iPhone 15 Pro\"\n}"
+                    }
+                  }
+                },
+                {
+                  "name": "4. Create biometric challenge",
+                  "request": {
+                    "method": "POST",
+                    "header": [
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      }
+                    ],
+                    "url": "{{baseUrl}}/api/investor/devices/challenge",
+                    "description": "Public. Returns challenge (expires ~5m). App unlocks private key via Face ID/fingerprint and signs the challenge (base64 signature).",
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"deviceId\": \"{{deviceId}}\"\n}"
+                    }
+                  }
+                },
+                {
+                  "name": "5. Biometric login — challenge + signature",
+                  "request": {
+                    "method": "POST",
+                    "header": [
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      }
+                    ],
+                    "url": "{{baseUrl}}/api/investor/devices/biometric-login",
+                    "description": "Public. Preferred path when publicKey was registered. Returns accessToken, refreshToken, user, device.",
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"deviceId\": \"{{deviceId}}\",\n  \"challenge\": \"{{biometricChallenge}}\",\n  \"signature\": \"{{biometricSignature}}\"\n}"
+                    }
+                  }
+                },
+                {
+                  "name": "6. Biometric login — refreshToken fallback",
+                  "request": {
+                    "method": "POST",
+                    "header": [
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      }
+                    ],
+                    "url": "{{baseUrl}}/api/investor/devices/biometric-login",
+                    "description": "Public. App stores refreshToken in secure store locked by biometrics; after unlock call this. Same session response as refresh-token.",
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"deviceId\": \"{{deviceId}}\",\n  \"refreshToken\": \"{{investorRefreshToken}}\"\n}"
+                    }
+                  }
+                },
+                {
+                  "name": "7. Revoke device",
+                  "request": {
+                    "method": "DELETE",
+                    "header": [
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      }
+                    ],
+                    "url": "{{baseUrl}}/api/investor/devices/{{deviceId}}",
+                    "description": "Revoke trusted device / disable biometric for this deviceId.",
+                    "auth": {
+                      "type": "bearer",
+                      "bearer": [
+                        {
+                          "key": "token",
+                          "value": "{{investorAccessToken}}",
+                          "type": "string"
+                        }
+                      ]
+                    }
+                  }
+                }
+              ]
             }
           ]
         },
@@ -2307,6 +2481,164 @@
                 },
                 "url": "{{baseUrl}}/api/corporate/logout"
               }
+            },
+            {
+              "name": "Biometric / Devices",
+              "item": [
+                {
+                  "name": "1. Register device (after login)",
+                  "request": {
+                    "method": "POST",
+                    "header": [
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      }
+                    ],
+                    "url": "{{baseUrl}}/api/corporate/devices/register",
+                    "description": "Call after MPIN/OTP login. App generates keypair; private key stays in Keychain/Keystore behind biometrics. publicKey optional but required for challenge/signature login.",
+                    "auth": {
+                      "type": "bearer",
+                      "bearer": [
+                        {
+                          "key": "token",
+                          "value": "{{corporateAccessToken}}",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"deviceId\": \"{{deviceId}}\",\n  \"deviceName\": \"iPhone 15\",\n  \"platform\": \"ios\",\n  \"biometricEnabled\": true,\n  \"publicKey\": \"-----BEGIN PUBLIC KEY-----\\nREPLACE_WITH_DEVICE_PUBLIC_KEY\\n-----END PUBLIC KEY-----\"\n}"
+                    }
+                  }
+                },
+                {
+                  "name": "2. List devices",
+                  "request": {
+                    "method": "GET",
+                    "header": [],
+                    "url": "{{baseUrl}}/api/corporate/devices",
+                    "description": "List active trusted devices for this user.",
+                    "auth": {
+                      "type": "bearer",
+                      "bearer": [
+                        {
+                          "key": "token",
+                          "value": "{{corporateAccessToken}}",
+                          "type": "string"
+                        }
+                      ]
+                    }
+                  }
+                },
+                {
+                  "name": "3. Update device / toggle biometric",
+                  "request": {
+                    "method": "PUT",
+                    "header": [
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      }
+                    ],
+                    "url": "{{baseUrl}}/api/corporate/devices/{{deviceId}}",
+                    "description": "Enable/disable biometric or update device metadata / publicKey.",
+                    "auth": {
+                      "type": "bearer",
+                      "bearer": [
+                        {
+                          "key": "token",
+                          "value": "{{corporateAccessToken}}",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"biometricEnabled\": true,\n  \"deviceName\": \"iPhone 15 Pro\"\n}"
+                    }
+                  }
+                },
+                {
+                  "name": "4. Create biometric challenge",
+                  "request": {
+                    "method": "POST",
+                    "header": [
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      }
+                    ],
+                    "url": "{{baseUrl}}/api/corporate/devices/challenge",
+                    "description": "Public. Returns challenge (expires ~5m). App unlocks private key via Face ID/fingerprint and signs the challenge (base64 signature).",
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"deviceId\": \"{{deviceId}}\"\n}"
+                    }
+                  }
+                },
+                {
+                  "name": "5. Biometric login — challenge + signature",
+                  "request": {
+                    "method": "POST",
+                    "header": [
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      }
+                    ],
+                    "url": "{{baseUrl}}/api/corporate/devices/biometric-login",
+                    "description": "Public. Preferred path when publicKey was registered. Returns accessToken, refreshToken, user, device.",
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"deviceId\": \"{{deviceId}}\",\n  \"challenge\": \"{{biometricChallenge}}\",\n  \"signature\": \"{{biometricSignature}}\"\n}"
+                    }
+                  }
+                },
+                {
+                  "name": "6. Biometric login — refreshToken fallback",
+                  "request": {
+                    "method": "POST",
+                    "header": [
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      }
+                    ],
+                    "url": "{{baseUrl}}/api/corporate/devices/biometric-login",
+                    "description": "Public. App stores refreshToken in secure store locked by biometrics; after unlock call this. Same session response as refresh-token.",
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"deviceId\": \"{{deviceId}}\",\n  \"refreshToken\": \"{{corporateRefreshToken}}\"\n}"
+                    }
+                  }
+                },
+                {
+                  "name": "7. Revoke device",
+                  "request": {
+                    "method": "DELETE",
+                    "header": [
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      }
+                    ],
+                    "url": "{{baseUrl}}/api/corporate/devices/{{deviceId}}",
+                    "description": "Revoke trusted device / disable biometric for this deviceId.",
+                    "auth": {
+                      "type": "bearer",
+                      "bearer": [
+                        {
+                          "key": "token",
+                          "value": "{{corporateAccessToken}}",
+                          "type": "string"
+                        }
+                      ]
+                    }
+                  }
+                }
+              ]
             }
           ]
         },
@@ -3327,6 +3659,272 @@
               }
             }
           ]
+        },
+        {
+          "name": "Orders",
+          "item": [
+            {
+              "name": "0. Demo login (Orders seed user)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"identifier\": \"orders.demo@dummy.local\",\n  \"mpin\": \"1234\"\n}"
+                },
+                "url": "{{baseUrl}}/api/corporate/login",
+                "description": "Seed user from 08_orders_applications_seeder. Save accessToken → corporateAccessToken."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const json = pm.response.json();",
+                      "if (json?.data?.accessToken) pm.collectionVariables.set('corporateAccessToken', json.data.accessToken);",
+                      "if (json?.data?.refreshToken) pm.collectionVariables.set('corporateRefreshToken', json.data.refreshToken);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Summary counts",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/api/corporate/orders/summary",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{corporateAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "description": "Figma top cards: all, active, actionRequired, completed (+ byServiceType)."
+              }
+            },
+            {
+              "name": "List orders (grouped)",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/api/corporate/orders?status=all&serviceType=all&search=&sort=newest&page=1&limit=20&groupByDate=true",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{corporateAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "description": "Unified loan + corporate card applications. Filters: status=all|active|action_required|completed, serviceType=all|loan|corporate_card, search, sort=newest|oldest."
+              }
+            },
+            {
+              "name": "List — Action Required",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/api/corporate/orders?status=action_required&sort=newest",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{corporateAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "description": "Orders needing document upload / agreement action."
+              }
+            },
+            {
+              "name": "List — Loans only",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/api/corporate/orders?serviceType=loan",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{corporateAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "description": ""
+              }
+            },
+            {
+              "name": "List — Cards only",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/api/corporate/orders?serviceType=corporate_card",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{corporateAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "description": ""
+              }
+            },
+            {
+              "name": "Detail by serviceType + id (loan)",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/api/corporate/orders/loan/1",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{corporateAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "description": "Application Status screen + progress tracker + documents."
+              }
+            },
+            {
+              "name": "Detail by serviceType + id (card)",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/api/corporate/orders/corporate_card/1",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{corporateAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "description": "Includes cardPreview and fulfillment when assigned."
+              }
+            },
+            {
+              "name": "Detail by orderKey",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/api/corporate/orders/by-key/loan-1",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{corporateAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "description": "orderKey format: loan-{id} or corporate_card-{id}."
+              }
+            },
+            {
+              "name": "List required documents",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/api/corporate/orders/loan/1/documents",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{corporateAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "description": "Auto-seeds required docs when application is under_review."
+              }
+            },
+            {
+              "name": "Upload document PDF",
+              "request": {
+                "method": "POST",
+                "header": [],
+                "url": "{{baseUrl}}/api/corporate/orders/loan/1/documents",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{corporateAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "description": "multipart/form-data: file (PDF) + documentKey (e.g. gst_certificate).",
+                "body": {
+                  "mode": "formdata",
+                  "formdata": [
+                    {
+                      "key": "documentKey",
+                      "value": "gst_certificate",
+                      "type": "text"
+                    },
+                    {
+                      "key": "file",
+                      "type": "file",
+                      "src": []
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Submit uploaded documents",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/corporate/orders/loan/1/documents/submit",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{corporateAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "description": "Marks all uploaded docs as submitted → \"Documents Uploaded\" success."
+              }
+            }
+          ],
+          "description": "Unified Manage Orders over loan_applications + corporate_card_applications. Demo login: orders.demo@dummy.local / MPIN 1234 (after npm run seed:orders). Each order item includes linkedApis to existing loan/card application endpoints."
         }
       ]
     },
