@@ -2,14 +2,37 @@ const jwt = require('jsonwebtoken');
 const AppError = require('../errors/AppError');
 const db = require('../../config/db');
 
-async function authMiddleware(req, res, next) {
+/**
+ * Prefer Authorization Bearer; fall back to admin_access_token cookie.
+ * Needed when /api/admin is routed straight to Express (bypassing Next BFF).
+ */
+function extractAccessToken(req) {
   const authHeader = req.headers.authorization;
 
-  if (!authHeader || !authHeader.startsWith('Bearer ')) {
-    return next(new AppError('Authorization token is required', 401));
+  if (authHeader && authHeader.startsWith('Bearer ')) {
+    const bearer = authHeader.slice(7).trim();
+    if (bearer) return bearer;
   }
 
-  const token = authHeader.split(' ')[1];
+  const cookieHeader = String(req.headers.cookie || '');
+  if (!cookieHeader) return null;
+
+  const match = cookieHeader.match(/(?:^|;\s*)admin_access_token=([^;]*)/);
+  if (!match) return null;
+
+  try {
+    return decodeURIComponent(match[1].trim());
+  } catch {
+    return match[1].trim() || null;
+  }
+}
+
+async function authMiddleware(req, res, next) {
+  const token = extractAccessToken(req);
+
+  if (!token) {
+    return next(new AppError('Authorization token is required', 401));
+  }
 
   try {
     const decoded = jwt.verify(token, process.env.ACCESS_TOKEN_SECRET || process.env.JWT_SECRET);
