@@ -1,4 +1,4 @@
-const AppError = require('../../errors/AppError');
+const AppError = require('../../../shared/errors/AppError');
 
 const STATUS_VALUES = new Set(['all', 'active', 'action_required', 'completed', 'pending', 'in_review', 'approved', 'fulfilled', 'assigned']);
 const SERVICE_TYPE_VALUES = new Set(['all', 'loan', 'loans', 'card', 'cards', 'corporate_card', 'corporate_cards']);

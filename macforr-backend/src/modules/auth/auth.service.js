@@ -824,8 +824,10 @@ async function refreshSession({ refreshToken, context }) {
 }
 
 async function logout({ user, context }) {
+  const userId = user.id;
+
   await db('users')
-    .where({ id: user.id })
+    .where({ id: userId })
     .update({
       token_version: db.raw('COALESCE(token_version, 0) + 1'),
       updated_at: db.fn.now(),
@@ -835,14 +837,14 @@ async function logout({ user, context }) {
     const tokenHash = hashToken(context.refreshToken);
 
     await db('auth_refresh_tokens')
-      .where({ user_id: user.id, token_hash: tokenHash })
+      .where({ user_id: userId, token_hash: tokenHash })
       .update({
         revoked_at: db.fn.now(),
         updated_at: db.fn.now(),
       });
   } else {
     await db('auth_refresh_tokens')
-      .where({ user_id: user.id })
+      .where({ user_id: userId })
       .whereNull('revoked_at')
       .update({
         revoked_at: db.fn.now(),
@@ -854,22 +856,52 @@ async function logout({ user, context }) {
     .where('expires_at', '<', db.fn.now())
     .del();
 
+  // Clear pending biometric challenges so an in-flight challenge cannot be reused after logout.
+  const hasDevicesTable = await db.schema.hasTable('user_devices');
+  if (hasDevicesTable) {
+    await db('user_devices')
+      .where({ user_id: userId })
+      .whereNull('deleted_at')
+      .update({
+        challenge_nonce: null,
+        challenge_expires_at: null,
+        updated_at: db.fn.now(),
+      });
+
+    if (context.revokeDevices === true) {
+      await db('user_devices')
+        .where({ user_id: userId, status: 'active' })
+        .whereNull('deleted_at')
+        .update({
+          status: 'revoked',
+          biometric_enabled: false,
+          deleted_at: db.fn.now(),
+          updated_at: db.fn.now(),
+        });
+    }
+  }
+
   await createAuditLog({
-    userId: user.id,
+    userId,
     userRole: user.role,
     module: 'auth',
     action: 'logout',
     status: 'success',
-    referenceId: user.id,
+    referenceId: userId,
     referenceType: 'user',
-    meta: { logoutType: 'token' },
+    meta: {
+      logoutType: 'token',
+      revokeDevices: Boolean(context.revokeDevices),
+    },
     ipAddress: context.ipAddress,
     userAgent: context.userAgent,
   });
 
   return {
-    id: user.id,
+    id: userId,
     role: user.role,
+    loggedOut: true,
+    revokeDevices: Boolean(context.revokeDevices),
   };
 }
 

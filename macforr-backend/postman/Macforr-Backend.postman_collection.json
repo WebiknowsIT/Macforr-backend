@@ -1633,9 +1633,10 @@
                 ],
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"refreshToken\": \"{{investorRefreshToken}}\"\n}"
+                  "raw": "{\n  \"refreshToken\": \"{{investorRefreshToken}}\",\n  \"revokeDevices\": false\n}"
                 },
-                "url": "{{baseUrl}}/api/investor/logout"
+                "url": "{{baseUrl}}/api/investor/logout",
+                "description": "Requires Bearer accessToken. Body optional: refreshToken (recommended), revokeDevices=true to revoke biometric devices too."
               }
             },
             {
@@ -2477,9 +2478,10 @@
                 ],
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"refreshToken\": \"{{corporateRefreshToken}}\"\n}"
+                  "raw": "{\n  \"refreshToken\": \"{{corporateRefreshToken}}\",\n  \"revokeDevices\": false\n}"
                 },
-                "url": "{{baseUrl}}/api/corporate/logout"
+                "url": "{{baseUrl}}/api/corporate/logout",
+                "description": "Requires Bearer accessToken. Body optional: refreshToken (recommended), revokeDevices=true to revoke biometric devices too."
               }
             },
             {
