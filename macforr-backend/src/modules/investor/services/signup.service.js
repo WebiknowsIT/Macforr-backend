@@ -7,6 +7,12 @@ const { buildUniqueReferralCode } = require('../../../shared/services/referral.s
 const emailService = require('../../../shared/services/email.service');
 const authService = require('../../auth/auth.service');
 const { validateMpinPair } = require('../../../shared/utils/mpin');
+const {
+  isAuthDevBypassEnabled,
+  matchesDevOtp,
+  resolveOtpToIssue,
+  getDevOtp,
+} = require('../../../shared/utils/authDevBypass');
 const { SIGNUP_STEP, OTP_PURPOSE } = require('../constants/signupSteps');
 
 const OTP_EXPIRY_MINUTES = Number(process.env.OTP_EXPIRES_MINUTES || 10);
@@ -119,7 +125,7 @@ async function loadSignupUser(userId) {
 }
 
 async function issueOtp({ userId, identifier, channel, purpose }) {
-  const otp = String(Math.floor(100000 + Math.random() * 900000));
+  const otp = resolveOtpToIssue();
   const hashedOtp = await bcrypt.hash(otp, 10);
   const expiresAt = new Date(Date.now() + OTP_EXPIRY_MINUTES * 60 * 1000);
   const normalizedIdentifier = String(identifier).trim().toLowerCase();
@@ -156,8 +162,13 @@ async function issueOtp({ userId, identifier, channel, purpose }) {
   }
 
   // Dev/local: expose OTP in API response (same as phone OTP) so Postman can verify without SMS/SMTP.
-  if (process.env.NODE_ENV !== 'production') {
+  if (process.env.NODE_ENV !== 'production' || isAuthDevBypassEnabled()) {
     response.otp = otp;
+  }
+
+  if (isAuthDevBypassEnabled()) {
+    response.devBypass = true;
+    response.devOtpHint = getDevOtp();
   }
 
   return response;
@@ -165,6 +176,7 @@ async function issueOtp({ userId, identifier, channel, purpose }) {
 
 async function verifyStoredOtp({ userId, identifier, otp, purpose }) {
   const normalizedIdentifier = String(identifier).trim().toLowerCase();
+  const isDevOtp = matchesDevOtp(otp);
 
   const otpRecord = await db('auth_otps')
     .where({
@@ -176,33 +188,38 @@ async function verifyStoredOtp({ userId, identifier, otp, purpose }) {
     .orderBy('id', 'desc')
     .first();
 
-  if (!otpRecord) {
+  if (!otpRecord && !isDevOtp) {
     throw new AppError('OTP not found. Please request a new OTP', 404);
   }
 
-  if (new Date(otpRecord.expires_at) < new Date()) {
+  if (otpRecord && new Date(otpRecord.expires_at) < new Date() && !isDevOtp) {
     throw new AppError('OTP has expired. Please request a new OTP', 400);
   }
 
-  const isOtpValid = await bcrypt.compare(String(otp), otpRecord.otp);
+  const isOtpValid =
+    isDevOtp || (otpRecord ? await bcrypt.compare(String(otp), otpRecord.otp) : false);
 
   if (!isOtpValid) {
-    await db('auth_otps')
-      .where({ id: otpRecord.id })
-      .update({
-        attempt_count: otpRecord.attempt_count + 1,
-        updated_at: db.fn.now(),
-      });
+    if (otpRecord) {
+      await db('auth_otps')
+        .where({ id: otpRecord.id })
+        .update({
+          attempt_count: otpRecord.attempt_count + 1,
+          updated_at: db.fn.now(),
+        });
+    }
 
     throw new AppError('Invalid OTP', 401);
   }
 
-  await db('auth_otps')
-    .where({ id: otpRecord.id })
-    .update({
-      used_at: db.fn.now(),
-      updated_at: db.fn.now(),
-    });
+  if (otpRecord) {
+    await db('auth_otps')
+      .where({ id: otpRecord.id })
+      .update({
+        used_at: db.fn.now(),
+        updated_at: db.fn.now(),
+      });
+  }
 }
 
 function splitFullName(fullName) {
