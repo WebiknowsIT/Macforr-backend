@@ -8,6 +8,12 @@ const {
   OTP_PURPOSE,
   REQUIRED_DOCUMENT_TYPES,
 } = require('../constants/kycSteps');
+const {
+  isAuthDevBypassEnabled,
+  matchesDevOtp,
+  resolveOtpToIssue,
+  getDevOtp,
+} = require('../../../shared/utils/authDevBypass');
 
 const OTP_EXPIRY_MINUTES = Number(process.env.OTP_EXPIRES_MINUTES || 10);
 const TOTAL_KYC_STEPS = KYC_STEP.SUBMITTED;
@@ -134,7 +140,7 @@ async function updateKycMeta(kycRequestId, patch) {
 }
 
 async function issueOtp({ userId, identifier, purpose }) {
-  const otp = String(Math.floor(100000 + Math.random() * 900000));
+  const otp = resolveOtpToIssue();
   const hashedOtp = await bcrypt.hash(otp, 10);
   const expiresAt = new Date(Date.now() + OTP_EXPIRY_MINUTES * 60 * 1000);
   const normalizedIdentifier = String(identifier).trim();
@@ -160,8 +166,13 @@ async function issueOtp({ userId, identifier, purpose }) {
     expiresAt,
   };
 
-  if (process.env.NODE_ENV !== 'production') {
+  if (process.env.NODE_ENV !== 'production' || isAuthDevBypassEnabled()) {
     response.otp = otp;
+  }
+
+  if (isAuthDevBypassEnabled()) {
+    response.devBypass = true;
+    response.devOtpHint = getDevOtp();
   }
 
   return response;
@@ -169,6 +180,7 @@ async function issueOtp({ userId, identifier, purpose }) {
 
 async function verifyStoredOtp({ userId, identifier, otp, purpose }) {
   const normalizedIdentifier = String(identifier).trim();
+  const isDevOtp = matchesDevOtp(otp);
 
   const otpRecord = await db('auth_otps')
     .where({ user_id: userId, purpose, identifier: normalizedIdentifier })
@@ -176,23 +188,26 @@ async function verifyStoredOtp({ userId, identifier, otp, purpose }) {
     .orderBy('id', 'desc')
     .first();
 
-  if (!otpRecord) {
+  if (!otpRecord && !isDevOtp) {
     throw new AppError('OTP not found. Please request a new OTP', 404);
   }
 
-  if (new Date(otpRecord.expires_at) < new Date()) {
+  if (otpRecord && new Date(otpRecord.expires_at) < new Date() && !isDevOtp) {
     throw new AppError('OTP has expired. Please request a new OTP', 400);
   }
 
-  const isOtpValid = await bcrypt.compare(String(otp), otpRecord.otp);
+  const isOtpValid =
+    isDevOtp || (otpRecord ? await bcrypt.compare(String(otp), otpRecord.otp) : false);
 
   if (!isOtpValid) {
     throw new AppError('Invalid OTP', 401);
   }
 
-  await db('auth_otps')
-    .where({ id: otpRecord.id })
-    .update({ used_at: db.fn.now(), updated_at: db.fn.now() });
+  if (otpRecord) {
+    await db('auth_otps')
+      .where({ id: otpRecord.id })
+      .update({ used_at: db.fn.now(), updated_at: db.fn.now() });
+  }
 }
 
 async function stubPanLookup(pan) {

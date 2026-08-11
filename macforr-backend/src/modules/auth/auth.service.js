@@ -11,6 +11,13 @@ const {
 } = require('../../shared/services/referral.service');
 const emailService = require('../../shared/services/email.service');
 const { validateMpin } = require('../../shared/utils/mpin');
+const {
+  isAuthDevBypassEnabled,
+  matchesDevOtp,
+  matchesDevMpin,
+  resolveOtpToIssue,
+  getDevOtp,
+} = require('../../shared/utils/authDevBypass');
 
 const OTP_ROLES = ['investor', 'corporate'];
 const OTP_EXPIRY_MINUTES = Number(process.env.OTP_EXPIRES_MINUTES || 10);
@@ -500,7 +507,7 @@ async function requestOtp({ identifier, role, context }) {
 
   await checkProfileStatus(user);
 
-  const otp = String(Math.floor(100000 + Math.random() * 900000));
+  const otp = resolveOtpToIssue();
   const hashedOtp = await bcrypt.hash(otp, 10);
   const expiresAt = new Date(Date.now() + OTP_EXPIRY_MINUTES * 60 * 1000);
   const normalizedIdentifier = normalizeIdentifier(identifier);
@@ -550,8 +557,13 @@ async function requestOtp({ identifier, role, context }) {
   }
 
   // Dev/local: expose OTP in API response (phone + email) so clients can verify without SMS/SMTP.
-  if (process.env.NODE_ENV !== 'production') {
+  if (process.env.NODE_ENV !== 'production' || isAuthDevBypassEnabled()) {
     response.otp = otp;
+  }
+
+  if (isAuthDevBypassEnabled()) {
+    response.devBypass = true;
+    response.devOtpHint = getDevOtp();
   }
 
   return response;
@@ -581,23 +593,28 @@ async function verifyOtp({ identifier, role, otp, context }) {
     .orderBy('id', 'desc')
     .first();
 
-  if (!otpRecord) {
+  const isDevOtp = matchesDevOtp(otp);
+
+  if (!otpRecord && !isDevOtp) {
     throw new AppError('OTP not found. Please request a new OTP', 404);
   }
 
-  if (new Date(otpRecord.expires_at) < new Date()) {
+  if (otpRecord && new Date(otpRecord.expires_at) < new Date() && !isDevOtp) {
     throw new AppError('OTP has expired. Please request a new OTP', 400);
   }
 
-  const isOtpValid = await bcrypt.compare(String(otp), otpRecord.otp);
+  const isOtpValid =
+    isDevOtp || (otpRecord ? await bcrypt.compare(String(otp), otpRecord.otp) : false);
 
   if (!isOtpValid) {
-    await db('auth_otps')
-      .where({ id: otpRecord.id })
-      .update({
-        attempt_count: otpRecord.attempt_count + 1,
-        updated_at: db.fn.now(),
-      });
+    if (otpRecord) {
+      await db('auth_otps')
+        .where({ id: otpRecord.id })
+        .update({
+          attempt_count: otpRecord.attempt_count + 1,
+          updated_at: db.fn.now(),
+        });
+    }
 
     await createAuditLog({
       userId: user.id,
@@ -617,12 +634,14 @@ async function verifyOtp({ identifier, role, otp, context }) {
 
   const profile = await checkProfileStatus(user);
 
-  await db('auth_otps')
-    .where({ id: otpRecord.id })
-    .update({
-      used_at: db.fn.now(),
-      updated_at: db.fn.now(),
-    });
+  if (otpRecord) {
+    await db('auth_otps')
+      .where({ id: otpRecord.id })
+      .update({
+        used_at: db.fn.now(),
+        updated_at: db.fn.now(),
+      });
+  }
 
   const session = await createSession(user, context, profile);
 
@@ -679,7 +698,8 @@ async function mpinLogin({ identifier, mpin, role, context }) {
   }
 
   const normalizedMpin = validateMpin(mpin);
-  const isMpinValid = await bcrypt.compare(normalizedMpin, user.mpin_hash);
+  const isMpinValid =
+    matchesDevMpin(normalizedMpin) || (await bcrypt.compare(normalizedMpin, user.mpin_hash));
 
   if (!isMpinValid) {
     await createAuditLog({

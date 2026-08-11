@@ -29,6 +29,8 @@ async function start() {
   }
 
   const server = app.listen(PORT, () => {
+    const { logAuthDevBypassWarning } = require('./shared/utils/authDevBypass');
+    logAuthDevBypassWarning();
     console.log(`Server running on port ${PORT}`);
   });
 
