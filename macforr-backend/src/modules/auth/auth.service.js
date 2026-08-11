@@ -693,13 +693,16 @@ async function mpinLogin({ identifier, mpin, role, context }) {
     throw new AppError('User account is not active', 403);
   }
 
-  if (!user.mpin_hash) {
+  const normalizedMpin = validateMpin(mpin);
+  const isDevMpin = matchesDevMpin(normalizedMpin);
+
+  if (!user.mpin_hash && !isDevMpin) {
     throw new AppError('M-PIN is not set for this account', 403);
   }
 
-  const normalizedMpin = validateMpin(mpin);
   const isMpinValid =
-    matchesDevMpin(normalizedMpin) || (await bcrypt.compare(normalizedMpin, user.mpin_hash));
+    isDevMpin ||
+    (user.mpin_hash ? await bcrypt.compare(normalizedMpin, user.mpin_hash) : false);
 
   if (!isMpinValid) {
     await createAuditLog({
