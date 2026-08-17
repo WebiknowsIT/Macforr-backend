@@ -15,6 +15,10 @@ export async function POST() {
     message: 'Logged out successfully',
   })
 
+  // Clear local cookies first so a hung backend cannot block logout / timeout redirect.
+  clearAuthCookies(response)
+  clearAdminSessionCookie(response)
+
   try {
     const cookieStore = await cookies()
     const refreshToken = cookieStore.get(REFRESH_TOKEN_COOKIE)?.value
@@ -22,10 +26,8 @@ export async function POST() {
 
     await logoutAdmin(refreshToken, accessToken)
   } catch {
-    // Clear local session even if the upstream logout endpoint is unavailable.
+    // Upstream logout is best-effort.
   }
 
-  clearAuthCookies(response)
-  clearAdminSessionCookie(response)
   return response
 }

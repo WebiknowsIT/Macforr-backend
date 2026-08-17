@@ -74,15 +74,15 @@ async function getFilters() {
   const bankRows = await db('corporate_cards')
     .whereNull('deleted_at')
     .where('status', 'active')
-    .select('bank', 'logo_text', 'logo_color')
-    .groupBy('bank', 'logo_text', 'logo_color');
+    .select('bank', 'logo_text', 'logo_url')
+    .groupBy('bank', 'logo_text', 'logo_url');
 
   return {
     banks: bankRows.map((row) => ({
       label: row.bank,
       value: row.bank,
-      logoText: row.logo_text,
-      logoColor: row.logo_color,
+      logoText: row.logo_text || null,
+      logoUrl: row.logo_url || null,
     })),
     sortOptions: ['recommended', 'creditLimit', 'annualFee', 'bank'],
   };
@@ -366,9 +366,9 @@ async function getApplicationById({ userId, applicationId }) {
       'card.subtitle',
       'card.credit_limit',
       'card.annual_fee',
-      'card.logo_color',
+      'card.logo_url',
+      'card.card_image_url',
       'card.logo_text',
-      'card.gradient',
       'card.network',
       'card.employee_cards',
       'card.rewards',
@@ -413,9 +413,9 @@ async function getApplicationById({ userId, applicationId }) {
     subtitle: row.subtitle,
     credit_limit: row.credit_limit,
     annual_fee: row.annual_fee,
-    logo_color: row.logo_color,
+    logo_url: row.logo_url,
+    card_image_url: row.card_image_url,
     logo_text: row.logo_text,
-    gradient: row.gradient,
     network: row.network,
     employee_cards: row.employee_cards,
     rewards: row.rewards,

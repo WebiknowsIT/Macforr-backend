@@ -13,12 +13,28 @@ exports.up = function (knex) {
   });
 };
 
-exports.down = function (knex) {
-  return knex.schema.alterTable('users', (table) => {
-    table.dropIndex(['referred_by_user_id']);
-    table.dropIndex(['referral_code']);
-    table.dropColumn('referred_at');
-    table.dropColumn('referred_by_user_id');
-    table.dropColumn('referral_code');
-  });
+exports.down = async function (knex) {
+  const hasReferredAt = await knex.schema.hasColumn('users', 'referred_at');
+  const hasReferredByUserId = await knex.schema.hasColumn('users', 'referred_by_user_id');
+  const hasReferralCode = await knex.schema.hasColumn('users', 'referral_code');
+
+  if (hasReferredAt || hasReferredByUserId || hasReferralCode) {
+    await knex.schema.alterTable('users', (table) => {
+      if (hasReferredByUserId) {
+        table.dropIndex(['referred_by_user_id']);
+      }
+      if (hasReferralCode) {
+        table.dropIndex(['referral_code']);
+      }
+      if (hasReferredAt) {
+        table.dropColumn('referred_at');
+      }
+      if (hasReferredByUserId) {
+        table.dropColumn('referred_by_user_id');
+      }
+      if (hasReferralCode) {
+        table.dropColumn('referral_code');
+      }
+    });
+  }
 };

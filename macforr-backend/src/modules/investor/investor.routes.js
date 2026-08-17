@@ -1,13 +1,16 @@
 const express = require('express');
 const authController = require('../auth/auth.controller');
+const investorAuthController = require('./controllers/auth.controller');
 const authMiddleware = require('../../shared/middlewares/auth.middleware');
 const signupTokenMiddleware = require('../../shared/middlewares/signupToken.middleware');
 const signupController = require('./controllers/signup.controller');
 const unlistedSharesController = require('./controllers/unlistedShares.controller');
 const insightsController = require('./controllers/insights.controller');
 const transactionsController = require('./controllers/transactions.controller');
+const { createDevicesController } = require('../auth/controllers/devices.controller');
 
 const router = express.Router();
+const devicesController = createDevicesController('investor');
 
 router.post('/signup/phone', signupController.submitPhone);
 router.post('/signup/verify-phone-otp', signupTokenMiddleware, signupController.verifyPhoneOtp);
@@ -17,10 +20,20 @@ router.post('/signup/mpin', signupTokenMiddleware, signupController.setMpin);
 router.post('/signup/pan', signupTokenMiddleware, signupController.submitPan);
 router.get('/signup/status', signupTokenMiddleware, signupController.getSignupStatus);
 
-router.post('/login', authController.investorMpinLogin);
-router.post('/refresh-token', authController.refreshToken);
-router.get('/profile', authMiddleware, authController.getProfile);
-router.post('/logout', authMiddleware, authController.logout);
+router.post('/login', investorAuthController.login);
+router.post('/login/otp', investorAuthController.requestLoginOtp);
+router.post('/login/verify-otp', investorAuthController.verifyLoginOtp);
+router.post('/refresh-token', investorAuthController.refreshToken);
+router.get('/profile', authMiddleware, investorAuthController.getProfile);
+router.post('/logout', authMiddleware, investorAuthController.logout);
+
+// Biometric / trusted devices
+router.post('/devices/biometric-login', devicesController.biometricLogin);
+router.post('/devices/challenge', devicesController.createChallenge);
+router.post('/devices/register', authMiddleware, devicesController.register);
+router.get('/devices', authMiddleware, devicesController.list);
+router.put('/devices/:deviceId', authMiddleware, devicesController.update);
+router.delete('/devices/:deviceId', authMiddleware, devicesController.revoke);
 
 router.get('/unlisted-shares', authMiddleware, unlistedSharesController.index);
 router.get('/unlisted-shares/:id/pricing', authMiddleware, unlistedSharesController.pricing);

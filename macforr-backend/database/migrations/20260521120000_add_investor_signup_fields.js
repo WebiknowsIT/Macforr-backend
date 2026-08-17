@@ -10,12 +10,25 @@ exports.up = async function (knex) {
 };
 
 exports.down = async function (knex) {
-  await knex.schema.alterTable('users', (table) => {
-    table.dropColumn('phone_isd_code');
-    table.dropColumn('skip_mobile_otp');
-  });
+  const hasPhoneIsdCode = await knex.schema.hasColumn('users', 'phone_isd_code');
+  const hasSkipMobileOtp = await knex.schema.hasColumn('users', 'skip_mobile_otp');
 
-  await knex.schema.alterTable('investors', (table) => {
-    table.dropColumn('signup_step');
-  });
+  if (hasPhoneIsdCode || hasSkipMobileOtp) {
+    await knex.schema.alterTable('users', (table) => {
+      if (hasPhoneIsdCode) {
+        table.dropColumn('phone_isd_code');
+      }
+      if (hasSkipMobileOtp) {
+        table.dropColumn('skip_mobile_otp');
+      }
+    });
+  }
+
+  const hasSignupStep = await knex.schema.hasColumn('investors', 'signup_step');
+
+  if (hasSignupStep) {
+    await knex.schema.alterTable('investors', (table) => {
+      table.dropColumn('signup_step');
+    });
+  }
 };

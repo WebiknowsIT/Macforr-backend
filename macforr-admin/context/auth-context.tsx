@@ -3,6 +3,10 @@
 import { createContext, useCallback, useContext, useMemo, useState } from 'react'
 import { useEffect } from 'react'
 
+import {
+  ApiClientError,
+  redirectToLoginOnTimeout,
+} from '@/services/admin-api/client'
 import { getCurrentAdminSession, loginUser, logoutUser } from '@/services/authService'
 import type { AdminSessionUser } from '@/types/auth'
 
@@ -37,6 +41,14 @@ export function AuthProvider({
     try {
       const session = await getCurrentAdminSession()
       setUser(session.user)
+    } catch (error) {
+      setUser(null)
+      if (
+        error instanceof ApiClientError &&
+        (error.status === 408 || error.status === 503)
+      ) {
+        void redirectToLoginOnTimeout()
+      }
     } finally {
       setLoading(false)
     }

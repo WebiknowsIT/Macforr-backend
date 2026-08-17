@@ -31,7 +31,7 @@ async function listActiveCardOptions() {
   const rows = await db('corporate_cards')
     .whereNull('deleted_at')
     .where('status', 'active')
-    .select('id', 'bank', 'subtitle', 'logo_text', 'logo_color')
+    .select('id', 'bank', 'subtitle', 'logo_text', 'logo_url', 'card_image_url')
     .orderBy('display_order', 'asc')
     .orderBy('bank', 'asc');
 
@@ -40,8 +40,9 @@ async function listActiveCardOptions() {
     label: `${row.bank} — ${row.subtitle}`,
     bank: row.bank,
     subtitle: row.subtitle,
-    logoText: row.logo_text,
-    logoColor: row.logo_color,
+    logoText: row.logo_text || null,
+    logoUrl: row.logo_url || null,
+    cardImageUrl: row.card_image_url || null,
   }));
 }
 

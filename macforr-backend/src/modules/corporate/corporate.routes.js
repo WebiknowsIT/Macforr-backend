@@ -12,9 +12,18 @@ const investorsController = require('./controllers/investors.controller');
 const loansController = require('./controllers/loans.controller');
 const corporateCardsController = require('./controllers/corporateCards.controller');
 const networkingController = require('./controllers/networking.controller');
+const ordersController = require('./controllers/orders.controller');
+const { createDevicesController } = require('../auth/controllers/devices.controller');
+const { uploadOrderDocumentPdf } = require('../../shared/middlewares/upload.middleware');
+const {
+  validateListOrdersQuery,
+  validateOrderParams,
+  validateUploadDocument,
+} = require('./middlewares/orders.validation');
 
 const router = express.Router();
 const corporateAccess = [authMiddleware, roleMiddleware('corporate'), requireSignupComplete];
+const devicesController = createDevicesController('corporate');
 
 router.post('/register', authController.registerCorporate);
 
@@ -34,6 +43,14 @@ router.post('/refresh-token', corporateAuthController.refreshToken);
 router.get('/profile', authMiddleware, corporateAuthController.getProfile);
 router.post('/logout', authMiddleware, corporateAuthController.logout);
 
+// Biometric / trusted devices
+router.post('/devices/biometric-login', devicesController.biometricLogin);
+router.post('/devices/challenge', devicesController.createChallenge);
+router.post('/devices/register', authMiddleware, devicesController.register);
+router.get('/devices', authMiddleware, devicesController.list);
+router.put('/devices/:deviceId', authMiddleware, devicesController.update);
+router.delete('/devices/:deviceId', authMiddleware, devicesController.revoke);
+
 router.get('/kyc/status', ...corporateAccess, kycController.getStatus);
 router.post('/kyc/aadhaar/send-otp', ...corporateAccess, kycController.sendAadhaarOtp);
 router.post('/kyc/aadhaar/verify', ...corporateAccess, kycController.verifyAadhaarOtp);
@@ -49,6 +66,47 @@ router.post('/kyc/demat', ...corporateAccess, kycController.saveDematDetails);
 router.post('/kyc/submit', ...corporateAccess, kycController.submitKyc);
 
 router.get('/dashboard', ...corporateAccess, dashboardController.getDashboard);
+
+// Orders / Manage Orders (loan + corporate card applications)
+router.get('/orders/summary', ...corporateAccess, ordersController.getSummary);
+router.get(
+  '/orders',
+  ...corporateAccess,
+  validateListOrdersQuery,
+  ordersController.listOrders
+);
+router.get(
+  '/orders/:serviceType/:id/documents',
+  ...corporateAccess,
+  validateOrderParams,
+  ordersController.listDocuments
+);
+router.post(
+  '/orders/:serviceType/:id/documents',
+  ...corporateAccess,
+  validateOrderParams,
+  uploadOrderDocumentPdf,
+  validateUploadDocument,
+  ordersController.uploadDocument
+);
+router.post(
+  '/orders/:serviceType/:id/documents/submit',
+  ...corporateAccess,
+  validateOrderParams,
+  ordersController.submitDocuments
+);
+router.get(
+  '/orders/by-key/:orderKey',
+  ...corporateAccess,
+  validateOrderParams,
+  ordersController.getOrder
+);
+router.get(
+  '/orders/:serviceType/:id',
+  ...corporateAccess,
+  validateOrderParams,
+  ordersController.getOrder
+);
 
 router.get('/investors', ...corporateAccess, investorsController.listInvestors);
 router.post('/investors', ...corporateAccess, investorsController.addInvestor);
