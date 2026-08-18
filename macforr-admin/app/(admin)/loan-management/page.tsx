@@ -22,6 +22,7 @@ import {
 } from '@/components/ui/alert-dialog'
 import { deleteLoan, listLoans } from '@/services/admin-api/loans'
 import type { AdminLoan } from '@/types/loans'
+import { resolveUploadUrl } from '@/lib/resolve-upload-url'
 
 function formatMoney(value?: number | null) {
   if (value == null) return '—'
@@ -97,7 +98,7 @@ export default function LoanManagement() {
           {row.logoUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
-              src={row.logoUrl}
+              src={resolveUploadUrl(row.logoUrl)}
               alt=""
               className="h-10 w-10 rounded-lg border border-slate-200 object-contain bg-white"
             />

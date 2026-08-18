@@ -49,3 +49,8 @@ export function getClientApiBaseUrl(): string {
 
   return normalizeBaseUrl(base)
 }
+
+/** API origin without `/api` suffix (for `/uploads/...` static files). */
+export function getClientApiOrigin(): string {
+  return getClientApiBaseUrl().replace(/\/api\/?$/, '')
+}

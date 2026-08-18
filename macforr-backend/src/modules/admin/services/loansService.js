@@ -4,7 +4,7 @@ const {
   parseJsonObject,
   calculateEmi,
 } = require('../../../shared/utils/loanFormatter');
-const { deleteLocalLoanLogo } = require('../../../shared/middlewares/upload.middleware');
+const { deleteLocalLoanLogo, toStoredUploadPath, resolvePublicUploadUrl } = require('../../../shared/middlewares/upload.middleware');
 
 function formatAdminLoan(row, applicationStats = {}) {
   return {
@@ -23,7 +23,7 @@ function formatAdminLoan(row, applicationStats = {}) {
     flexibility: row.flexibility,
     approvalScore: row.approval_score,
     badge: row.badge,
-    logoUrl: row.logo_url,
+    logoUrl: resolvePublicUploadUrl(row.logo_url),
     description: row.description,
     minCibil: row.min_cibil,
     charges: parseJsonObject(row.charges),
@@ -132,7 +132,7 @@ function normalizeLoanPayload(payload, existing = null) {
   let logoUrl = existing?.logo_url ?? null;
   if (payload.logoUrl !== undefined || payload.logo_url !== undefined) {
     const raw = payload.logoUrl !== undefined ? payload.logoUrl : payload.logo_url;
-    logoUrl = raw ? String(raw).trim() : null;
+    logoUrl = raw ? toStoredUploadPath(String(raw).trim()) : null;
   }
 
   return {
