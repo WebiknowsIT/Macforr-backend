@@ -178,6 +178,12 @@ function toStoredUploadPath(urlOrPath) {
   const trimmed = urlOrPath.trim();
   if (!trimmed) return null;
 
+  // Prefer stripping /api/uploads → /uploads for portable storage
+  const apiUploadsIdx = trimmed.indexOf('/api/uploads/');
+  if (apiUploadsIdx !== -1) {
+    return trimmed.slice(apiUploadsIdx + '/api'.length).split('?')[0].split('#')[0];
+  }
+
   const uploadsIdx = trimmed.indexOf('/uploads/');
   if (uploadsIdx !== -1) {
     return trimmed.slice(uploadsIdx).split('?')[0].split('#')[0];
@@ -191,9 +197,17 @@ function toStoredUploadPath(urlOrPath) {
   return trimmed;
 }
 
+/** Browser path that works behind LiteSpeed (/api → Express). */
+function toApiUploadsPath(storedPath) {
+  if (!storedPath || !storedPath.startsWith('/uploads/')) {
+    return storedPath;
+  }
+  return `/api${storedPath}`;
+}
+
 /**
  * Turn a stored path (or legacy absolute URL) into a browser-reachable URL.
- * Prefers APP_PUBLIC_URL, then request host.
+ * Uses /api/uploads/... so live reverse-proxy (which only forwards /api) works.
  */
 function resolvePublicUploadUrl(stored, req = null) {
   if (!stored) return null;
@@ -206,12 +220,13 @@ function resolvePublicUploadUrl(stored, req = null) {
     return pathOnly;
   }
 
+  const publicPath = toApiUploadsPath(pathOnly);
   const base = getPublicBaseUrl(req);
   if (base) {
-    return `${base}${pathOnly}`;
+    return `${base}${publicPath}`;
   }
 
-  return pathOnly;
+  return publicPath;
 }
 
 function buildUploadedFileUrl(_req, filename) {
@@ -262,11 +277,12 @@ function validateLoanLogoDimensions(filePath) {
 function extractLoanLogoFilename(fileUrl) {
   if (!fileUrl || typeof fileUrl !== 'string') return null;
 
+  const normalized = toStoredUploadPath(fileUrl) || fileUrl;
   const marker = '/uploads/loans/';
-  const index = fileUrl.indexOf(marker);
+  const index = normalized.indexOf(marker);
   if (index === -1) return null;
 
-  const filename = fileUrl.slice(index + marker.length).split('?')[0].split('#')[0];
+  const filename = normalized.slice(index + marker.length).split('?')[0].split('#')[0];
   if (
     !filename ||
     filename.includes('..') ||
@@ -310,6 +326,7 @@ module.exports = {
   buildCorporateProfileDocUrl,
   buildLoanLogoUrl,
   toStoredUploadPath,
+  toApiUploadsPath,
   resolvePublicUploadUrl,
   validateLoanLogoDimensions,
   deleteLocalLoanLogo,

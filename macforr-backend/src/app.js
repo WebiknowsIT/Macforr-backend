@@ -18,7 +18,10 @@ app.use(
   })
 );
 app.use(express.json());
+// Local / direct Express access
 app.use('/uploads', express.static(UPLOAD_ROOT));
+// Live (LiteSpeed proxies /api → Express, but not /uploads)
+app.use('/api/uploads', express.static(UPLOAD_ROOT));
 app.use(
   '/postman',
   express.static(path.join(__dirname, '../postman'), {
