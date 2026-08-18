@@ -82,7 +82,25 @@ const allAdminMenus: SidebarItem[] = [
   },
   { id: 'investments', path: '/investments', label: 'Investments', icon: Banknote },
   { id: 'transactions', path: '/transactions', label: 'Transactions', icon: BarChart3 },
-  { id: 'loan-management', path: '/loan-management', label: 'Loan Management', icon: Banknote },
+  {
+    id: 'loan-management',
+    label: 'Loan Management',
+    icon: Banknote,
+    children: [
+      {
+        id: 'loan-products',
+        path: '/loan-management',
+        label: 'Loan Products',
+        icon: Banknote,
+      },
+      {
+        id: 'loan-applications',
+        path: '/loan-management/applications',
+        label: 'Applications',
+        icon: FileCheck,
+      },
+    ],
+  },
   {
     id: 'corporate-cards',
     label: 'Corporate Cards',

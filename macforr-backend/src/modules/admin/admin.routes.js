@@ -18,7 +18,11 @@ const insightsController = require('./controllers/insightsController');
 const reelsController = require('./controllers/reelsController');
 const transactionsController = require('./controllers/transactionsController');
 const loansController = require('./controllers/loansController');
-const { uploadCorporateCardImage } = require('../../shared/middlewares/upload.middleware');
+const {
+  uploadCorporateCardImage,
+  uploadCorporateProfileDocumentPdf,
+  uploadLoanLogoImage,
+} = require('../../shared/middlewares/upload.middleware');
 const corporateCardsController = require('./controllers/corporateCardsController');
 
 const router = express.Router();
@@ -42,6 +46,17 @@ router.get('/corporates/options', ...adminAccess, corporatesController.options);
 router.get('/corporates', ...adminAccess, corporatesController.index);
 router.get('/corporates/:id', ...adminAccess, corporatesController.show);
 router.put('/corporates/:id', ...adminAccess, corporatesController.update);
+router.post(
+  '/corporates/:id/documents',
+  ...adminAccess,
+  uploadCorporateProfileDocumentPdf,
+  corporatesController.uploadDocument
+);
+router.delete(
+  '/corporates/:id/documents/:documentId',
+  ...adminAccess,
+  corporatesController.destroyDocument
+);
 
 router.get('/investors', ...adminAccess, investorsController.index);
 router.get('/investors/:id', ...adminAccess, investorsController.show);
@@ -120,6 +135,28 @@ router.get('/transactions', ...adminAccess, transactionsController.index);
 router.get('/transactions/:id', ...adminAccess, transactionsController.show);
 
 router.get('/loans', ...adminAccess, loansController.index);
+router.post(
+  '/loans/upload',
+  ...adminAccess,
+  (req, res, next) => {
+    uploadLoanLogoImage(req, res, (error) => {
+      if (error) {
+        if (error.code === 'LIMIT_FILE_SIZE') {
+          return res.status(400).json({
+            success: false,
+            message: 'Loan logo must be 2MB or smaller.',
+          });
+        }
+        return res.status(error.statusCode || 400).json({
+          success: false,
+          message: error.message || 'Unable to upload loan logo.',
+        });
+      }
+      return next();
+    });
+  },
+  loansController.uploadImage
+);
 router.get('/loans/:id', ...adminAccess, loansController.show);
 router.post('/loans', ...adminAccess, loansController.store);
 router.put('/loans/:id', ...adminAccess, loansController.update);

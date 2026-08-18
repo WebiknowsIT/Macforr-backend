@@ -11,7 +11,16 @@ import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/componen
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
+import { createLoan } from '@/services/admin-api/loans'
+import { LoanLogoUploader } from '@/components/LoanLogoUploader'
 import { cn } from '@/lib/utils'
 
 const industryOptions = [
@@ -29,30 +38,98 @@ export default function AddLoanPage() {
   const router = useRouter()
   const [submitting, setSubmitting] = useState(false)
   const [selectedIndustries, setSelectedIndustries] = useState<string[]>([])
+  const [title, setTitle] = useState('')
+  const [companyName, setCompanyName] = useState('')
+  const [category, setCategory] = useState('')
+  const [loanType, setLoanType] = useState('')
+  const [maxFunding, setMaxFunding] = useState('')
+  const [fundingText, setFundingText] = useState('')
+  const [interestRate, setInterestRate] = useState('')
+  const [tenureMonths, setTenureMonths] = useState('')
+  const [minCibil, setMinCibil] = useState('')
+  const [description, setDescription] = useState('')
+  const [logoUrl, setLogoUrl] = useState('')
+  const [status, setStatus] = useState<'active' | 'inactive' | 'draft'>('active')
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
+
+    if (!title.trim() || !companyName.trim()) {
+      toast.error('Title and company name are required.')
+      return
+    }
+
     setSubmitting(true)
-    await new Promise((resolve) => setTimeout(resolve, 700))
-    toast.success('Loan product created locally.')
-    router.push('/loan-management')
+    try {
+      const response = await createLoan({
+        title: title.trim(),
+        companyName: companyName.trim(),
+        category: category.trim() || undefined,
+        loanType: loanType.trim() || undefined,
+        maxFunding: maxFunding ? Number(maxFunding) : null,
+        fundingText: fundingText.trim() || undefined,
+        interestRate: interestRate ? Number(interestRate) : null,
+        tenureMonths: tenureMonths ? Number(tenureMonths) : null,
+        minCibil: minCibil ? Number(minCibil) : null,
+        description: description.trim() || undefined,
+        industries: selectedIndustries,
+        logoUrl: logoUrl || undefined,
+        status,
+      })
+      toast.success(response.message || 'Loan product created successfully.')
+      const createdId =
+        response.data && !Array.isArray(response.data) ? response.data.id : null
+      router.push(createdId ? `/loan-management/${createdId}` : '/loan-management')
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Unable to create loan.')
+    } finally {
+      setSubmitting(false)
+    }
   }
 
   return (
     <div className="space-y-6">
       <Card className="border border-slate-200 shadow-sm">
         <CardHeader className="border-b border-slate-100 pb-2">
-          <CardTitle className="text-xl font-semibold text-slate-900">Loan Information</CardTitle>
+          <CardTitle className="text-xl font-semibold text-slate-900">
+            Loan Information
+          </CardTitle>
         </CardHeader>
-        <form onSubmit={handleSubmit}>
+        <form onSubmit={(event) => void handleSubmit(event)}>
           <CardContent className="grid gap-5 pt-0 md:grid-cols-2">
             <div className="space-y-2">
               <Label className="text-sm font-medium text-slate-700">Loan Title</Label>
-              <Input placeholder="Personal Loan Prime" />
+              <Input
+                value={title}
+                onChange={(event) => setTitle(event.target.value)}
+                placeholder="Bajaj Finance Business Loan"
+                required
+              />
+            </div>
+            <div className="space-y-2">
+              <Label className="text-sm font-medium text-slate-700">Company Name</Label>
+              <Input
+                value={companyName}
+                onChange={(event) => setCompanyName(event.target.value)}
+                placeholder="Bajaj Finance"
+                required
+              />
             </div>
             <div className="space-y-2">
               <Label className="text-sm font-medium text-slate-700">Category</Label>
-              <Input placeholder="Personal Loan" />
+              <Input
+                value={category}
+                onChange={(event) => setCategory(event.target.value)}
+                placeholder="Secured Loans"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label className="text-sm font-medium text-slate-700">Loan Type</Label>
+              <Input
+                value={loanType}
+                onChange={(event) => setLoanType(event.target.value)}
+                placeholder="Business Loan"
+              />
             </div>
             <div className="space-y-2">
               <Label className="text-sm font-medium text-slate-700">Industry</Label>
@@ -63,24 +140,74 @@ export default function AddLoanPage() {
               />
             </div>
             <div className="space-y-2">
-              <Label className="text-sm font-medium text-slate-700">Amount Range</Label>
-              <Input placeholder="Rs 1L - Rs 8L" />
+              <Label className="text-sm font-medium text-slate-700">Status</Label>
+              <Select
+                value={status}
+                onValueChange={(value) =>
+                  setStatus(value as 'active' | 'inactive' | 'draft')
+                }
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Select status" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="active">Active</SelectItem>
+                  <SelectItem value="draft">Draft</SelectItem>
+                  <SelectItem value="inactive">Inactive</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
             <div className="space-y-2">
-              <Label className="text-sm font-medium text-slate-700">Interest Rate</Label>
-              <Input placeholder="10.5% - 13%" />
+              <Label className="text-sm font-medium text-slate-700">Max Funding</Label>
+              <Input
+                value={maxFunding}
+                onChange={(event) => setMaxFunding(event.target.value)}
+                placeholder="2500000"
+                type="number"
+              />
             </div>
             <div className="space-y-2">
-              <Label className="text-sm font-medium text-slate-700">Tenure</Label>
-              <Input placeholder="12 to 48 months" />
+              <Label className="text-sm font-medium text-slate-700">Funding Text</Label>
+              <Input
+                value={fundingText}
+                onChange={(event) => setFundingText(event.target.value)}
+                placeholder="Up to Rs 25L"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label className="text-sm font-medium text-slate-700">Interest Rate (%)</Label>
+              <Input
+                value={interestRate}
+                onChange={(event) => setInterestRate(event.target.value)}
+                placeholder="11.5"
+                type="number"
+                step="0.01"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label className="text-sm font-medium text-slate-700">Tenure (months)</Label>
+              <Input
+                value={tenureMonths}
+                onChange={(event) => setTenureMonths(event.target.value)}
+                placeholder="36"
+                type="number"
+              />
             </div>
             <div className="space-y-2">
               <Label className="text-sm font-medium text-slate-700">Minimum CIBIL</Label>
-              <Input placeholder="700" type="number" />
+              <Input
+                value={minCibil}
+                onChange={(event) => setMinCibil(event.target.value)}
+                placeholder="700"
+                type="number"
+              />
             </div>
+            <LoanLogoUploader value={logoUrl} onChange={setLogoUrl} disabled={submitting} />
             <div className="space-y-2 md:col-span-2">
               <Label className="text-sm font-medium text-slate-700">Description</Label>
               <Textarea
+                value={description}
+                onChange={(event) => setDescription(event.target.value)}
                 placeholder="Describe the target borrower, approval criteria, and loan use cases..."
                 className="min-h-32"
               />
@@ -165,7 +292,9 @@ function IndustryMultiSelect({
           </div>
           <div className="scrollbar-visible max-h-64 space-y-1 overflow-y-auto p-2">
             {filteredOptions.length === 0 ? (
-              <p className="px-3 py-6 text-center text-sm text-slate-500">No industries found.</p>
+              <p className="px-3 py-6 text-center text-sm text-slate-500">
+                No industries found.
+              </p>
             ) : (
               filteredOptions.map((option) => {
                 const isSelected = values.includes(option)
@@ -180,7 +309,7 @@ function IndustryMultiSelect({
                     <span
                       className={cn(
                         'flex size-5 items-center justify-center rounded-md border border-slate-300 bg-white',
-                        isSelected && 'border-slate-900 bg-slate-900 text-white',
+                        isSelected && 'border-slate-900 bg-slate-900 text-white'
                       )}
                     >
                       {isSelected ? <Check className="h-3.5 w-3.5" /> : null}

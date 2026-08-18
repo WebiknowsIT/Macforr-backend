@@ -4,6 +4,7 @@ const {
   parseJsonObject,
   calculateEmi,
 } = require('../../../shared/utils/loanFormatter');
+const { deleteLocalLoanLogo } = require('../../../shared/middlewares/upload.middleware');
 
 function formatAdminLoan(row, applicationStats = {}) {
   return {
@@ -128,6 +129,12 @@ function normalizeLoanPayload(payload, existing = null) {
     emiAmount = calculateEmi(maxFunding, interestRate, tenureMonths);
   }
 
+  let logoUrl = existing?.logo_url ?? null;
+  if (payload.logoUrl !== undefined || payload.logo_url !== undefined) {
+    const raw = payload.logoUrl !== undefined ? payload.logoUrl : payload.logo_url;
+    logoUrl = raw ? String(raw).trim() : null;
+  }
+
   return {
     title: payload.title ?? existing?.title ?? null,
     company_name: payload.companyName ?? payload.company_name ?? existing?.company_name ?? null,
@@ -139,17 +146,21 @@ function normalizeLoanPayload(payload, existing = null) {
     interest_rate: interestRate ?? null,
     tenure_months: tenureMonths ?? null,
     emi_amount: emiAmount ?? null,
-    processing_time: payload.processingTime ?? payload.processing_time ?? existing?.processing_time ?? null,
+    processing_time:
+      payload.processingTime ?? payload.processing_time ?? existing?.processing_time ?? null,
     tags: JSON.stringify(payload.tags ?? parseJsonArray(existing?.tags)),
     flexibility: payload.flexibility ?? existing?.flexibility ?? null,
-    approval_score: payload.approvalScore ?? payload.approval_score ?? existing?.approval_score ?? null,
+    approval_score:
+      payload.approvalScore ?? payload.approval_score ?? existing?.approval_score ?? null,
     badge: payload.badge ?? existing?.badge ?? null,
-    logo_url: payload.logoUrl ?? payload.logo_url ?? existing?.logo_url ?? null,
+    logo_url: logoUrl,
     description: payload.description ?? existing?.description ?? null,
     min_cibil: payload.minCibil ?? payload.min_cibil ?? existing?.min_cibil ?? null,
     charges: JSON.stringify(payload.charges ?? parseJsonObject(existing?.charges)),
     documents_required: JSON.stringify(
-      payload.documentsRequired ?? payload.documents_required ?? parseJsonArray(existing?.documents_required)
+      payload.documentsRequired ??
+        payload.documents_required ??
+        parseJsonArray(existing?.documents_required)
     ),
     loan_process: JSON.stringify(
       payload.loanProcess ?? payload.loan_process ?? parseJsonArray(existing?.loan_process)
@@ -202,6 +213,8 @@ async function updateLoan({ loanId, payload, actor, context }) {
   }
 
   const data = normalizeLoanPayload(payload, existing);
+  const previousLogoUrl = existing.logo_url || null;
+  const nextLogoUrl = data.logo_url || null;
 
   const [row] = await db('loans')
     .where({ id: loanId })
@@ -211,6 +224,10 @@ async function updateLoan({ loanId, payload, actor, context }) {
       updated_at: db.fn.now(),
     })
     .returning('*');
+
+  if (previousLogoUrl && previousLogoUrl !== nextLogoUrl) {
+    deleteLocalLoanLogo(previousLogoUrl);
+  }
 
   const statsMap = await getApplicationStatsByLoanIds([row.id]);
 
@@ -243,6 +260,10 @@ async function deleteLoan({ loanId, actor, context }) {
       updated_by: actor.id,
       updated_at: db.fn.now(),
     });
+
+  if (existing.logo_url) {
+    deleteLocalLoanLogo(existing.logo_url);
+  }
 
   await createAuditLog({
     userId: actor.id,

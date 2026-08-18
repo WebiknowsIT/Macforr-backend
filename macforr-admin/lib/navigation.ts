@@ -25,6 +25,7 @@ const routeTitleRules: Array<{ match: (pathname: string) => boolean; title: stri
   { match: (pathname) => pathname.startsWith('/masters'), title: 'Unlisted Master' },
   { match: (pathname) => pathname.startsWith('/investments'), title: 'Investments' },
   { match: (pathname) => pathname.startsWith('/subscription'), title: 'Subscription' },
+  { match: (pathname) => pathname.startsWith('/loan-management/applications'), title: 'Loan Applications' },
   { match: (pathname) => pathname.startsWith('/loan-management'), title: 'Loan Management' },
   { match: (pathname) => pathname.startsWith('/corporate-cards/applications'), title: 'Card Applications' },
   { match: (pathname) => pathname.startsWith('/corporate-cards'), title: 'Corporate Cards' },

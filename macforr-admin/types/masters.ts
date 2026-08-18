@@ -195,6 +195,35 @@ export type CorporateCoverage = {
   name: string
 }
 
+export type CorporateHolding = {
+  id: number
+  type: 'gold' | 'silver' | 'unlisted_share' | 'fd' | 'ipo' | string
+  name: string
+  invested_amount: number
+  current_value: number
+  change_percent: number
+  meta?: Record<string, unknown> | null
+  status?: string
+}
+
+export type CorporateDocumentItem = {
+  id: number
+  source?: 'corporate' | 'kyc' | string
+  type: string
+  label?: string | null
+  document_number: string | null
+  file_url: string | null
+  status: string
+  editable?: boolean
+  created_at?: string
+}
+
+export type CorporatePortfolioSummary = {
+  total_invested: number
+  current_value: number
+  change_percent: number
+}
+
 export type AdminCorporate = {
   id: number
   company_name: string
@@ -212,6 +241,13 @@ export type AdminCorporate = {
   head_office?: string | null
   map_image?: string | null
   logo_url?: string | null
+  bio?: string | null
+  work_location?: string | null
+  intro_video_url?: string | null
+  is_profile_verified?: boolean
+  boost_enabled?: boolean
+  boost_message?: string | null
+  boost_discount_percent?: number | null
   industry_id: number | null
   industry_name: string | null
   sub_category_id: number | null
@@ -219,6 +255,9 @@ export type AdminCorporate = {
   business_type_id: number | null
   business_type_name: string | null
   coverages: CorporateCoverage[]
+  holdings?: CorporateHolding[]
+  documents?: CorporateDocumentItem[]
+  portfolio?: CorporatePortfolioSummary
   user_id: number | null
   contact_name: string | null
   email: string | null
@@ -227,6 +266,19 @@ export type AdminCorporate = {
   corporate_status?: string
   created_at: string
   updated_at?: string
+}
+
+export type CorporateHoldingInput = {
+  type: string
+  name: string
+  investedAmount?: number
+  currentValue?: number
+  changePercent?: number
+  invested_amount?: number
+  current_value?: number
+  change_percent?: number
+  meta?: Record<string, unknown> | null
+  status?: string
 }
 
 export type CorporateUpdatePayload = {
@@ -244,10 +296,19 @@ export type CorporateUpdatePayload = {
   headOffice?: string | null
   mapImage?: string | null
   logoUrl?: string | null
+  bio?: string | null
+  workLocation?: string | null
+  introVideoUrl?: string | null
+  isProfileVerified?: boolean
+  boostEnabled?: boolean
+  boostMessage?: string | null
+  boostDiscountPercent?: number | null
+  contactName?: string
   industryId?: number | null
   subCategoryId?: number | null
   businessTypeId?: number | null
   coverageIds?: number[]
+  holdings?: CorporateHoldingInput[]
 }
 
 export type CorporateDetailsResponse = {
