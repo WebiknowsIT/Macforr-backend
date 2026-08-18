@@ -12,6 +12,7 @@ import { PageLoader } from '@/components/ui/page-loader'
 import { getLoan, listLoanApplications } from '@/services/admin-api/loans'
 import type { AdminLoan, AdminLoanApplication } from '@/types/loans'
 import { LoanApplicationsClient } from './review-client'
+import { resolveUploadUrl } from '@/lib/resolve-upload-url'
 
 function formatMoney(value?: number | null) {
   if (value == null) return '—'
@@ -73,7 +74,7 @@ export default function LoanDetailPage() {
             {loan.logoUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
-                src={loan.logoUrl}
+                src={resolveUploadUrl(loan.logoUrl)}
                 alt=""
                 className="h-16 w-16 rounded-2xl border border-white/20 bg-white object-contain p-1"
               />

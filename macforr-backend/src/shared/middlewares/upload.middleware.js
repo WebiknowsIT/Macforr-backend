@@ -159,21 +159,71 @@ function getPublicBaseUrl(req) {
     return process.env.APP_PUBLIC_URL.replace(/\/$/, '');
   }
 
+  if (!req) {
+    return '';
+  }
+
   const protocol = req.get('x-forwarded-proto') || req.protocol || 'http';
   const host = req.get('x-forwarded-host') || req.get('host');
   return `${protocol}://${host}`;
 }
 
-function buildUploadedFileUrl(req, filename) {
-  return `${getPublicBaseUrl(req)}/uploads/corporate-cards/${filename}`;
+/**
+ * Normalize any absolute/relative upload URL to a portable stored path:
+ * `/uploads/.../filename.ext`
+ */
+function toStoredUploadPath(urlOrPath) {
+  if (!urlOrPath || typeof urlOrPath !== 'string') return null;
+
+  const trimmed = urlOrPath.trim();
+  if (!trimmed) return null;
+
+  const uploadsIdx = trimmed.indexOf('/uploads/');
+  if (uploadsIdx !== -1) {
+    return trimmed.slice(uploadsIdx).split('?')[0].split('#')[0];
+  }
+
+  if (trimmed.startsWith('uploads/')) {
+    return `/${trimmed.split('?')[0].split('#')[0]}`;
+  }
+
+  // External non-upload URL — keep as-is
+  return trimmed;
 }
 
-function buildCorporateProfileDocUrl(req, filename) {
-  return `${getPublicBaseUrl(req)}/uploads/corporate-profile-docs/${filename}`;
+/**
+ * Turn a stored path (or legacy absolute URL) into a browser-reachable URL.
+ * Prefers APP_PUBLIC_URL, then request host.
+ */
+function resolvePublicUploadUrl(stored, req = null) {
+  if (!stored) return null;
+
+  const pathOnly = toStoredUploadPath(stored);
+  if (!pathOnly) return null;
+
+  // External URL (not under /uploads/)
+  if (!pathOnly.startsWith('/uploads/')) {
+    return pathOnly;
+  }
+
+  const base = getPublicBaseUrl(req);
+  if (base) {
+    return `${base}${pathOnly}`;
+  }
+
+  return pathOnly;
 }
 
-function buildLoanLogoUrl(req, filename) {
-  return `${getPublicBaseUrl(req)}/uploads/loans/${filename}`;
+function buildUploadedFileUrl(_req, filename) {
+  return `/uploads/corporate-cards/${filename}`;
+}
+
+function buildCorporateProfileDocUrl(_req, filename) {
+  return `/uploads/corporate-profile-docs/${filename}`;
+}
+
+function buildLoanLogoUrl(_req, filename) {
+  return `/uploads/loans/${filename}`;
 }
 
 function validateLoanLogoDimensions(filePath) {
@@ -259,6 +309,8 @@ module.exports = {
   buildUploadedFileUrl,
   buildCorporateProfileDocUrl,
   buildLoanLogoUrl,
+  toStoredUploadPath,
+  resolvePublicUploadUrl,
   validateLoanLogoDimensions,
   deleteLocalLoanLogo,
   extractLoanLogoFilename,

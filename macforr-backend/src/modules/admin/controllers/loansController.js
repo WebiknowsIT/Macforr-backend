@@ -5,6 +5,7 @@ const { asyncHandler, buildRequestContext, parseId } = require('./shared');
 const AppError = require('../../../shared/errors/AppError');
 const {
   buildLoanLogoUrl,
+  resolvePublicUploadUrl,
   validateLoanLogoDimensions,
   LOAN_LOGO_MAX_BYTES,
   LOAN_LOGO_MAX_WIDTH,
@@ -120,13 +121,15 @@ const uploadImage = asyncHandler(async (req, res) => {
 
   try {
     const dimensions = validateLoanLogoDimensions(absolutePath);
-    const url = buildLoanLogoUrl(req, req.file.filename);
+    const storedPath = buildLoanLogoUrl(req, req.file.filename);
+    const url = resolvePublicUploadUrl(storedPath, req);
 
     res.status(201).json({
       success: true,
       message: 'Loan logo uploaded successfully',
       data: {
         url,
+        path: storedPath,
         filename: req.file.filename,
         originalName: req.file.originalname,
         mimeType: req.file.mimetype,

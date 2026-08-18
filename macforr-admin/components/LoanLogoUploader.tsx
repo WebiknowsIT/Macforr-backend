@@ -13,6 +13,7 @@ import {
   LOAN_LOGO_MAX_WIDTH,
   validateLoanLogoFile,
 } from '@/lib/loan-logo'
+import { resolveUploadUrl } from '@/lib/resolve-upload-url'
 
 type LoanLogoUploaderProps = {
   value: string
@@ -37,7 +38,7 @@ export function LoanLogoUploader({ value, onChange, disabled }: LoanLogoUploader
     setIsUploading(true)
     try {
       const response = await uploadLoanLogo(file)
-      onChange(response.data.url)
+      onChange(response.data.path || response.data.url)
       toast.success('Loan logo uploaded.')
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Unable to upload loan logo.')
@@ -57,7 +58,7 @@ export function LoanLogoUploader({ value, onChange, disabled }: LoanLogoUploader
           <div className="relative inline-flex overflow-hidden rounded-xl border border-slate-200 bg-slate-50">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src={value}
+              src={resolveUploadUrl(value)}
               alt="Loan logo"
               className="h-28 w-auto max-w-full object-contain"
             />

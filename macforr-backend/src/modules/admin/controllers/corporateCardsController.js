@@ -1,6 +1,6 @@
 const corporateCardsService = require('../services/corporateCardsService');
 const AppError = require('../../../shared/errors/AppError');
-const { buildUploadedFileUrl } = require('../../../shared/middlewares/upload.middleware');
+const { buildUploadedFileUrl, resolvePublicUploadUrl } = require('../../../shared/middlewares/upload.middleware');
 const { asyncHandler, buildRequestContext, parseId } = require('./shared');
 
 const index = asyncHandler(async (req, res) => {
@@ -85,13 +85,15 @@ const uploadImage = asyncHandler(async (req, res) => {
     throw new AppError('Image file is required', 400);
   }
 
-  const url = buildUploadedFileUrl(req, req.file.filename);
+  const storedPath = buildUploadedFileUrl(req, req.file.filename);
+  const url = resolvePublicUploadUrl(storedPath, req);
 
   res.status(201).json({
     success: true,
     message: 'Image uploaded successfully',
     data: {
       url,
+      path: storedPath,
       filename: req.file.filename,
       originalName: req.file.originalname,
       mimeType: req.file.mimetype,
