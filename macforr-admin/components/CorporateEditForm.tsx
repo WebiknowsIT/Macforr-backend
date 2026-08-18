@@ -42,12 +42,32 @@ import { Textarea } from '@/components/ui/textarea'
 
 const NONE_VALUE = '__none__'
 
+const HOLDING_TYPES = [
+  'gold',
+  'silver',
+  'unlisted_share',
+  'fd',
+  'ipo',
+] as const
+
+type HoldingDraft = {
+  type: string
+  name: string
+  investedAmount: string
+  currentValue: string
+  changePercent: string
+}
+
 const schema = z.object({
   companyName: z.string().trim().min(2, 'Company name is required.'),
+  contactName: z.string().trim().optional(),
   tagline: z.string().trim().optional(),
   registrationNumber: z.string().trim().optional(),
   companyType: z.string().trim().optional(),
   description: z.string().trim().optional(),
+  bio: z.string().trim().optional(),
+  workLocation: z.string().trim().optional(),
+  introVideoUrl: z.string().trim().optional(),
   established: z.string().trim().optional(),
   website: z.string().trim().optional(),
   linkedin: z.string().trim().optional(),
@@ -56,6 +76,10 @@ const schema = z.object({
   coverImage: z.string().trim().optional(),
   mapImage: z.string().trim().optional(),
   address: z.string().trim().optional(),
+  boostMessage: z.string().trim().optional(),
+  boostDiscountPercent: z.string().trim().optional(),
+  isProfileVerified: z.boolean(),
+  boostEnabled: z.boolean(),
   status: z.enum(['active', 'inactive', 'blocked', 'pending']),
   industryId: z.string().optional(),
   subCategoryId: z.string().optional(),
@@ -78,15 +102,20 @@ export default function CorporateEditForm({ corporateId }: CorporateEditFormProp
   const [subCategories, setSubCategories] = useState<LookupMasterOption[]>([])
   const [businessTypes, setBusinessTypes] = useState<LookupMasterOption[]>([])
   const [coverages, setCoverages] = useState<LookupMasterOption[]>([])
+  const [holdings, setHoldings] = useState<HoldingDraft[]>([])
 
   const form = useForm<FormValues>({
     resolver: zodResolver(schema) as Resolver<FormValues>,
     defaultValues: {
       companyName: '',
+      contactName: '',
       tagline: '',
       registrationNumber: '',
       companyType: '',
       description: '',
+      bio: '',
+      workLocation: '',
+      introVideoUrl: '',
       established: '',
       website: '',
       linkedin: '',
@@ -95,6 +124,10 @@ export default function CorporateEditForm({ corporateId }: CorporateEditFormProp
       coverImage: '',
       mapImage: '',
       address: '',
+      boostMessage: '',
+      boostDiscountPercent: '',
+      isProfileVerified: false,
+      boostEnabled: false,
       status: 'active',
       industryId: '',
       subCategoryId: '',
@@ -146,10 +179,14 @@ export default function CorporateEditForm({ corporateId }: CorporateEditFormProp
         setUserPhone(corporate.phone || '')
         form.reset({
           companyName: corporate.company_name || '',
+          contactName: corporate.contact_name || '',
           tagline: corporate.tagline || '',
           registrationNumber: corporate.registration_number || '',
           companyType: corporate.company_type || '',
           description: corporate.description || '',
+          bio: corporate.bio || '',
+          workLocation: corporate.work_location || '',
+          introVideoUrl: corporate.intro_video_url || '',
           established: corporate.established || '',
           website: corporate.website || '',
           linkedin: corporate.linkedin || '',
@@ -158,6 +195,13 @@ export default function CorporateEditForm({ corporateId }: CorporateEditFormProp
           coverImage: corporate.cover_image || '',
           mapImage: corporate.map_image || '',
           address: corporate.address || '',
+          boostMessage: corporate.boost_message || '',
+          boostDiscountPercent:
+            corporate.boost_discount_percent != null
+              ? String(corporate.boost_discount_percent)
+              : '',
+          isProfileVerified: Boolean(corporate.is_profile_verified),
+          boostEnabled: Boolean(corporate.boost_enabled),
           status: (corporate.corporate_status || corporate.status || 'active') as FormValues['status'],
           industryId: corporate.industry_id ? String(corporate.industry_id) : '',
           subCategoryId: corporate.sub_category_id
@@ -168,6 +212,15 @@ export default function CorporateEditForm({ corporateId }: CorporateEditFormProp
             : '',
           coverageIds: (corporate.coverages || []).map((item) => String(item.id)),
         })
+        setHoldings(
+          (corporate.holdings || []).map((item) => ({
+            type: item.type,
+            name: item.name,
+            investedAmount: String(item.invested_amount ?? 0),
+            currentValue: String(item.current_value ?? 0),
+            changePercent: String(item.change_percent ?? 0),
+          }))
+        )
       } catch (error) {
         toast.error(
           error instanceof Error ? error.message : 'Unable to load corporate.'
@@ -197,10 +250,14 @@ export default function CorporateEditForm({ corporateId }: CorporateEditFormProp
     try {
       await updateCorporate(corporateId, {
         companyName: values.companyName,
+        contactName: values.contactName || undefined,
         tagline: values.tagline || null,
         registrationNumber: values.registrationNumber || null,
         companyType: values.companyType || null,
         description: values.description || null,
+        bio: values.bio || null,
+        workLocation: values.workLocation || null,
+        introVideoUrl: values.introVideoUrl || null,
         established: values.established || null,
         website: values.website || null,
         linkedin: values.linkedin || null,
@@ -209,11 +266,24 @@ export default function CorporateEditForm({ corporateId }: CorporateEditFormProp
         coverImage: values.coverImage || null,
         mapImage: values.mapImage || null,
         address: values.address || null,
+        boostMessage: values.boostMessage || null,
+        boostDiscountPercent: values.boostDiscountPercent
+          ? Number(values.boostDiscountPercent)
+          : null,
+        isProfileVerified: values.isProfileVerified,
+        boostEnabled: values.boostEnabled,
         status: values.status,
         industryId: values.industryId ? Number(values.industryId) : null,
         subCategoryId: values.subCategoryId ? Number(values.subCategoryId) : null,
         businessTypeId: values.businessTypeId ? Number(values.businessTypeId) : null,
         coverageIds: values.coverageIds.map((id) => Number(id)),
+        holdings: holdings.map((item) => ({
+          type: item.type,
+          name: item.name,
+          investedAmount: Number(item.investedAmount || 0),
+          currentValue: Number(item.currentValue || 0),
+          changePercent: Number(item.changePercent || 0),
+        })),
       })
       toast.success('Corporate updated successfully.')
       router.push(`/corporates/${corporateId}`)
@@ -270,6 +340,114 @@ export default function CorporateEditForm({ corporateId }: CorporateEditFormProp
               <Label className="font-bold">Mobile</Label>
               <Input value={userPhone || '—'} disabled readOnly />
             </FormItem>
+            <FormField
+              control={form.control}
+              name="contactName"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Contact name</FormLabel>
+                  <FormControl>
+                    <Input placeholder="Arpitha D'Souza" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="workLocation"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Work location</FormLabel>
+                  <FormControl>
+                    <Input placeholder="Bangalore" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="bio"
+              render={({ field }) => (
+                <FormItem className="md:col-span-2">
+                  <FormLabel>Bio</FormLabel>
+                  <FormControl>
+                    <Textarea rows={3} placeholder="Short personal bio..." {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="introVideoUrl"
+              render={({ field }) => (
+                <FormItem className="md:col-span-2">
+                  <FormLabel>Intro video URL</FormLabel>
+                  <FormControl>
+                    <Input placeholder="https://..." {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="isProfileVerified"
+              render={({ field }) => (
+                <FormItem className="flex flex-row items-center gap-3 space-y-0 rounded-lg border px-3 py-3">
+                  <FormControl>
+                    <Checkbox
+                      checked={field.value}
+                      onCheckedChange={(value) => field.onChange(Boolean(value))}
+                    />
+                  </FormControl>
+                  <FormLabel className="font-normal">Profile verified</FormLabel>
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="boostEnabled"
+              render={({ field }) => (
+                <FormItem className="flex flex-row items-center gap-3 space-y-0 rounded-lg border px-3 py-3">
+                  <FormControl>
+                    <Checkbox
+                      checked={field.value}
+                      onCheckedChange={(value) => field.onChange(Boolean(value))}
+                    />
+                  </FormControl>
+                  <FormLabel className="font-normal">Boost enabled</FormLabel>
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="boostDiscountPercent"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Boost discount %</FormLabel>
+                  <FormControl>
+                    <Input type="number" placeholder="15" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="boostMessage"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Boost message</FormLabel>
+                  <FormControl>
+                    <Input placeholder="BOOST YOUR PROFILE..." {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
             <FormField
               control={form.control}
               name="registrationNumber"
@@ -534,6 +712,139 @@ export default function CorporateEditForm({ corporateId }: CorporateEditFormProp
                 </FormItem>
               )}
             />
+            <div className="md:col-span-2 space-y-3 rounded-xl border border-slate-200 p-4">
+              <div className="flex items-center justify-between gap-3">
+                <Label className="text-base font-semibold">Portfolio holdings</Label>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() =>
+                    setHoldings((prev) => [
+                      ...prev,
+                      {
+                        type: 'gold',
+                        name: '',
+                        investedAmount: '0',
+                        currentValue: '0',
+                        changePercent: '0',
+                      },
+                    ])
+                  }
+                >
+                  Add holding
+                </Button>
+              </div>
+              {holdings.length ? (
+                holdings.map((holding, index) => (
+                  <div
+                    key={`holding-${index}`}
+                    className="grid gap-3 rounded-lg border border-slate-100 p-3 md:grid-cols-6"
+                  >
+                    <div>
+                      <Label>Type</Label>
+                      <Select
+                        value={holding.type}
+                        onValueChange={(value) =>
+                          setHoldings((prev) =>
+                            prev.map((row, i) =>
+                              i === index ? { ...row, type: value } : row
+                            )
+                          )
+                        }
+                      >
+                        <SelectTrigger>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {HOLDING_TYPES.map((type) => (
+                            <SelectItem key={type} value={type}>
+                              {type}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="md:col-span-2">
+                      <Label>Name</Label>
+                      <Input
+                        value={holding.name}
+                        onChange={(event) =>
+                          setHoldings((prev) =>
+                            prev.map((row, i) =>
+                              i === index
+                                ? { ...row, name: event.target.value }
+                                : row
+                            )
+                          )
+                        }
+                      />
+                    </div>
+                    <div>
+                      <Label>Invested</Label>
+                      <Input
+                        type="number"
+                        value={holding.investedAmount}
+                        onChange={(event) =>
+                          setHoldings((prev) =>
+                            prev.map((row, i) =>
+                              i === index
+                                ? { ...row, investedAmount: event.target.value }
+                                : row
+                            )
+                          )
+                        }
+                      />
+                    </div>
+                    <div>
+                      <Label>Current</Label>
+                      <Input
+                        type="number"
+                        value={holding.currentValue}
+                        onChange={(event) =>
+                          setHoldings((prev) =>
+                            prev.map((row, i) =>
+                              i === index
+                                ? { ...row, currentValue: event.target.value }
+                                : row
+                            )
+                          )
+                        }
+                      />
+                    </div>
+                    <div className="flex items-end gap-2">
+                      <div className="flex-1">
+                        <Label>Change %</Label>
+                        <Input
+                          type="number"
+                          value={holding.changePercent}
+                          onChange={(event) =>
+                            setHoldings((prev) =>
+                              prev.map((row, i) =>
+                                i === index
+                                  ? { ...row, changePercent: event.target.value }
+                                  : row
+                              )
+                            )
+                          }
+                        />
+                      </div>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() =>
+                          setHoldings((prev) => prev.filter((_, i) => i !== index))
+                        }
+                      >
+                        Remove
+                      </Button>
+                    </div>
+                  </div>
+                ))
+              ) : (
+                <p className="text-sm text-slate-500">No holdings yet.</p>
+              )}
+            </div>
             <FormField
               control={form.control}
               name="coverageIds"

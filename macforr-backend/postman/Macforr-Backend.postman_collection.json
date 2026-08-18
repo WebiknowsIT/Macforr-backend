@@ -434,6 +434,64 @@
           }
         },
         {
+          "name": "Corporates — upload important document (PDF)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "type",
+                  "value": "important",
+                  "type": "text"
+                },
+                {
+                  "key": "label",
+                  "value": "Admin uploaded agreement",
+                  "type": "text"
+                },
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": []
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/api/admin/corporates/1/documents",
+            "description": "Upload important PDF multiple times. KYC docs are read-only."
+          }
+        },
+        {
+          "name": "Corporates — delete important document",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/admin/corporates/1/documents/1",
+            "description": "Soft-delete important document only. KYC documents cannot be deleted."
+          }
+        },
+        {
           "name": "Investors — list",
           "request": {
             "auth": {
@@ -2455,6 +2513,254 @@
                 "header": [],
                 "url": "{{baseUrl}}/api/corporate/profile"
               }
+            },
+            {
+              "name": "Profile Manage",
+              "item": [
+                {
+                  "name": "Get manage (all tabs)",
+                  "request": {
+                    "auth": {
+                      "type": "bearer",
+                      "bearer": [
+                        {
+                          "key": "token",
+                          "value": "{{corporateAccessToken}}",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "method": "GET",
+                    "header": [],
+                    "url": "{{baseUrl}}/api/corporate/profile/manage"
+                  }
+                },
+                {
+                  "name": "Get personal",
+                  "request": {
+                    "auth": {
+                      "type": "bearer",
+                      "bearer": [
+                        {
+                          "key": "token",
+                          "value": "{{corporateAccessToken}}",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "method": "GET",
+                    "header": [],
+                    "url": "{{baseUrl}}/api/corporate/profile/personal"
+                  }
+                },
+                {
+                  "name": "Update personal",
+                  "request": {
+                    "auth": {
+                      "type": "bearer",
+                      "bearer": [
+                        {
+                          "key": "token",
+                          "value": "{{corporateAccessToken}}",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "method": "PUT",
+                    "header": [
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      }
+                    ],
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"name\": \"Arpitha D'Souza\",\n  \"bio\": \"Building modern financial products for Indian MSMEs.\",\n  \"workLocation\": \"Bangalore\",\n  \"linkedin\": \"https://www.linkedin.com/in/example\",\n  \"introVideoUrl\": \"https://www.w3schools.com/html/mov_bbb.mp4\"\n}"
+                    },
+                    "url": "{{baseUrl}}/api/corporate/profile/personal"
+                  }
+                },
+                {
+                  "name": "Get company",
+                  "request": {
+                    "auth": {
+                      "type": "bearer",
+                      "bearer": [
+                        {
+                          "key": "token",
+                          "value": "{{corporateAccessToken}}",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "method": "GET",
+                    "header": [],
+                    "url": "{{baseUrl}}/api/corporate/profile/company"
+                  }
+                },
+                {
+                  "name": "Update company",
+                  "request": {
+                    "auth": {
+                      "type": "bearer",
+                      "bearer": [
+                        {
+                          "key": "token",
+                          "value": "{{corporateAccessToken}}",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "method": "PUT",
+                    "header": [
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      }
+                    ],
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"companyName\": \"Orders Demo Pvt Ltd\",\n  \"tagline\": \"Smart capital for growing businesses\",\n  \"description\": \"We help businesses raise capital.\",\n  \"website\": \"https://macforr.example.com\",\n  \"headOffice\": \"Bengaluru, Karnataka, India\"\n}"
+                    },
+                    "url": "{{baseUrl}}/api/corporate/profile/company"
+                  }
+                },
+                {
+                  "name": "Get portfolio",
+                  "request": {
+                    "auth": {
+                      "type": "bearer",
+                      "bearer": [
+                        {
+                          "key": "token",
+                          "value": "{{corporateAccessToken}}",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "method": "GET",
+                    "header": [],
+                    "url": "{{baseUrl}}/api/corporate/profile/portfolio"
+                  }
+                },
+                {
+                  "name": "Get assets",
+                  "request": {
+                    "auth": {
+                      "type": "bearer",
+                      "bearer": [
+                        {
+                          "key": "token",
+                          "value": "{{corporateAccessToken}}",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "method": "GET",
+                    "header": [],
+                    "url": "{{baseUrl}}/api/corporate/profile/assets"
+                  }
+                },
+                {
+                  "name": "Get documents",
+                  "request": {
+                    "auth": {
+                      "type": "bearer",
+                      "bearer": [
+                        {
+                          "key": "token",
+                          "value": "{{corporateAccessToken}}",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "method": "GET",
+                    "header": [],
+                    "url": "{{baseUrl}}/api/corporate/profile/documents"
+                  }
+                },
+                {
+                  "name": "Upload document (PDF)",
+                  "request": {
+                    "auth": {
+                      "type": "bearer",
+                      "bearer": [
+                        {
+                          "key": "token",
+                          "value": "{{corporateAccessToken}}",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "method": "POST",
+                    "header": [],
+                    "body": {
+                      "mode": "formdata",
+                      "formdata": [
+                        {
+                          "key": "type",
+                          "value": "important",
+                          "type": "text"
+                        },
+                        {
+                          "key": "label",
+                          "value": "Board resolution",
+                          "type": "text"
+                        },
+                        {
+                          "key": "documentNumber",
+                          "value": "DOC-001",
+                          "type": "text"
+                        },
+                        {
+                          "key": "file",
+                          "type": "file",
+                          "src": []
+                        }
+                      ]
+                    },
+                    "url": "{{baseUrl}}/api/corporate/profile/documents"
+                  }
+                },
+                {
+                  "name": "Upload important document again (multi)",
+                  "request": {
+                    "auth": {
+                      "type": "bearer",
+                      "bearer": [
+                        {
+                          "key": "token",
+                          "value": "{{corporateAccessToken}}",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "method": "POST",
+                    "header": [],
+                    "body": {
+                      "mode": "formdata",
+                      "formdata": [
+                        {
+                          "key": "type",
+                          "value": "important",
+                          "type": "text"
+                        },
+                        {
+                          "key": "label",
+                          "value": "MOA addendum",
+                          "type": "text"
+                        },
+                        {
+                          "key": "file",
+                          "type": "file",
+                          "src": []
+                        }
+                      ]
+                    },
+                    "url": "{{baseUrl}}/api/corporate/profile/documents"
+                  }
+                }
+              ]
             },
             {
               "name": "Logout",

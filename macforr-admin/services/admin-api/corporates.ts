@@ -59,3 +59,59 @@ export function updateCorporate(id: string, payload: CorporateUpdatePayload) {
     body: JSON.stringify(payload),
   })
 }
+
+type CorporateDocumentUploadResponse = {
+  success: boolean
+  message: string
+  data: {
+    id: number
+    source: string
+    type: string
+    label: string | null
+    document_number: string | null
+    file_url: string | null
+    status: string
+    editable: boolean
+    created_at?: string
+  }
+}
+
+export async function uploadCorporateDocument(
+  id: string,
+  file: File,
+  options: { label?: string; documentNumber?: string; type?: string } = {}
+) {
+  const formData = new FormData()
+  formData.append('file', file)
+  formData.append('type', options.type || 'important')
+  if (options.label) formData.append('label', options.label)
+  if (options.documentNumber) {
+    formData.append('documentNumber', options.documentNumber)
+  }
+
+  const response = await fetch(`/api/admin/corporates/${id}/documents`, {
+    method: 'POST',
+    body: formData,
+    signal: AbortSignal.timeout(30000),
+  })
+
+  const payload = (await response.json().catch(() => null)) as
+    | (CorporateDocumentUploadResponse & { message?: string })
+    | null
+
+  if (!response.ok || !payload?.success) {
+    throw new Error(payload?.message || 'Unable to upload document.')
+  }
+
+  return payload
+}
+
+export function deleteCorporateDocument(id: string, documentId: number | string) {
+  return requestJson<{
+    success: boolean
+    message: string
+    data: { id: number; deleted: boolean }
+  }>(`/api/admin/corporates/${id}/documents/${documentId}`, {
+    method: 'DELETE',
+  })
+}

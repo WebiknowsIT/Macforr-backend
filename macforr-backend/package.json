@@ -12,6 +12,7 @@
     "seed:cards": "knex seed:run --specific=07_corporate_cards_seeder.js",
     "seed:loans-cards": "npm run seed:loans && npm run seed:cards",
     "seed:orders": "npm run seed:loans-cards && knex seed:run --specific=08_orders_applications_seeder.js",
+    "seed:profile": "knex seed:run --specific=09_corporate_profile_seeder.js",
     "test": "echo \"Error: no test specified\" && exit 1",
     "migrate:fresh": "knex migrate:rollback --all && knex migrate:latest"
   },
@@ -23,6 +24,7 @@
     "cors": "^2.8.6",
     "dotenv": "^17.3.1",
     "express": "^5.2.1",
+    "image-size": "^2.0.2",
     "jsonwebtoken": "^9.0.3",
     "knex": "^3.2.8",
     "multer": "^2.2.0",
