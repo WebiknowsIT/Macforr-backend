@@ -193,11 +193,7 @@ function toStoredUploadPath(urlOrPath) {
     return `/${trimmed.split('?')[0].split('#')[0]}`;
   }
 
-  // External non-upload URL — keep as-is, unless bare image filename
-  if (/^[\w.-]+\.(jpe?g|png|webp)$/i.test(trimmed)) {
-    return `/uploads/loans/${trimmed}`;
-  }
-
+  // Bare image filename — leave unchanged; callers pass folder-aware paths
   return trimmed;
 }
 

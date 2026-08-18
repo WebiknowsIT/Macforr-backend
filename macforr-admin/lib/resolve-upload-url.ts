@@ -18,11 +18,6 @@ export function resolveUploadUrl(url?: string | null): string {
     return uploadsPath.replace(/^\/uploads\//, '/api/uploads/')
   }
 
-  // Bare filename from bad/legacy DB values → assume loan logo folder
-  if (/^[\w.-]+\.(jpe?g|png|webp)$/i.test(trimmed)) {
-    return `/api/uploads/loans/${trimmed}`
-  }
-
   return trimmed
 }
 
@@ -47,11 +42,6 @@ function extractUploadsPath(value: string): string | null {
         parsed.pathname.startsWith('/uploads/')
       ) {
         return parsed.pathname
-      }
-      // Absolute URL that is only a filename path segment
-      const base = parsed.pathname.split('/').pop() || ''
-      if (/^[\w.-]+\.(jpe?g|png|webp)$/i.test(base) && !parsed.pathname.includes('/uploads/')) {
-        return `/uploads/loans/${base}`
       }
     } catch {
       return null

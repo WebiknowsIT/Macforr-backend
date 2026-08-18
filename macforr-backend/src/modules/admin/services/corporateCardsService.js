@@ -4,6 +4,7 @@ const {
   normalizeCorporateCardPayload,
 } = require('../../../shared/utils/corporateCardFormatter');
 const { parseJsonObject, parseJsonArray } = require('../../../shared/utils/loanFormatter');
+const { resolvePublicUploadUrl } = require('../../../shared/middlewares/upload.middleware');
 
 async function getApplicationStatsByCardIds(cardIds) {
   if (!cardIds.length) return {};
@@ -41,8 +42,8 @@ async function listActiveCardOptions() {
     bank: row.bank,
     subtitle: row.subtitle,
     logoText: row.logo_text || null,
-    logoUrl: row.logo_url || null,
-    cardImageUrl: row.card_image_url || null,
+    logoUrl: resolvePublicUploadUrl(row.logo_url) || null,
+    cardImageUrl: resolvePublicUploadUrl(row.card_image_url) || null,
   }));
 }
 

@@ -18,6 +18,7 @@ import { listSectorOptions } from '@/services/admin-api/sectors'
 import type { SectorOption } from '@/types/masters'
 import { Button } from '@/components/ui/button'
 import { PageLoader } from '@/components/ui/page-loader'
+import { resolveUploadUrl } from '@/lib/resolve-upload-url'
 import {
   Card,
   CardContent,
@@ -349,8 +350,16 @@ export default function CompanyForm({ mode, companyId }: CompanyFormProps) {
                 <FormItem>
                   <FormLabel>Logo URL</FormLabel>
                   <FormControl>
-                    <Input placeholder="https://..." {...field} />
+                    <Input placeholder="https://... or /uploads/..." {...field} />
                   </FormControl>
+                  {field.value ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={resolveUploadUrl(field.value)}
+                      alt="Logo preview"
+                      className="mt-2 h-16 w-16 rounded-lg border border-slate-200 object-contain bg-slate-50"
+                    />
+                  ) : null}
                   <FormMessage />
                 </FormItem>
               )}
