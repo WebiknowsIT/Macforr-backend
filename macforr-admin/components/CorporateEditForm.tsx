@@ -31,6 +31,7 @@ import {
 } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { resolveUploadUrl } from '@/lib/resolve-upload-url'
 import {
   Select,
   SelectContent,
@@ -633,8 +634,16 @@ export default function CorporateEditForm({ corporateId }: CorporateEditFormProp
                 <FormItem>
                   <FormLabel>Logo URL</FormLabel>
                   <FormControl>
-                    <Input placeholder="https://..." {...field} />
+                    <Input placeholder="https://... or /uploads/..." {...field} />
                   </FormControl>
+                  {field.value ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={resolveUploadUrl(field.value)}
+                      alt="Logo preview"
+                      className="mt-2 h-16 w-16 rounded-lg border border-slate-200 object-contain bg-slate-50"
+                    />
+                  ) : null}
                   <FormMessage />
                 </FormItem>
               )}
@@ -646,8 +655,16 @@ export default function CorporateEditForm({ corporateId }: CorporateEditFormProp
                 <FormItem>
                   <FormLabel>Cover image URL</FormLabel>
                   <FormControl>
-                    <Input placeholder="https://..." {...field} />
+                    <Input placeholder="https://... or /uploads/..." {...field} />
                   </FormControl>
+                  {field.value ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={resolveUploadUrl(field.value)}
+                      alt="Cover preview"
+                      className="mt-2 h-20 w-full max-w-md rounded-lg border border-slate-200 object-cover bg-slate-50"
+                    />
+                  ) : null}
                   <FormMessage />
                 </FormItem>
               )}
@@ -659,8 +676,16 @@ export default function CorporateEditForm({ corporateId }: CorporateEditFormProp
                 <FormItem>
                   <FormLabel>Map image URL</FormLabel>
                   <FormControl>
-                    <Input placeholder="https://..." {...field} />
+                    <Input placeholder="https://... or /uploads/..." {...field} />
                   </FormControl>
+                  {field.value ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={resolveUploadUrl(field.value)}
+                      alt="Map preview"
+                      className="mt-2 h-20 w-full max-w-md rounded-lg border border-slate-200 object-cover bg-slate-50"
+                    />
+                  ) : null}
                   <FormMessage />
                 </FormItem>
               )}

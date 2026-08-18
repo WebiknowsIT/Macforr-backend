@@ -52,19 +52,49 @@ export function getRouteTitle(pathname: string) {
   return matchedRule?.title ?? 'Admin Panel';
 }
 
-export function isRouteActive(pathname: string, itemPath: string) {
+/**
+ * Marks a nav item active only if it is the best (longest) matching path.
+ * Prevents both `/loan-management` and `/loan-management/applications`
+ * from appearing active on the applications page (same for corporate-cards, etc.).
+ */
+export function isRouteActive(
+  pathname: string,
+  itemPath: string,
+  siblingPaths: string[] = []
+) {
   if (itemPath === '/dashboard') {
-    return pathname === itemPath;
+    return pathname === itemPath
   }
 
-  return pathname === itemPath || pathname.startsWith(`${itemPath}/`);
+  const matches =
+    pathname === itemPath || pathname.startsWith(`${itemPath}/`)
+
+  if (!matches) return false
+
+  const candidates = siblingPaths.length
+    ? siblingPaths
+    : [itemPath]
+
+  const matching = candidates.filter(
+    (path) => pathname === path || pathname.startsWith(`${path}/`)
+  )
+
+  if (!matching.length) return true
+
+  const bestMatch = matching.reduce((best, path) =>
+    path.length > best.length ? path : best
+  )
+
+  return bestMatch === itemPath
 }
 
 export function hasActiveChild(
   pathname: string,
   items: Array<{ path?: string }>
 ) {
-  return items.some(
-    (item) => typeof item.path === 'string' && isRouteActive(pathname, item.path)
-  )
+  const siblingPaths = items
+    .map((item) => item.path)
+    .filter((path): path is string => typeof path === 'string')
+
+  return siblingPaths.some((path) => isRouteActive(pathname, path, siblingPaths))
 }

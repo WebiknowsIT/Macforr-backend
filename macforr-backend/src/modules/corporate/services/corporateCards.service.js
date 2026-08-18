@@ -7,6 +7,7 @@ const {
   buildCardApplicationProgress,
 } = require('../../../shared/utils/corporateCardFormatter');
 const { parseJsonObject } = require('../../../shared/utils/loanFormatter');
+const { resolvePublicUploadUrl } = require('../../../shared/middlewares/upload.middleware');
 
 async function loadCorporateByUserId(userId) {
   const corporate = await db('corporates')
@@ -82,7 +83,7 @@ async function getFilters() {
       label: row.bank,
       value: row.bank,
       logoText: row.logo_text || null,
-      logoUrl: row.logo_url || null,
+      logoUrl: resolvePublicUploadUrl(row.logo_url) || null,
     })),
     sortOptions: ['recommended', 'creditLimit', 'annualFee', 'bank'],
   };
@@ -413,8 +414,8 @@ async function getApplicationById({ userId, applicationId }) {
     subtitle: row.subtitle,
     credit_limit: row.credit_limit,
     annual_fee: row.annual_fee,
-    logo_url: row.logo_url,
-    card_image_url: row.card_image_url,
+    logo_url: resolvePublicUploadUrl(row.logo_url),
+    card_image_url: resolvePublicUploadUrl(row.card_image_url),
     logo_text: row.logo_text,
     network: row.network,
     employee_cards: row.employee_cards,

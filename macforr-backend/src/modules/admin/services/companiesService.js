@@ -1,5 +1,9 @@
 const { AppError, createAuditLog, db } = require('./shared');
 const { getSectorById } = require('./sectorsService');
+const {
+  resolvePublicUploadUrl,
+  toStoredUploadPath,
+} = require('../../../shared/middlewares/upload.middleware');
 
 const COMPANY_SOURCES = ['system', 'external', 'corporate'];
 
@@ -54,12 +58,15 @@ function mapDocuments(documents = []) {
   }
 
   return documents
-    .map((doc, index) => ({
-      category: String(doc.category || '').trim(),
-      label: String(doc.label || '').trim(),
-      file_url: String(doc.fileUrl || doc.file_url || '').trim(),
-      sort_order: Number(doc.sortOrder ?? doc.sort_order ?? index),
-    }))
+    .map((doc, index) => {
+      const rawUrl = String(doc.fileUrl || doc.file_url || '').trim();
+      return {
+        category: String(doc.category || '').trim(),
+        label: String(doc.label || '').trim(),
+        file_url: toStoredUploadPath(rawUrl) || rawUrl,
+        sort_order: Number(doc.sortOrder ?? doc.sort_order ?? index),
+      };
+    })
     .filter((doc) => doc.category && doc.label && doc.file_url);
 }
 
@@ -130,7 +137,10 @@ async function loadCompanyChildren(companyId) {
   return {
     fundamentals: fundamentals || null,
     boardMembers,
-    documents,
+    documents: (documents || []).map((doc) => ({
+      ...doc,
+      file_url: resolvePublicUploadUrl(doc.file_url) || doc.file_url,
+    })),
   };
 }
 
@@ -142,7 +152,7 @@ function formatCompanyRow(row, children = null) {
     name: row.name,
     legalName: row.legal_name,
     symbol: row.symbol,
-    logoUrl: row.logo_url,
+    logoUrl: resolvePublicUploadUrl(row.logo_url) || row.logo_url,
     about: row.about,
     strengths: row.strengths || [],
     weaknesses: row.weaknesses || [],
@@ -285,7 +295,9 @@ async function addCompany({ payload, actor, context }) {
         name,
         legal_name: payload.legalName ? String(payload.legalName).trim() : null,
         symbol: payload.symbol ? String(payload.symbol).trim() : null,
-        logo_url: payload.logoUrl ? String(payload.logoUrl).trim() : null,
+        logo_url: payload.logoUrl
+          ? toStoredUploadPath(String(payload.logoUrl).trim()) || String(payload.logoUrl).trim()
+          : null,
         about: payload.about ? String(payload.about).trim() : null,
         strengths: normalizeStringArray(payload.strengths),
         weaknesses: normalizeStringArray(payload.weaknesses),
@@ -358,7 +370,9 @@ async function updateCompany({ companyId, payload, actor, context }) {
   }
 
   if (payload.logoUrl !== undefined) {
-    updates.logo_url = payload.logoUrl ? String(payload.logoUrl).trim() : null;
+    updates.logo_url = payload.logoUrl
+      ? toStoredUploadPath(String(payload.logoUrl).trim()) || String(payload.logoUrl).trim()
+      : null;
   }
 
   if (payload.about !== undefined) {

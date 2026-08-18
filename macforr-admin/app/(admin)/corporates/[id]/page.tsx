@@ -25,6 +25,7 @@ import {
 import type { AdminCorporate, CorporateDocumentItem } from '@/types/masters'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { resolveUploadUrl } from '@/lib/resolve-upload-url'
 
 function formatDate(value: string) {
   return new Date(value).toLocaleDateString('en-IN', {
@@ -151,7 +152,7 @@ export default function CorporateDetailsPage() {
         style={
           corporate.cover_image
             ? {
-                backgroundImage: `linear-gradient(90deg, rgba(2,6,23,0.88), rgba(12,74,110,0.72)), url(${corporate.cover_image})`,
+                backgroundImage: `linear-gradient(90deg, rgba(2,6,23,0.88), rgba(12,74,110,0.72)), url(${resolveUploadUrl(corporate.cover_image)})`,
                 backgroundSize: 'cover',
                 backgroundPosition: 'center',
               }
@@ -164,7 +165,7 @@ export default function CorporateDetailsPage() {
               {corporate.logo_url ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
-                  src={corporate.logo_url}
+                  src={resolveUploadUrl(corporate.logo_url)}
                   alt={`${corporate.company_name} logo`}
                   className="h-14 w-14 rounded-2xl border border-white/20 bg-white object-cover"
                 />
@@ -489,7 +490,7 @@ export default function CorporateDetailsPage() {
                         <StatusBadge status={doc.status} />
                         {doc.file_url ? (
                           <a
-                            href={doc.file_url}
+                            href={resolveUploadUrl(doc.file_url)}
                             target="_blank"
                             rel="noreferrer"
                             className="text-sm text-blue-600 underline"
