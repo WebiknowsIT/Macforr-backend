@@ -1,5 +1,6 @@
 const corporatesService = require('../services/corporatesService');
 const { asyncHandler, buildRequestContext, parseId } = require('./shared');
+const AppError = require('../../../shared/errors/AppError');
 
 const index = asyncHandler(async (req, res) => {
   const data = await corporatesService.listCorporates({ query: req.query });
@@ -48,9 +49,47 @@ const update = asyncHandler(async (req, res) => {
   });
 });
 
+const uploadDocument = asyncHandler(async (req, res) => {
+  if (!req.file) {
+    throw new AppError('PDF file is required (field: file)', 400);
+  }
+
+  const data = await corporatesService.uploadCorporateDocument({
+    corporateId: parseId(req.params.id, 'corporate id'),
+    payload: req.body || {},
+    file: req.file,
+    req,
+    actor: req.user,
+    context: buildRequestContext(req),
+  });
+
+  res.status(201).json({
+    success: true,
+    message: 'Document uploaded successfully',
+    data,
+  });
+});
+
+const destroyDocument = asyncHandler(async (req, res) => {
+  const data = await corporatesService.deleteCorporateDocument({
+    corporateId: parseId(req.params.id, 'corporate id'),
+    documentId: parseId(req.params.documentId, 'document id'),
+    actor: req.user,
+    context: buildRequestContext(req),
+  });
+
+  res.json({
+    success: true,
+    message: 'Document deleted successfully',
+    data,
+  });
+});
+
 module.exports = {
   index,
   options,
   show,
   update,
+  uploadDocument,
+  destroyDocument,
 };

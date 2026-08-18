@@ -1,5 +1,9 @@
 const { AppError, createAuditLog, db } = require('./shared');
 const { resolveOptionalFk } = require('./lookupMasterService');
+const { buildCorporateProfileDocUrl } = require('../../../shared/middlewares/upload.middleware');
+
+const KYC_DOCUMENT_TYPES = ['pan', 'gst', 'incorporation', 'bank_proof', 'aadhaar'];
+const PROFILE_DOCUMENT_TYPES = ['important'];
 
 async function listCoveragesForCorporateIds(corporateIds) {
   if (!corporateIds.length) {
@@ -142,6 +146,13 @@ async function getCorporateDetails(corporateId) {
       'c.head_office',
       'c.map_image',
       'c.logo_url',
+      'c.bio',
+      'c.work_location',
+      'c.intro_video_url',
+      'c.is_profile_verified',
+      'c.boost_enabled',
+      'c.boost_message',
+      'c.boost_discount_percent',
       'c.industry_id',
       'ind.name as industry_name',
       'c.sub_category_id',
@@ -167,11 +178,253 @@ async function getCorporateDetails(corporateId) {
   }
 
   const coverageMap = await listCoveragesForCorporateIds([corporate.id]);
+  const holdings = await listHoldingsForCorporate(corporate.id);
+  const documents = await listDocumentsForCorporate(corporate.id, corporate.user_id);
+  const portfolio = summarizeHoldings(holdings);
 
   return {
     ...corporate,
     coverages: coverageMap.get(corporate.id) || [],
+    holdings,
+    documents,
+    portfolio,
   };
+}
+
+async function listHoldingsForCorporate(corporateId) {
+  const rows = await db('corporate_portfolio_holdings')
+    .where({ corporate_id: corporateId })
+    .whereNull('deleted_at')
+    .orderBy('id', 'asc');
+
+  return rows.map((row) => ({
+    id: Number(row.id),
+    type: row.type,
+    name: row.name,
+    invested_amount: Number(row.invested_amount || 0),
+    current_value: Number(row.current_value || 0),
+    change_percent: row.change_percent != null ? Number(row.change_percent) : 0,
+    meta: typeof row.meta === 'string' ? JSON.parse(row.meta) : row.meta,
+    status: row.status,
+  }));
+}
+
+function summarizeHoldings(holdings) {
+  const totalInvested = holdings.reduce((sum, item) => sum + Number(item.invested_amount || 0), 0);
+  const currentValue = holdings.reduce((sum, item) => sum + Number(item.current_value || 0), 0);
+
+  return {
+    total_invested: totalInvested,
+    current_value: currentValue,
+    change_percent:
+      totalInvested > 0
+        ? Number((((currentValue - totalInvested) / totalInvested) * 100).toFixed(2))
+        : 0,
+  };
+}
+
+async function listDocumentsForCorporate(corporateId, userId) {
+  const corpDocs = await db('corporate_documents')
+    .where({ corporate_id: corporateId })
+    .whereNull('deleted_at')
+    .orderBy('id', 'asc');
+
+  const docs = corpDocs
+    .filter((row) => !KYC_DOCUMENT_TYPES.includes(row.type))
+    .map((row) => ({
+      id: Number(row.id),
+      source: 'corporate',
+      type: row.type,
+      label: row.label || null,
+      document_number: row.document_number,
+      file_url: row.file_url,
+      status: row.status,
+      editable: row.type === 'important',
+      created_at: row.created_at,
+    }));
+
+  if (userId) {
+    const kycRequest = await db('kyc_requests')
+      .where({ user_id: userId })
+      .whereNull('deleted_at')
+      .orderBy('id', 'desc')
+      .first();
+
+    if (kycRequest) {
+      const kycDocs = await db('kyc_documents')
+        .where({ kyc_request_id: kycRequest.id })
+        .whereNull('deleted_at')
+        .orderBy('id', 'asc');
+
+      for (const row of kycDocs) {
+        docs.push({
+          id: Number(row.id),
+          source: 'kyc',
+          type: row.document_type || row.type,
+          label: null,
+          document_number: row.document_number,
+          file_url: row.file_url,
+          status: row.status || 'pending',
+          editable: false,
+          created_at: row.created_at,
+        });
+      }
+    }
+  }
+
+  return docs;
+}
+
+async function uploadCorporateDocument({ corporateId, payload, file, req, actor, context }) {
+  const corporate = await db('corporates')
+    .where({ id: corporateId })
+    .whereNull('deleted_at')
+    .first();
+
+  if (!corporate) {
+    throw new AppError('Corporate not found', 404);
+  }
+
+  const type = String(payload.type || 'important').trim().toLowerCase() || 'important';
+
+  if (!PROFILE_DOCUMENT_TYPES.includes(type)) {
+    throw new AppError(
+      `Only important documents can be uploaded here (KYC documents are read-only). type must be one of: ${PROFILE_DOCUMENT_TYPES.join(', ')}`,
+      400
+    );
+  }
+
+  if (!file) {
+    throw new AppError('PDF file is required', 400);
+  }
+
+  const fileUrl = buildCorporateProfileDocUrl(req, file.filename);
+  const documentNumber = payload.documentNumber
+    ? String(payload.documentNumber).trim()
+    : null;
+  const label = payload.label ? String(payload.label).trim() : null;
+
+  // Multiple uploads of the same type are intentionally allowed.
+  const [inserted] = await db('corporate_documents')
+    .insert({
+      corporate_id: corporateId,
+      type,
+      label,
+      document_number: documentNumber,
+      file_url: fileUrl,
+      status: 'pending',
+      created_at: db.fn.now(),
+      updated_at: db.fn.now(),
+    })
+    .returning([
+      'id',
+      'type',
+      'label',
+      'document_number',
+      'file_url',
+      'status',
+      'created_at',
+    ]);
+
+  await createAuditLog({
+    userId: actor.id,
+    userRole: actor.role,
+    module: 'admin',
+    action: 'create',
+    status: 'success',
+    referenceId: inserted.id,
+    referenceType: 'corporate_document',
+    meta: { stage: 'admin_document_upload', corporateId, type, label },
+    ipAddress: context.ipAddress,
+    userAgent: context.userAgent,
+  });
+
+  return {
+    id: Number(inserted.id),
+    source: 'corporate',
+    type: inserted.type,
+    label: inserted.label || null,
+    document_number: inserted.document_number,
+    file_url: inserted.file_url,
+    status: inserted.status,
+    editable: true,
+    created_at: inserted.created_at,
+  };
+}
+
+async function deleteCorporateDocument({ corporateId, documentId, actor, context }) {
+  const doc = await db('corporate_documents')
+    .where({ id: documentId, corporate_id: corporateId })
+    .whereNull('deleted_at')
+    .first();
+
+  if (!doc) {
+    throw new AppError('Document not found', 404);
+  }
+
+  if (doc.type !== 'important' || KYC_DOCUMENT_TYPES.includes(doc.type)) {
+    throw new AppError('KYC documents cannot be deleted from admin profile', 400);
+  }
+
+  await db('corporate_documents').where({ id: documentId }).update({
+    deleted_at: db.fn.now(),
+    updated_at: db.fn.now(),
+  });
+
+  await createAuditLog({
+    userId: actor.id,
+    userRole: actor.role,
+    module: 'admin',
+    action: 'delete',
+    status: 'success',
+    referenceId: documentId,
+    referenceType: 'corporate_document',
+    meta: { stage: 'admin_document_delete', corporateId, type: doc.type },
+    ipAddress: context.ipAddress,
+    userAgent: context.userAgent,
+  });
+
+  return { id: Number(documentId), deleted: true };
+}
+
+async function syncHoldings(trx, corporateId, holdings) {
+  await trx('corporate_portfolio_holdings')
+    .where({ corporate_id: corporateId })
+    .update({ deleted_at: trx.fn.now(), updated_at: trx.fn.now() });
+
+  if (!Array.isArray(holdings) || !holdings.length) {
+    return;
+  }
+
+  const allowed = new Set(['gold', 'silver', 'unlisted_share', 'fd', 'ipo']);
+  const rows = [];
+
+  for (const item of holdings) {
+    const type = String(item.type || '').trim();
+    if (!allowed.has(type)) {
+      throw new AppError(`Invalid holding type: ${type}`, 400);
+    }
+    const name = String(item.name || '').trim();
+    if (!name) {
+      throw new AppError('Holding name is required', 400);
+    }
+
+    rows.push({
+      corporate_id: corporateId,
+      type,
+      name,
+      invested_amount: Number(item.investedAmount ?? item.invested_amount ?? 0),
+      current_value: Number(item.currentValue ?? item.current_value ?? 0),
+      change_percent: Number(item.changePercent ?? item.change_percent ?? 0),
+      meta: item.meta ? JSON.stringify(item.meta) : null,
+      status: item.status === 'inactive' ? 'inactive' : 'active',
+      created_at: trx.fn.now(),
+      updated_at: trx.fn.now(),
+      deleted_at: null,
+    });
+  }
+
+  await trx('corporate_portfolio_holdings').insert(rows);
 }
 
 async function syncCorporateCoverages(trx, corporateId, coverageIds) {
@@ -265,6 +518,10 @@ async function updateCorporate({ corporateId, payload, actor, context }) {
     ['headOffice', 'head_office'],
     ['mapImage', 'map_image'],
     ['logoUrl', 'logo_url'],
+    ['bio', 'bio'],
+    ['workLocation', 'work_location'],
+    ['introVideoUrl', 'intro_video_url'],
+    ['boostMessage', 'boost_message'],
   ];
 
   for (const [payloadKey, column] of nullableStringFields) {
@@ -272,6 +529,28 @@ async function updateCorporate({ corporateId, payload, actor, context }) {
       updates[column] = payload[payloadKey]
         ? String(payload[payloadKey]).trim()
         : null;
+    }
+  }
+
+  if (payload.isProfileVerified !== undefined) {
+    updates.is_profile_verified = Boolean(payload.isProfileVerified);
+  }
+
+  if (payload.boostEnabled !== undefined) {
+    updates.boost_enabled = Boolean(payload.boostEnabled);
+  }
+
+  if (payload.boostDiscountPercent !== undefined) {
+    updates.boost_discount_percent =
+      payload.boostDiscountPercent === null || payload.boostDiscountPercent === ''
+        ? null
+        : Number(payload.boostDiscountPercent);
+  }
+
+  if (payload.contactName !== undefined) {
+    const contactName = String(payload.contactName || '').trim();
+    if (!contactName) {
+      throw new AppError('contactName cannot be empty', 400);
     }
   }
 
@@ -307,12 +586,30 @@ async function updateCorporate({ corporateId, payload, actor, context }) {
   }
 
   const coverageIds = await resolveCoverageIds(payload.coverageIds);
+  const shouldSyncHoldings = payload.holdings !== undefined;
+
+  if (shouldSyncHoldings && !Array.isArray(payload.holdings)) {
+    throw new AppError('holdings must be an array', 400);
+  }
 
   await db.transaction(async (trx) => {
     await trx('corporates').where({ id: corporateId }).update(updates);
 
+    if (payload.contactName !== undefined) {
+      await trx('users')
+        .where({ id: existing.user_id })
+        .update({
+          name: String(payload.contactName).trim(),
+          updated_at: trx.fn.now(),
+        });
+    }
+
     if (coverageIds !== undefined) {
       await syncCorporateCoverages(trx, corporateId, coverageIds);
+    }
+
+    if (shouldSyncHoldings) {
+      await syncHoldings(trx, corporateId, payload.holdings);
     }
   });
 
@@ -347,4 +644,6 @@ module.exports = {
   listCorporateOptions,
   listCorporates,
   updateCorporate,
+  uploadCorporateDocument,
+  deleteCorporateDocument,
 };

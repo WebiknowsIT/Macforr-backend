@@ -1,5 +1,15 @@
+const path = require('path');
+const fs = require('fs');
 const loansService = require('../services/loansService');
 const { asyncHandler, buildRequestContext, parseId } = require('./shared');
+const AppError = require('../../../shared/errors/AppError');
+const {
+  buildLoanLogoUrl,
+  validateLoanLogoDimensions,
+  LOAN_LOGO_MAX_BYTES,
+  LOAN_LOGO_MAX_WIDTH,
+  LOAN_LOGO_MAX_HEIGHT,
+} = require('../../../shared/middlewares/upload.middleware');
 
 const index = asyncHandler(async (req, res) => {
   const data = await loansService.listLoans({ query: req.query });
@@ -101,6 +111,41 @@ const updateApplicationStatus = asyncHandler(async (req, res) => {
   });
 });
 
+const uploadImage = asyncHandler(async (req, res) => {
+  if (!req.file) {
+    throw new AppError('Image file is required (field: file)', 400);
+  }
+
+  const absolutePath = path.join(req.file.destination, req.file.filename);
+
+  try {
+    const dimensions = validateLoanLogoDimensions(absolutePath);
+    const url = buildLoanLogoUrl(req, req.file.filename);
+
+    res.status(201).json({
+      success: true,
+      message: 'Loan logo uploaded successfully',
+      data: {
+        url,
+        filename: req.file.filename,
+        originalName: req.file.originalname,
+        mimeType: req.file.mimetype,
+        size: req.file.size,
+        width: dimensions.width,
+        height: dimensions.height,
+        maxBytes: LOAN_LOGO_MAX_BYTES,
+        maxWidth: LOAN_LOGO_MAX_WIDTH,
+        maxHeight: LOAN_LOGO_MAX_HEIGHT,
+      },
+    });
+  } catch (error) {
+    if (fs.existsSync(absolutePath)) {
+      fs.unlinkSync(absolutePath);
+    }
+    throw error;
+  }
+});
+
 module.exports = {
   index,
   show,
@@ -110,4 +155,5 @@ module.exports = {
   listApplications,
   showApplication,
   updateApplicationStatus,
+  uploadImage,
 };

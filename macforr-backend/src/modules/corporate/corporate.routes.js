@@ -13,8 +13,12 @@ const loansController = require('./controllers/loans.controller');
 const corporateCardsController = require('./controllers/corporateCards.controller');
 const networkingController = require('./controllers/networking.controller');
 const ordersController = require('./controllers/orders.controller');
+const profileController = require('./controllers/profile.controller');
 const { createDevicesController } = require('../auth/controllers/devices.controller');
-const { uploadOrderDocumentPdf } = require('../../shared/middlewares/upload.middleware');
+const {
+  uploadOrderDocumentPdf,
+  uploadCorporateProfileDocumentPdf,
+} = require('../../shared/middlewares/upload.middleware');
 const {
   validateListOrdersQuery,
   validateOrderParams,
@@ -42,6 +46,22 @@ router.post('/login/verify-otp', corporateAuthController.verifyLoginOtp);
 router.post('/refresh-token', corporateAuthController.refreshToken);
 router.get('/profile', authMiddleware, corporateAuthController.getProfile);
 router.post('/logout', authMiddleware, corporateAuthController.logout);
+
+// Profile Manage (Figma tabs)
+router.get('/profile/manage', ...corporateAccess, profileController.getManage);
+router.get('/profile/personal', ...corporateAccess, profileController.getPersonal);
+router.put('/profile/personal', ...corporateAccess, profileController.updatePersonal);
+router.get('/profile/company', ...corporateAccess, profileController.getCompany);
+router.put('/profile/company', ...corporateAccess, profileController.updateCompany);
+router.get('/profile/portfolio', ...corporateAccess, profileController.getPortfolio);
+router.get('/profile/assets', ...corporateAccess, profileController.getAssets);
+router.get('/profile/documents', ...corporateAccess, profileController.getDocuments);
+router.post(
+  '/profile/documents',
+  ...corporateAccess,
+  uploadCorporateProfileDocumentPdf,
+  profileController.uploadDocument
+);
 
 // Biometric / trusted devices
 router.post('/devices/biometric-login', devicesController.biometricLogin);

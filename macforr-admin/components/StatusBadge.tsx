@@ -35,6 +35,10 @@ const statusConfig = {
   applied: { label: 'Applied', className: 'bg-amber-50 text-amber-700 border-amber-200' },
   assigned: { label: 'Assigned', className: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
   draft: { label: 'Draft', className: 'bg-slate-100 text-slate-700 border-slate-200' },
+
+  // Loan application statuses
+  disbursed: { label: 'Disbursed', className: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
+  closed: { label: 'Closed', className: 'bg-slate-100 text-slate-700 border-slate-200' },
 };
 
 export function StatusBadge({ status, className }: StatusBadgeProps) {
