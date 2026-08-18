@@ -4,7 +4,7 @@ const multer = require('multer');
 const { imageSize } = require('image-size');
 const AppError = require('../errors/AppError');
 
-const UPLOAD_ROOT = path.join(process.cwd(), 'uploads');
+const UPLOAD_ROOT = path.join(__dirname, '..', '..', '..', 'uploads');
 const CORPORATE_CARDS_DIR = path.join(UPLOAD_ROOT, 'corporate-cards');
 const ORDER_DOCUMENTS_DIR = path.join(UPLOAD_ROOT, 'order-documents');
 const CORPORATE_PROFILE_DOCS_DIR = path.join(UPLOAD_ROOT, 'corporate-profile-docs');
@@ -193,7 +193,11 @@ function toStoredUploadPath(urlOrPath) {
     return `/${trimmed.split('?')[0].split('#')[0]}`;
   }
 
-  // External non-upload URL — keep as-is
+  // External non-upload URL — keep as-is, unless bare image filename
+  if (/^[\w.-]+\.(jpe?g|png|webp)$/i.test(trimmed)) {
+    return `/uploads/loans/${trimmed}`;
+  }
+
   return trimmed;
 }
 
