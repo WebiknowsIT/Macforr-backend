@@ -135,7 +135,7 @@ export default function Investors() {
       header: '',
       render: (row) => (
         <TableActionMenu
-          actions={[
+          items={[
             {
               label: 'View',
               onSelect: () => router.push(`/investors/${row.id}`),
