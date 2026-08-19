@@ -115,3 +115,42 @@ export function deleteCorporateDocument(id: string, documentId: number | string)
     method: 'DELETE',
   })
 }
+
+export type ProfileLogoUploadResponse = {
+  success: boolean
+  message: string
+  data: {
+    url: string
+    path?: string
+    filename: string
+    originalName: string
+    mimeType: string
+    size: number
+    width: number
+    height: number
+    maxBytes: number
+    maxWidth: number
+    maxHeight: number
+  }
+}
+
+export async function uploadCorporateLogo(file: File) {
+  const formData = new FormData()
+  formData.append('file', file)
+
+  const response = await fetch('/api/admin/corporates/upload', {
+    method: 'POST',
+    body: formData,
+    signal: AbortSignal.timeout(30000),
+  })
+
+  const payload = (await response.json().catch(() => null)) as
+    | (ProfileLogoUploadResponse & { message?: string })
+    | null
+
+  if (!response.ok || !payload?.success) {
+    throw new Error(payload?.message || 'Unable to upload corporate logo.')
+  }
+
+  return payload
+}

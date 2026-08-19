@@ -4,6 +4,7 @@ const {
   buildCorporateProfileDocUrl,
   resolvePublicUploadUrl,
   toStoredUploadPath,
+  deleteLocalCorporateLogo,
 } = require('../../../shared/middlewares/upload.middleware');
 
 const KYC_DOCUMENT_TYPES = ['pan', 'gst', 'incorporation', 'bank_proof', 'aadhaar'];
@@ -633,6 +634,14 @@ async function updateCorporate({ corporateId, payload, actor, context }) {
       await syncHoldings(trx, corporateId, payload.holdings);
     }
   });
+
+  if (
+    updates.logo_url !== undefined &&
+    existing.logo_url &&
+    existing.logo_url !== updates.logo_url
+  ) {
+    deleteLocalCorporateLogo(existing.logo_url);
+  }
 
   await createAuditLog({
     userId: actor.id,
