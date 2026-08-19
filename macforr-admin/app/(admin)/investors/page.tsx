@@ -1,16 +1,17 @@
-'use client';
+'use client'
 
-import { useMemo, useState } from 'react';
-import { Users } from 'lucide-react';
-import TableFilterPopover, { type TableFilterSection } from '@/components/TableFilterPopover';
-import TableActionMenu from '@/components/TableActionMenu';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import DataTable, { Column } from '@/components/DataTable';
-import { StatusBadge } from '@/components/StatusBadge';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { investors } from '@/lib/data';
-import type { Investor } from '@/types';
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useRouter } from 'next/navigation'
+import { Users } from 'lucide-react'
+import toast from 'react-hot-toast'
+
+import TableFilterPopover, { type TableFilterSection } from '@/components/TableFilterPopover'
+import TableActionMenu from '@/components/TableActionMenu'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import DataTable, { Column } from '@/components/DataTable'
+import { StatusBadge } from '@/components/StatusBadge'
+import { listInvestors, type AdminInvestor } from '@/services/admin-api/investors'
+import { resolveUploadUrl } from '@/lib/resolve-upload-url'
 
 const investorFilterSections: TableFilterSection[] = [
   {
@@ -20,7 +21,7 @@ const investorFilterSections: TableFilterSection[] = [
       { label: 'Active', value: 'active' },
       { label: 'Inactive', value: 'inactive' },
       { label: 'Blocked', value: 'blocked' },
-      { label: 'Suspended', value: 'suspended' },
+      { label: 'Pending', value: 'pending' },
     ],
   },
   {
@@ -30,290 +31,187 @@ const investorFilterSections: TableFilterSection[] = [
       { label: 'Approved', value: 'approved' },
       { label: 'Pending', value: 'pending' },
       { label: 'Rejected', value: 'rejected' },
-      { label: 'Under Review', value: 'under_review' },
     ],
-  },
-  {
-    id: 'corporate',
-    label: 'Corporate',
-    options: Array.from(new Set(investors.map((investor) => investor.corporateName))).map((name) => ({
-      label: name,
-      value: name,
-    })),
   },
 ]
 
+function displayName(row: AdminInvestor) {
+  return (
+    row.name ||
+    [row.first_name, row.middle_name, row.last_name].filter(Boolean).join(' ') ||
+    `Investor #${row.id}`
+  )
+}
+
 export default function Investors() {
+  const router = useRouter()
+  const [investors, setInvestors] = useState<AdminInvestor[]>([])
+  const [isLoading, setIsLoading] = useState(true)
+  const [search, setSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState<string[]>([])
   const [kycStatusFilter, setKycStatusFilter] = useState<string[]>([])
-  const [corporateFilter, setCorporateFilter] = useState<string[]>([])
-  const [dateFrom, setDateFrom] = useState('')
-  const [dateTo, setDateTo] = useState('')
+  const [pagination, setPagination] = useState({ page: 1, limit: 20, total: 0 })
+
+  const loadInvestors = useCallback(async () => {
+    setIsLoading(true)
+    try {
+      const response = await listInvestors({ search, page: 1, limit: 100 })
+      setInvestors(response.data.items)
+      setPagination(response.data.pagination)
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Unable to fetch investors.')
+    } finally {
+      setIsLoading(false)
+    }
+  }, [search])
+
+  useEffect(() => {
+    void loadInvestors()
+  }, [loadInvestors])
 
   const filteredInvestors = useMemo(() => {
     return investors.filter((investor) => {
-      const matchesStatus =
-        statusFilter.length === 0 || statusFilter.includes(investor.status)
-      const matchesKycStatus =
-        kycStatusFilter.length === 0 || kycStatusFilter.includes(investor.kycStatus)
-      const matchesCorporate =
-        corporateFilter.length === 0 || corporateFilter.includes(investor.corporateName)
-
-      const createdDate = new Date(investor.createdAt)
-      const matchesFrom = !dateFrom || createdDate >= new Date(`${dateFrom}T00:00:00`)
-      const matchesTo = !dateTo || createdDate <= new Date(`${dateTo}T23:59:59`)
-
-      return matchesStatus && matchesKycStatus && matchesCorporate && matchesFrom && matchesTo
+      const status = investor.status || ''
+      const kyc = investor.kyc_status || ''
+      const matchesStatus = statusFilter.length === 0 || statusFilter.includes(status)
+      const matchesKyc =
+        kycStatusFilter.length === 0 || kycStatusFilter.includes(kyc)
+      return matchesStatus && matchesKyc
     })
-  }, [corporateFilter, dateFrom, dateTo, kycStatusFilter, statusFilter])
+  }, [investors, kycStatusFilter, statusFilter])
 
   const handleFilterChange = (sectionId: string, values: string[]) => {
-    if (sectionId === 'status') {
-      setStatusFilter(values)
-      return
-    }
-
-    if (sectionId === 'kycStatus') {
-      setKycStatusFilter(values)
-      return
-    }
-
-    if (sectionId === 'corporate') {
-      setCorporateFilter(values)
-    }
+    if (sectionId === 'status') setStatusFilter(values)
+    if (sectionId === 'kycStatus') setKycStatusFilter(values)
   }
 
   const clearFilters = () => {
     setStatusFilter([])
     setKycStatusFilter([])
-    setCorporateFilter([])
-    setDateFrom('')
-    setDateTo('')
   }
 
-  const activeFilterCount =
-    statusFilter.length +
-    kycStatusFilter.length +
-    corporateFilter.length +
-    (dateFrom ? 1 : 0) +
-    (dateTo ? 1 : 0)
-
-  const handleDownloadClick = () => {
-    const rows = filteredInvestors.map((investor) => ({
-      'Investor Name': investor.name,
-      Email: investor.email,
-      Phone: investor.phone,
-      Corporate: investor.corporateName,
-      'KYC Status': investor.kycStatus,
-      'Account Status': investor.status,
-      'Total Investments': investor.totalInvestments,
-      Created: new Date(investor.createdAt).toLocaleDateString('en-IN'),
-    }))
-
-    const headers = Object.keys(rows[0] ?? {
-      'Investor Name': '',
-      Email: '',
-      Phone: '',
-      Corporate: '',
-      'KYC Status': '',
-      'Account Status': '',
-      'Total Investments': '',
-      Created: '',
-    })
-
-    const csv = [
-      headers.join(','),
-      ...rows.map((row) =>
-        headers
-          .map((header) => `"${String(row[header as keyof typeof row] ?? '').replace(/"/g, '""')}"`)
-          .join(','),
-      ),
-    ].join('\n')
-
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })
-    const url = window.URL.createObjectURL(blob)
-    const link = document.createElement('a')
-    link.href = url
-    link.setAttribute('download', 'investors.csv')
-    document.body.appendChild(link)
-    link.click()
-    document.body.removeChild(link)
-    window.URL.revokeObjectURL(url)
-  }
-
-  const columns: Column<Investor>[] = [
+  const columns: Column<AdminInvestor>[] = [
     {
       key: 'name',
-      header: 'Investor Name',
-      render: (row: Investor) => (
-        <div>
-          <p className="font-medium text-gray-900">{row.name}</p>
-          <p className="text-sm text-gray-600">{row.email}</p>
+      header: 'Investor',
+      render: (row) => (
+        <div className="flex items-center gap-3">
+          {row.logo_url ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={resolveUploadUrl(row.logo_url)}
+              alt=""
+              className="h-9 w-9 rounded-lg border border-slate-200 object-cover bg-slate-50"
+            />
+          ) : (
+            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-slate-100 text-xs font-medium text-slate-500">
+              {displayName(row).slice(0, 1).toUpperCase()}
+            </div>
+          )}
+          <div>
+            <p className="font-medium text-slate-900">{displayName(row)}</p>
+            <p className="text-xs text-slate-500">{row.email || '—'}</p>
+          </div>
         </div>
       ),
     },
     {
-      key: 'corporateName',
-      header: 'Corporate',
+      key: 'phone',
+      header: 'Phone',
+      render: (row) => <span className="text-sm text-slate-600">{row.phone || '—'}</span>,
     },
     {
-      key: 'kycStatus',
-      header: 'KYC Status',
-      render: (row) => <StatusBadge status={row.kycStatus} />,
+      key: 'kyc_status',
+      header: 'KYC',
+      render: (row) => <StatusBadge status={row.kyc_status || 'pending'} />,
     },
     {
       key: 'status',
-      header: 'Account Status',
-      render: (row) => <StatusBadge status={row.status} />,
-    },
-    {
-      key: 'totalInvestments',
-      header: 'Total Investments',
-      render: (row) => (
-        <span className="font-medium text-gray-900">
-          ₹{row.totalInvestments.toLocaleString('en-IN')}
-        </span>
-      ),
-    },
-    {
-      key: 'createdAt',
-      header: 'Created',
-      render: (row) => (
-        <span className="text-sm text-gray-600">
-          {new Date(row.createdAt).toLocaleDateString('en-IN')}
-        </span>
-      ),
+      header: 'Status',
+      render: (row) => <StatusBadge status={row.status || 'pending'} />,
     },
     {
       key: 'actions',
-      header: 'Actions',
-      sortable: false,
-      searchable: false,
+      header: '',
       render: (row) => (
         <TableActionMenu
-          items={[
+          actions={[
             {
               label: 'View',
-              href: `/investors/${row.id}`,
+              onSelect: () => router.push(`/investors/${row.id}`),
+            },
+            {
+              label: 'Edit logo',
+              onSelect: () => router.push(`/investors/${row.id}/edit`),
             },
           ]}
         />
       ),
     },
-  ];
+  ]
 
   return (
     <div className="space-y-6">
-
-      <div className="grid gap-4 md:grid-cols-5">
+      <div className="grid gap-4 md:grid-cols-3">
         <Card>
-          <CardContent className="p-4">
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm font-medium text-slate-500">Total investors</CardTitle>
+          </CardHeader>
+          <CardContent>
             <div className="flex items-center gap-3">
               <div className="rounded-lg bg-blue-50 p-2">
                 <Users className="h-5 w-5 text-blue-600" />
               </div>
-              <div>
-                <p className="text-sm text-gray-600">Total Investors</p>
-                <p className="text-2xl font-semibold text-gray-900">{investors.length}</p>
-              </div>
+              <p className="text-2xl font-semibold text-gray-900">{pagination.total}</p>
             </div>
           </CardContent>
         </Card>
         <Card>
-          <CardContent className="p-4">
-            <p className="text-sm text-gray-600">KYC Approved</p>
-            <p className="mt-1 text-2xl font-semibold text-green-600">
-              {investors.filter((i) => i.kycStatus === 'approved').length}
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm font-medium text-slate-500">KYC approved</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p className="text-2xl font-semibold text-gray-900">
+              {investors.filter((i) => i.kyc_status === 'approved').length}
             </p>
           </CardContent>
         </Card>
         <Card>
-          <CardContent className="p-4">
-            <p className="text-sm text-gray-600">KYC Pending</p>
-            <p className="mt-1 text-2xl font-semibold text-yellow-600">
-              {investors.filter((i) => i.kycStatus === 'pending').length}
-            </p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="p-4">
-            <p className="text-sm text-gray-600">Active</p>
-            <p className="mt-1 text-2xl font-semibold text-green-600">
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm font-medium text-slate-500">Active</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p className="text-2xl font-semibold text-gray-900">
               {investors.filter((i) => i.status === 'active').length}
-            </p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="p-4">
-            <p className="text-sm text-gray-600">Blocked</p>
-            <p className="mt-1 text-2xl font-semibold text-red-600">
-              {investors.filter((i) => i.status === 'blocked').length}
             </p>
           </CardContent>
         </Card>
       </div>
 
       <Card>
-        <CardHeader>
-          <CardTitle>All Investors</CardTitle>
-        </CardHeader>
-        <CardContent>
+        <CardContent className="pt-6">
           <DataTable
-            data={filteredInvestors}
             columns={columns}
+            data={filteredInvestors}
             searchPlaceholder="Search investors..."
-            showDownloadButton
-            onDownloadClick={handleDownloadClick}
+            searchValue={search}
+            onSearchValueChange={setSearch}
+            disableClientSearch
+            emptyMessage={isLoading ? 'Loading investors...' : 'No investors found.'}
             toolbarActions={
               <TableFilterPopover
                 sections={investorFilterSections}
                 selectedValues={{
                   status: statusFilter,
                   kycStatus: kycStatusFilter,
-                  corporate: corporateFilter,
                 }}
                 onSelectionChange={handleFilterChange}
                 onClear={clearFilters}
-                buttonLabel="Filter"
-                activeFilterCount={activeFilterCount}
-                extraContent={
-                  <div className="space-y-3">
-                    <p className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">
-                      Created Date
-                    </p>
-                    <div className="grid gap-3 sm:grid-cols-2">
-                      <div className="space-y-2">
-                        <Label htmlFor="investors-date-from" className="text-xs font-medium text-slate-600">
-                          From
-                        </Label>
-                        <Input
-                          id="investors-date-from"
-                          type="date"
-                          value={dateFrom}
-                          onChange={(event) => setDateFrom(event.target.value)}
-                          className="h-11 bg-white"
-                        />
-                      </div>
-                      <div className="space-y-2">
-                        <Label htmlFor="investors-date-to" className="text-xs font-medium text-slate-600">
-                          To
-                        </Label>
-                        <Input
-                          id="investors-date-to"
-                          type="date"
-                          value={dateTo}
-                          onChange={(event) => setDateTo(event.target.value)}
-                          className="h-11 bg-white"
-                        />
-                      </div>
-                    </div>
-                  </div>
-                }
               />
             }
           />
         </CardContent>
       </Card>
     </div>
-  );
+  )
 }

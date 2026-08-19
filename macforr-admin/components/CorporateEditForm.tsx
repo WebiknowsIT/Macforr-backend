@@ -4,16 +4,18 @@ import Link from 'next/link'
 import { useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { zodResolver } from '@hookform/resolvers/zod'
+import { AlertCircle, ArrowLeft } from 'lucide-react'
 import { useForm, type Resolver } from 'react-hook-form'
 import toast from 'react-hot-toast'
-import { z } from 'zod'
 
-import { getCorporate, updateCorporate } from '@/services/admin-api/corporates'
-import { listLookupMasterOptions } from '@/services/admin-api/lookup-masters'
-import type { LookupMasterOption } from '@/types/masters'
+import {
+  CorporateDocumentsPanel,
+  reloadCorporateDocuments,
+} from '@/components/CorporateDocumentsPanel'
+import CorporateReelsSection from '@/components/CorporateReelsSection'
+import { ProfileLogoUploader } from '@/components/ProfileLogoUploader'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
-import { PageLoader } from '@/components/ui/page-loader'
 import {
   Card,
   CardContent,
@@ -31,7 +33,7 @@ import {
 } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { resolveUploadUrl } from '@/lib/resolve-upload-url'
+import { PageLoader } from '@/components/ui/page-loader'
 import {
   Select,
   SelectContent,
@@ -39,64 +41,51 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Textarea } from '@/components/ui/textarea'
+import {
+  CORPORATE_SECTIONS,
+  HOLDING_TYPES,
+  corporateFormSchema,
+  defaultCorporateFormValues,
+  emptyMultilineToNull,
+  emptyToNull,
+  findSectionForErrors,
+  sanitizeText,
+  validateHoldings,
+  type CorporateFormValues,
+  type CorporateSectionId,
+  type HoldingDraft,
+} from '@/lib/corporate-form'
+import { resolveUploadUrl } from '@/lib/resolve-upload-url'
+import {
+  getCorporate,
+  updateCorporate,
+  uploadCorporateLogo,
+} from '@/services/admin-api/corporates'
+import { listLookupMasterOptions } from '@/services/admin-api/lookup-masters'
+import type { CorporateDocumentItem, LookupMasterOption } from '@/types/masters'
 
 const NONE_VALUE = '__none__'
-
-const HOLDING_TYPES = [
-  'gold',
-  'silver',
-  'unlisted_share',
-  'fd',
-  'ipo',
-] as const
-
-type HoldingDraft = {
-  type: string
-  name: string
-  investedAmount: string
-  currentValue: string
-  changePercent: string
-}
-
-const schema = z.object({
-  companyName: z.string().trim().min(2, 'Company name is required.'),
-  contactName: z.string().trim().optional(),
-  tagline: z.string().trim().optional(),
-  registrationNumber: z.string().trim().optional(),
-  companyType: z.string().trim().optional(),
-  description: z.string().trim().optional(),
-  bio: z.string().trim().optional(),
-  workLocation: z.string().trim().optional(),
-  introVideoUrl: z.string().trim().optional(),
-  established: z.string().trim().optional(),
-  website: z.string().trim().optional(),
-  linkedin: z.string().trim().optional(),
-  headOffice: z.string().trim().optional(),
-  logoUrl: z.string().trim().optional(),
-  coverImage: z.string().trim().optional(),
-  mapImage: z.string().trim().optional(),
-  address: z.string().trim().optional(),
-  boostMessage: z.string().trim().optional(),
-  boostDiscountPercent: z.string().trim().optional(),
-  isProfileVerified: z.boolean(),
-  boostEnabled: z.boolean(),
-  status: z.enum(['active', 'inactive', 'blocked', 'pending']),
-  industryId: z.string().optional(),
-  subCategoryId: z.string().optional(),
-  businessTypeId: z.string().optional(),
-  coverageIds: z.array(z.string()),
-})
-
-type FormValues = z.infer<typeof schema>
 
 type CorporateEditFormProps = {
   corporateId: string
 }
 
+function formatMoney(value: number) {
+  return new Intl.NumberFormat('en-IN', {
+    style: 'currency',
+    currency: 'INR',
+    maximumFractionDigits: 0,
+  }).format(value)
+}
+
 export default function CorporateEditForm({ corporateId }: CorporateEditFormProps) {
   const router = useRouter()
   const [isLoading, setIsLoading] = useState(true)
+  const [activeSection, setActiveSection] = useState<CorporateSectionId>('personal')
+  const [formError, setFormError] = useState<string | null>(null)
+  const [holdingsError, setHoldingsError] = useState<string | null>(null)
   const [userEmail, setUserEmail] = useState('')
   const [userPhone, setUserPhone] = useState('')
   const [industries, setIndustries] = useState<LookupMasterOption[]>([])
@@ -104,37 +93,12 @@ export default function CorporateEditForm({ corporateId }: CorporateEditFormProp
   const [businessTypes, setBusinessTypes] = useState<LookupMasterOption[]>([])
   const [coverages, setCoverages] = useState<LookupMasterOption[]>([])
   const [holdings, setHoldings] = useState<HoldingDraft[]>([])
+  const [documents, setDocuments] = useState<CorporateDocumentItem[]>([])
 
-  const form = useForm<FormValues>({
-    resolver: zodResolver(schema) as Resolver<FormValues>,
-    defaultValues: {
-      companyName: '',
-      contactName: '',
-      tagline: '',
-      registrationNumber: '',
-      companyType: '',
-      description: '',
-      bio: '',
-      workLocation: '',
-      introVideoUrl: '',
-      established: '',
-      website: '',
-      linkedin: '',
-      headOffice: '',
-      logoUrl: '',
-      coverImage: '',
-      mapImage: '',
-      address: '',
-      boostMessage: '',
-      boostDiscountPercent: '',
-      isProfileVerified: false,
-      boostEnabled: false,
-      status: 'active',
-      industryId: '',
-      subCategoryId: '',
-      businessTypeId: '',
-      coverageIds: [],
-    },
+  const form = useForm<CorporateFormValues>({
+    resolver: zodResolver(corporateFormSchema) as Resolver<CorporateFormValues>,
+    defaultValues: defaultCorporateFormValues(),
+    mode: 'onBlur',
   })
 
   const selectedIndustryId = form.watch('industryId')
@@ -145,6 +109,22 @@ export default function CorporateEditForm({ corporateId }: CorporateEditFormProp
       (item) => !item.industry_id || String(item.industry_id) === selectedIndustryId
     )
   }, [selectedIndustryId, subCategories])
+
+  const portfolioSummary = useMemo(() => {
+    const totalInvested = holdings.reduce(
+      (sum, row) => sum + (Number(row.investedAmount) || 0),
+      0
+    )
+    const currentValue = holdings.reduce(
+      (sum, row) => sum + (Number(row.currentValue) || 0),
+      0
+    )
+    const changePercent =
+      totalInvested > 0
+        ? Number((((currentValue - totalInvested) / totalInvested) * 100).toFixed(1))
+        : 0
+    return { totalInvested, currentValue, changePercent }
+  }, [holdings])
 
   useEffect(() => {
     async function loadOptions() {
@@ -173,11 +153,13 @@ export default function CorporateEditForm({ corporateId }: CorporateEditFormProp
   useEffect(() => {
     async function loadCorporate() {
       setIsLoading(true)
+      setFormError(null)
       try {
         const response = await getCorporate(corporateId)
         const corporate = response.data
         setUserEmail(corporate.email || '')
         setUserPhone(corporate.phone || '')
+        setDocuments(corporate.documents || [])
         form.reset({
           companyName: corporate.company_name || '',
           contactName: corporate.contact_name || '',
@@ -203,7 +185,9 @@ export default function CorporateEditForm({ corporateId }: CorporateEditFormProp
               : '',
           isProfileVerified: Boolean(corporate.is_profile_verified),
           boostEnabled: Boolean(corporate.boost_enabled),
-          status: (corporate.corporate_status || corporate.status || 'active') as FormValues['status'],
+          status: (corporate.corporate_status ||
+            corporate.status ||
+            'active') as CorporateFormValues['status'],
           industryId: corporate.industry_id ? String(corporate.industry_id) : '',
           subCategoryId: corporate.sub_category_id
             ? String(corporate.sub_category_id)
@@ -223,9 +207,10 @@ export default function CorporateEditForm({ corporateId }: CorporateEditFormProp
           }))
         )
       } catch (error) {
-        toast.error(
+        const message =
           error instanceof Error ? error.message : 'Unable to load corporate.'
-        )
+        setFormError(message)
+        toast.error(message)
         router.push('/corporates')
       } finally {
         setIsLoading(false)
@@ -247,27 +232,38 @@ export default function CorporateEditForm({ corporateId }: CorporateEditFormProp
     }
   }, [filteredSubCategories, form])
 
-  async function onSubmit(values: FormValues) {
+  async function onSubmit(values: CorporateFormValues) {
+    setFormError(null)
+    setHoldingsError(null)
+
+    const holdingsValidation = validateHoldings(holdings)
+    if (holdingsValidation) {
+      setHoldingsError(holdingsValidation)
+      setActiveSection('portfolio')
+      toast.error(holdingsValidation)
+      return
+    }
+
     try {
       await updateCorporate(corporateId, {
-        companyName: values.companyName,
-        contactName: values.contactName || undefined,
-        tagline: values.tagline || null,
-        registrationNumber: values.registrationNumber || null,
-        companyType: values.companyType || null,
-        description: values.description || null,
-        bio: values.bio || null,
-        workLocation: values.workLocation || null,
-        introVideoUrl: values.introVideoUrl || null,
-        established: values.established || null,
-        website: values.website || null,
-        linkedin: values.linkedin || null,
-        headOffice: values.headOffice || null,
-        logoUrl: values.logoUrl || null,
-        coverImage: values.coverImage || null,
-        mapImage: values.mapImage || null,
-        address: values.address || null,
-        boostMessage: values.boostMessage || null,
+        companyName: sanitizeText(values.companyName),
+        contactName: emptyToNull(values.contactName) || undefined,
+        tagline: emptyToNull(values.tagline),
+        registrationNumber: emptyToNull(values.registrationNumber),
+        companyType: emptyToNull(values.companyType),
+        description: emptyMultilineToNull(values.description),
+        bio: emptyMultilineToNull(values.bio),
+        workLocation: emptyToNull(values.workLocation),
+        introVideoUrl: emptyToNull(values.introVideoUrl),
+        established: emptyToNull(values.established),
+        website: emptyToNull(values.website),
+        linkedin: emptyToNull(values.linkedin),
+        headOffice: emptyMultilineToNull(values.headOffice),
+        logoUrl: emptyToNull(values.logoUrl),
+        coverImage: emptyToNull(values.coverImage),
+        mapImage: emptyToNull(values.mapImage),
+        address: emptyMultilineToNull(values.address),
+        boostMessage: emptyToNull(values.boostMessage),
         boostDiscountPercent: values.boostDiscountPercent
           ? Number(values.boostDiscountPercent)
           : null,
@@ -277,10 +273,10 @@ export default function CorporateEditForm({ corporateId }: CorporateEditFormProp
         industryId: values.industryId ? Number(values.industryId) : null,
         subCategoryId: values.subCategoryId ? Number(values.subCategoryId) : null,
         businessTypeId: values.businessTypeId ? Number(values.businessTypeId) : null,
-        coverageIds: values.coverageIds.map((id) => Number(id)),
+        coverageIds: values.coverageIds.map((id) => Number(id)).filter(Number.isFinite),
         holdings: holdings.map((item) => ({
           type: item.type,
-          name: item.name,
+          name: sanitizeText(item.name),
           investedAmount: Number(item.investedAmount || 0),
           currentValue: Number(item.currentValue || 0),
           changePercent: Number(item.changePercent || 0),
@@ -288,11 +284,20 @@ export default function CorporateEditForm({ corporateId }: CorporateEditFormProp
       })
       toast.success('Corporate updated successfully.')
       router.push(`/corporates/${corporateId}`)
+      router.refresh()
     } catch (error) {
-      toast.error(
+      const message =
         error instanceof Error ? error.message : 'Unable to update corporate.'
-      )
+      setFormError(message)
+      toast.error(message)
     }
+  }
+
+  function onInvalid(errors: Record<string, unknown>) {
+    const section = findSectionForErrors(errors, holdingsError)
+    setActiveSection(section)
+    setFormError('Please fix the highlighted fields before saving.')
+    toast.error('Please fix the highlighted fields before saving.')
   }
 
   if (isLoading) {
@@ -300,633 +305,800 @@ export default function CorporateEditForm({ corporateId }: CorporateEditFormProp
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Edit Corporate</CardTitle>
-      </CardHeader>
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <Button type="button" variant="ghost" size="sm" asChild className="-ml-2 mb-1">
+            <Link href={`/corporates/${corporateId}`}>
+              <ArrowLeft className="mr-1 h-4 w-4" />
+              Back to view
+            </Link>
+          </Button>
+          <h1 className="text-2xl font-semibold text-slate-900">Edit Corporate</h1>
+          <p className="mt-1 text-sm text-slate-500">
+            Update profile by section — same layout as the corporate view.
+          </p>
+        </div>
+      </div>
+
+      {formError ? (
+        <div
+          className="flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
+          role="alert"
+        >
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+          <p>{formError}</p>
+        </div>
+      ) : null}
+
       <Form {...form}>
-        <form onSubmit={form.handleSubmit(onSubmit)}>
-          <CardContent className="grid gap-4 md:grid-cols-2">
-            <FormField
-              control={form.control}
-              name="companyName"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Company name</FormLabel>
-                  <FormControl>
-                    <Input placeholder="KrishiBandhu Tech" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="tagline"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Tagline</FormLabel>
-                  <FormControl>
-                    <Input placeholder="Discover other businesses" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormItem>
-              <Label className="font-bold">Email</Label>
-              <Input value={userEmail || '—'} disabled readOnly />
-            </FormItem>
-            <FormItem>
-              <Label className="font-bold">Mobile</Label>
-              <Input value={userPhone || '—'} disabled readOnly />
-            </FormItem>
-            <FormField
-              control={form.control}
-              name="contactName"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Contact name</FormLabel>
-                  <FormControl>
-                    <Input placeholder="Arpitha D'Souza" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="workLocation"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Work location</FormLabel>
-                  <FormControl>
-                    <Input placeholder="Bangalore" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="bio"
-              render={({ field }) => (
-                <FormItem className="md:col-span-2">
-                  <FormLabel>Bio</FormLabel>
-                  <FormControl>
-                    <Textarea rows={3} placeholder="Short personal bio..." {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="introVideoUrl"
-              render={({ field }) => (
-                <FormItem className="md:col-span-2">
-                  <FormLabel>Intro video URL</FormLabel>
-                  <FormControl>
-                    <Input placeholder="https://..." {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="isProfileVerified"
-              render={({ field }) => (
-                <FormItem className="flex flex-row items-center gap-3 space-y-0 rounded-lg border px-3 py-3">
-                  <FormControl>
-                    <Checkbox
-                      checked={field.value}
-                      onCheckedChange={(value) => field.onChange(Boolean(value))}
-                    />
-                  </FormControl>
-                  <FormLabel className="font-normal">Profile verified</FormLabel>
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="boostEnabled"
-              render={({ field }) => (
-                <FormItem className="flex flex-row items-center gap-3 space-y-0 rounded-lg border px-3 py-3">
-                  <FormControl>
-                    <Checkbox
-                      checked={field.value}
-                      onCheckedChange={(value) => field.onChange(Boolean(value))}
-                    />
-                  </FormControl>
-                  <FormLabel className="font-normal">Boost enabled</FormLabel>
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="boostDiscountPercent"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Boost discount %</FormLabel>
-                  <FormControl>
-                    <Input type="number" placeholder="15" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="boostMessage"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Boost message</FormLabel>
-                  <FormControl>
-                    <Input placeholder="BOOST YOUR PROFILE..." {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="registrationNumber"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Registration number</FormLabel>
-                  <FormControl>
-                    <Input {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="established"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Established</FormLabel>
-                  <FormControl>
-                    <Input placeholder="2023" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="companyType"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Company type</FormLabel>
-                  <FormControl>
-                    <Input {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="status"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Status</FormLabel>
-                  <Select onValueChange={field.onChange} value={field.value}>
-                    <FormControl>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select status" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      <SelectItem value="active">Active</SelectItem>
-                      <SelectItem value="inactive">Inactive</SelectItem>
-                      <SelectItem value="blocked">Blocked</SelectItem>
-                      <SelectItem value="pending">Pending</SelectItem>
-                    </SelectContent>
-                  </Select>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="industryId"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Industry</FormLabel>
-                  <Select
-                    onValueChange={(value) =>
-                      field.onChange(value === NONE_VALUE ? '' : value)
-                    }
-                    value={field.value || NONE_VALUE}
-                  >
-                    <FormControl>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select industry" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      <SelectItem value={NONE_VALUE}>None</SelectItem>
-                      {industries.map((item) => (
-                        <SelectItem key={item.id} value={String(item.id)}>
-                          {item.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="subCategoryId"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Sub category</FormLabel>
-                  <Select
-                    onValueChange={(value) =>
-                      field.onChange(value === NONE_VALUE ? '' : value)
-                    }
-                    value={field.value || NONE_VALUE}
-                  >
-                    <FormControl>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select sub category" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      <SelectItem value={NONE_VALUE}>None</SelectItem>
-                      {filteredSubCategories.map((item) => (
-                        <SelectItem key={item.id} value={String(item.id)}>
-                          {item.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="businessTypeId"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Business type</FormLabel>
-                  <Select
-                    onValueChange={(value) =>
-                      field.onChange(value === NONE_VALUE ? '' : value)
-                    }
-                    value={field.value || NONE_VALUE}
-                  >
-                    <FormControl>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select business type" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      <SelectItem value={NONE_VALUE}>None</SelectItem>
-                      {businessTypes.map((item) => (
-                        <SelectItem key={item.id} value={String(item.id)}>
-                          {item.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="website"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Website</FormLabel>
-                  <FormControl>
-                    <Input placeholder="zeptonow.com" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="linkedin"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>LinkedIn</FormLabel>
-                  <FormControl>
-                    <Input placeholder="linkedin.com/company/zepto" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="logoUrl"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Logo URL</FormLabel>
-                  <FormControl>
-                    <Input placeholder="https://... or /uploads/..." {...field} />
-                  </FormControl>
-                  {field.value ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={resolveUploadUrl(field.value)}
-                      alt="Logo preview"
-                      className="mt-2 h-16 w-16 rounded-lg border border-slate-200 object-contain bg-slate-50"
-                    />
-                  ) : null}
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="coverImage"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Cover image URL</FormLabel>
-                  <FormControl>
-                    <Input placeholder="https://... or /uploads/..." {...field} />
-                  </FormControl>
-                  {field.value ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={resolveUploadUrl(field.value)}
-                      alt="Cover preview"
-                      className="mt-2 h-20 w-full max-w-md rounded-lg border border-slate-200 object-cover bg-slate-50"
-                    />
-                  ) : null}
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="mapImage"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Map image URL</FormLabel>
-                  <FormControl>
-                    <Input placeholder="https://... or /uploads/..." {...field} />
-                  </FormControl>
-                  {field.value ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={resolveUploadUrl(field.value)}
-                      alt="Map preview"
-                      className="mt-2 h-20 w-full max-w-md rounded-lg border border-slate-200 object-cover bg-slate-50"
-                    />
-                  ) : null}
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="description"
-              render={({ field }) => (
-                <FormItem className="md:col-span-2">
-                  <FormLabel>Description</FormLabel>
-                  <FormControl>
-                    <Textarea
-                      rows={4}
-                      placeholder="Smart IoT sensors and AI diagnostics..."
-                      {...field}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="headOffice"
-              render={({ field }) => (
-                <FormItem className="md:col-span-2">
-                  <FormLabel>Head office</FormLabel>
-                  <FormControl>
-                    <Textarea
-                      rows={3}
-                      placeholder="KiranaKart Technologies Private Limited&#10;Bengaluru, Karnataka, India"
-                      {...field}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="address"
-              render={({ field }) => (
-                <FormItem className="md:col-span-2">
-                  <FormLabel>Address</FormLabel>
-                  <FormControl>
-                    <Textarea rows={3} {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <div className="md:col-span-2 space-y-3 rounded-xl border border-slate-200 p-4">
-              <div className="flex items-center justify-between gap-3">
-                <Label className="text-base font-semibold">Portfolio holdings</Label>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() =>
-                    setHoldings((prev) => [
-                      ...prev,
-                      {
-                        type: 'gold',
-                        name: '',
-                        investedAmount: '0',
-                        currentValue: '0',
-                        changePercent: '0',
-                      },
-                    ])
-                  }
+        <form onSubmit={form.handleSubmit(onSubmit, onInvalid)} className="space-y-4">
+          <Tabs
+            value={activeSection}
+            onValueChange={(value) => setActiveSection(value as CorporateSectionId)}
+            className="space-y-4"
+          >
+            <TabsList className="flex h-auto w-full flex-wrap justify-start gap-1 bg-transparent p-0">
+              {CORPORATE_SECTIONS.map((section) => (
+                <TabsTrigger
+                  key={section.id}
+                  value={section.id}
+                  className="rounded-lg px-3 py-2 text-slate-700 data-[state=active]:bg-slate-950 data-[state=active]:!text-white data-[state=active]:shadow-sm"
                 >
-                  Add holding
-                </Button>
-              </div>
-              {holdings.length ? (
-                holdings.map((holding, index) => (
-                  <div
-                    key={`holding-${index}`}
-                    className="grid gap-3 rounded-lg border border-slate-100 p-3 md:grid-cols-6"
-                  >
-                    <div>
-                      <Label>Type</Label>
-                      <Select
-                        value={holding.type}
-                        onValueChange={(value) =>
-                          setHoldings((prev) =>
-                            prev.map((row, i) =>
-                              i === index ? { ...row, type: value } : row
-                            )
-                          )
-                        }
-                      >
-                        <SelectTrigger>
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {HOLDING_TYPES.map((type) => (
-                            <SelectItem key={type} value={type}>
-                              {type}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </div>
-                    <div className="md:col-span-2">
-                      <Label>Name</Label>
-                      <Input
-                        value={holding.name}
-                        onChange={(event) =>
-                          setHoldings((prev) =>
-                            prev.map((row, i) =>
-                              i === index
-                                ? { ...row, name: event.target.value }
-                                : row
-                            )
-                          )
-                        }
-                      />
-                    </div>
-                    <div>
-                      <Label>Invested</Label>
-                      <Input
-                        type="number"
-                        value={holding.investedAmount}
-                        onChange={(event) =>
-                          setHoldings((prev) =>
-                            prev.map((row, i) =>
-                              i === index
-                                ? { ...row, investedAmount: event.target.value }
-                                : row
-                            )
-                          )
-                        }
-                      />
-                    </div>
-                    <div>
-                      <Label>Current</Label>
-                      <Input
-                        type="number"
-                        value={holding.currentValue}
-                        onChange={(event) =>
-                          setHoldings((prev) =>
-                            prev.map((row, i) =>
-                              i === index
-                                ? { ...row, currentValue: event.target.value }
-                                : row
-                            )
-                          )
-                        }
-                      />
-                    </div>
-                    <div className="flex items-end gap-2">
-                      <div className="flex-1">
-                        <Label>Change %</Label>
-                        <Input
-                          type="number"
-                          value={holding.changePercent}
-                          onChange={(event) =>
-                            setHoldings((prev) =>
-                              prev.map((row, i) =>
-                                i === index
-                                  ? { ...row, changePercent: event.target.value }
-                                  : row
-                              )
-                            )
+                  {section.label}
+                </TabsTrigger>
+              ))}
+            </TabsList>
+
+            <TabsContent value="personal">
+              <Card>
+                <CardHeader>
+                  <CardTitle>Personal info</CardTitle>
+                </CardHeader>
+                <CardContent className="grid gap-4 md:grid-cols-2">
+                  <FormField
+                    control={form.control}
+                    name="contactName"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Contact name</FormLabel>
+                        <FormControl>
+                          <Input placeholder="Arpitha D'Souza" maxLength={120} {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="workLocation"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Work location</FormLabel>
+                        <FormControl>
+                          <Input placeholder="Bangalore" maxLength={200} {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormItem>
+                    <Label>Email</Label>
+                    <Input value={userEmail || '—'} disabled readOnly />
+                    <p className="text-xs text-slate-500">Managed from the user account.</p>
+                  </FormItem>
+                  <FormItem>
+                    <Label>Mobile</Label>
+                    <Input value={userPhone || '—'} disabled readOnly />
+                  </FormItem>
+                  <FormField
+                    control={form.control}
+                    name="linkedin"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>LinkedIn</FormLabel>
+                        <FormControl>
+                          <Input placeholder="linkedin.com/in/..." maxLength={500} {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="introVideoUrl"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Intro video URL</FormLabel>
+                        <FormControl>
+                          <Input placeholder="https://..." maxLength={500} {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="bio"
+                    render={({ field }) => (
+                      <FormItem className="md:col-span-2">
+                        <FormLabel>Bio</FormLabel>
+                        <FormControl>
+                          <Textarea rows={4} placeholder="Short personal bio..." maxLength={2000} {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="isProfileVerified"
+                    render={({ field }) => (
+                      <FormItem className="flex flex-row items-center gap-3 space-y-0 rounded-lg border px-3 py-3">
+                        <FormControl>
+                          <Checkbox
+                            checked={field.value}
+                            onCheckedChange={(value) => field.onChange(Boolean(value))}
+                          />
+                        </FormControl>
+                        <FormLabel className="font-normal">Profile verified</FormLabel>
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="boostEnabled"
+                    render={({ field }) => (
+                      <FormItem className="flex flex-row items-center gap-3 space-y-0 rounded-lg border px-3 py-3">
+                        <FormControl>
+                          <Checkbox
+                            checked={field.value}
+                            onCheckedChange={(value) => field.onChange(Boolean(value))}
+                          />
+                        </FormControl>
+                        <FormLabel className="font-normal">Boost enabled</FormLabel>
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="boostDiscountPercent"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Boost discount %</FormLabel>
+                        <FormControl>
+                          <Input type="number" min={0} max={100} placeholder="15" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="boostMessage"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Boost message</FormLabel>
+                        <FormControl>
+                          <Input placeholder="BOOST YOUR PROFILE..." maxLength={300} {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </CardContent>
+              </Card>
+            </TabsContent>
+
+            <TabsContent value="company">
+              <Card>
+                <CardHeader>
+                  <CardTitle>Company detail</CardTitle>
+                </CardHeader>
+                <CardContent className="grid gap-4 md:grid-cols-2">
+                  <FormField
+                    control={form.control}
+                    name="companyName"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Company name *</FormLabel>
+                        <FormControl>
+                          <Input placeholder="KrishiBandhu Tech" maxLength={200} {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="tagline"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Tagline</FormLabel>
+                        <FormControl>
+                          <Input placeholder="Discover other businesses" maxLength={200} {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="registrationNumber"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Registration number</FormLabel>
+                        <FormControl>
+                          <Input maxLength={80} {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="established"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Established</FormLabel>
+                        <FormControl>
+                          <Input placeholder="2023" maxLength={4} {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="companyType"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Company type</FormLabel>
+                        <FormControl>
+                          <Input maxLength={80} {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="status"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Status</FormLabel>
+                        <Select onValueChange={field.onChange} value={field.value}>
+                          <FormControl>
+                            <SelectTrigger>
+                              <SelectValue placeholder="Select status" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            <SelectItem value="active">Active</SelectItem>
+                            <SelectItem value="inactive">Inactive</SelectItem>
+                            <SelectItem value="blocked">Blocked</SelectItem>
+                            <SelectItem value="pending">Pending</SelectItem>
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="industryId"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Industry</FormLabel>
+                        <Select
+                          onValueChange={(value) =>
+                            field.onChange(value === NONE_VALUE ? '' : value)
                           }
+                          value={field.value || NONE_VALUE}
+                        >
+                          <FormControl>
+                            <SelectTrigger>
+                              <SelectValue placeholder="Select industry" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            <SelectItem value={NONE_VALUE}>None</SelectItem>
+                            {industries.map((item) => (
+                              <SelectItem key={item.id} value={String(item.id)}>
+                                {item.name}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="subCategoryId"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Sub category</FormLabel>
+                        <Select
+                          onValueChange={(value) =>
+                            field.onChange(value === NONE_VALUE ? '' : value)
+                          }
+                          value={field.value || NONE_VALUE}
+                        >
+                          <FormControl>
+                            <SelectTrigger>
+                              <SelectValue placeholder="Select sub category" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            <SelectItem value={NONE_VALUE}>None</SelectItem>
+                            {filteredSubCategories.map((item) => (
+                              <SelectItem key={item.id} value={String(item.id)}>
+                                {item.name}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="businessTypeId"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Business type</FormLabel>
+                        <Select
+                          onValueChange={(value) =>
+                            field.onChange(value === NONE_VALUE ? '' : value)
+                          }
+                          value={field.value || NONE_VALUE}
+                        >
+                          <FormControl>
+                            <SelectTrigger>
+                              <SelectValue placeholder="Select business type" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            <SelectItem value={NONE_VALUE}>None</SelectItem>
+                            {businessTypes.map((item) => (
+                              <SelectItem key={item.id} value={String(item.id)}>
+                                {item.name}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="website"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Website</FormLabel>
+                        <FormControl>
+                          <Input placeholder="example.com" maxLength={500} {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="logoUrl"
+                    render={({ field }) => (
+                      <FormItem className="md:col-span-2">
+                        <ProfileLogoUploader
+                          label="Company logo"
+                          value={field.value || ''}
+                          onChange={field.onChange}
+                          upload={uploadCorporateLogo}
+                          successMessage="Corporate logo uploaded."
+                          disabled={form.formState.isSubmitting}
                         />
-                      </div>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        onClick={() =>
-                          setHoldings((prev) => prev.filter((_, i) => i !== index))
-                        }
-                      >
-                        Remove
-                      </Button>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="coverImage"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Cover image URL</FormLabel>
+                        <FormControl>
+                          <Input placeholder="https://... or /uploads/..." maxLength={500} {...field} />
+                        </FormControl>
+                        {field.value ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={resolveUploadUrl(field.value)}
+                            alt="Cover preview"
+                            className="mt-2 h-20 w-full max-w-md rounded-lg border border-slate-200 object-cover bg-slate-50"
+                          />
+                        ) : null}
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="mapImage"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Map image URL</FormLabel>
+                        <FormControl>
+                          <Input placeholder="https://... or /uploads/..." maxLength={500} {...field} />
+                        </FormControl>
+                        {field.value ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={resolveUploadUrl(field.value)}
+                            alt="Map preview"
+                            className="mt-2 h-20 w-full max-w-md rounded-lg border border-slate-200 object-cover bg-slate-50"
+                          />
+                        ) : null}
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="description"
+                    render={({ field }) => (
+                      <FormItem className="md:col-span-2">
+                        <FormLabel>Description</FormLabel>
+                        <FormControl>
+                          <Textarea rows={4} maxLength={4000} {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="headOffice"
+                    render={({ field }) => (
+                      <FormItem className="md:col-span-2">
+                        <FormLabel>Head office</FormLabel>
+                        <FormControl>
+                          <Textarea rows={3} maxLength={1000} {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="address"
+                    render={({ field }) => (
+                      <FormItem className="md:col-span-2">
+                        <FormLabel>Address</FormLabel>
+                        <FormControl>
+                          <Textarea rows={3} maxLength={1000} {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="coverageIds"
+                    render={() => (
+                      <FormItem className="md:col-span-2">
+                        <FormLabel>Coverage</FormLabel>
+                        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                          {coverages.map((coverage) => (
+                            <FormField
+                              key={coverage.id}
+                              control={form.control}
+                              name="coverageIds"
+                              render={({ field }) => {
+                                const checked = field.value.includes(String(coverage.id))
+                                return (
+                                  <FormItem className="flex flex-row items-center gap-3 space-y-0 rounded-lg border border-slate-200 px-3 py-2">
+                                    <FormControl>
+                                      <Checkbox
+                                        checked={checked}
+                                        onCheckedChange={(value) => {
+                                          const next = value
+                                            ? [...field.value, String(coverage.id)]
+                                            : field.value.filter(
+                                                (id) => id !== String(coverage.id)
+                                              )
+                                          field.onChange(next)
+                                        }}
+                                      />
+                                    </FormControl>
+                                    <FormLabel className="font-normal">
+                                      {coverage.name}
+                                    </FormLabel>
+                                  </FormItem>
+                                )
+                              }}
+                            />
+                          ))}
+                        </div>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </CardContent>
+              </Card>
+            </TabsContent>
+
+            <TabsContent value="portfolio">
+              <Card>
+                <CardHeader>
+                  <CardTitle>Manage Portfolio</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="grid gap-3 sm:grid-cols-3">
+                    <div className="rounded-xl border bg-slate-50 px-4 py-3">
+                      <p className="text-xs text-slate-500">Current value</p>
+                      <p className="mt-1 font-semibold">
+                        {formatMoney(portfolioSummary.currentValue)}
+                      </p>
+                    </div>
+                    <div className="rounded-xl border bg-slate-50 px-4 py-3">
+                      <p className="text-xs text-slate-500">Total invested</p>
+                      <p className="mt-1 font-semibold">
+                        {formatMoney(portfolioSummary.totalInvested)}
+                      </p>
+                    </div>
+                    <div className="rounded-xl border bg-slate-50 px-4 py-3">
+                      <p className="text-xs text-slate-500">Change</p>
+                      <p className="mt-1 font-semibold">
+                        {portfolioSummary.changePercent.toFixed(1)}%
+                      </p>
                     </div>
                   </div>
-                ))
-              ) : (
-                <p className="text-sm text-slate-500">No holdings yet.</p>
-              )}
-            </div>
-            <FormField
-              control={form.control}
-              name="coverageIds"
-              render={() => (
-                <FormItem className="md:col-span-2">
-                  <FormLabel>Coverage</FormLabel>
-                  <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                    {coverages.map((coverage) => (
-                      <FormField
-                        key={coverage.id}
-                        control={form.control}
-                        name="coverageIds"
-                        render={({ field }) => {
-                          const checked = field.value.includes(String(coverage.id))
-                          return (
-                            <FormItem className="flex flex-row items-center gap-3 space-y-0 rounded-lg border border-slate-200 px-3 py-2">
-                              <FormControl>
-                                <Checkbox
-                                  checked={checked}
-                                  onCheckedChange={(value) => {
-                                    const next = value
-                                      ? [...field.value, String(coverage.id)]
-                                      : field.value.filter(
-                                          (id) => id !== String(coverage.id)
-                                        )
-                                    field.onChange(next)
-                                  }}
-                                />
-                              </FormControl>
-                              <FormLabel className="font-normal">
-                                {coverage.name}
-                              </FormLabel>
-                            </FormItem>
-                          )
-                        }}
-                      />
-                    ))}
+
+                  {holdingsError ? (
+                    <p className="text-sm text-red-600" role="alert">
+                      {holdingsError}
+                    </p>
+                  ) : null}
+
+                  <div className="flex items-center justify-between gap-3">
+                    <Label className="text-base font-semibold">Holdings</Label>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => {
+                        setHoldingsError(null)
+                        setHoldings((prev) => [
+                          ...prev,
+                          {
+                            type: 'gold',
+                            name: '',
+                            investedAmount: '0',
+                            currentValue: '0',
+                            changePercent: '0',
+                          },
+                        ])
+                      }}
+                    >
+                      Add holding
+                    </Button>
                   </div>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-          </CardContent>
-          <CardFooter className="flex flex-col gap-3 border-t border-slate-100 pt-6 sm:flex-row sm:justify-end">
+
+                  {holdings.length ? (
+                    holdings.map((holding, index) => (
+                      <div
+                        key={`holding-${index}`}
+                        className="grid gap-3 rounded-lg border border-slate-100 p-3 md:grid-cols-6"
+                      >
+                        <div>
+                          <Label>Type</Label>
+                          <Select
+                            value={holding.type}
+                            onValueChange={(value) => {
+                              setHoldingsError(null)
+                              setHoldings((prev) =>
+                                prev.map((row, i) =>
+                                  i === index ? { ...row, type: value } : row
+                                )
+                              )
+                            }}
+                          >
+                            <SelectTrigger>
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {HOLDING_TYPES.map((type) => (
+                                <SelectItem key={type} value={type}>
+                                  {type}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </div>
+                        <div className="md:col-span-2">
+                          <Label>Name *</Label>
+                          <Input
+                            value={holding.name}
+                            maxLength={200}
+                            onChange={(event) => {
+                              setHoldingsError(null)
+                              setHoldings((prev) =>
+                                prev.map((row, i) =>
+                                  i === index
+                                    ? { ...row, name: event.target.value }
+                                    : row
+                                )
+                              )
+                            }}
+                          />
+                        </div>
+                        <div>
+                          <Label>Invested</Label>
+                          <Input
+                            type="number"
+                            min={0}
+                            value={holding.investedAmount}
+                            onChange={(event) => {
+                              setHoldingsError(null)
+                              setHoldings((prev) =>
+                                prev.map((row, i) =>
+                                  i === index
+                                    ? { ...row, investedAmount: event.target.value }
+                                    : row
+                                )
+                              )
+                            }}
+                          />
+                        </div>
+                        <div>
+                          <Label>Current</Label>
+                          <Input
+                            type="number"
+                            min={0}
+                            value={holding.currentValue}
+                            onChange={(event) => {
+                              setHoldingsError(null)
+                              setHoldings((prev) =>
+                                prev.map((row, i) =>
+                                  i === index
+                                    ? { ...row, currentValue: event.target.value }
+                                    : row
+                                )
+                              )
+                            }}
+                          />
+                        </div>
+                        <div className="flex items-end gap-2">
+                          <div className="flex-1">
+                            <Label>Change %</Label>
+                            <Input
+                              type="number"
+                              value={holding.changePercent}
+                              onChange={(event) => {
+                                setHoldingsError(null)
+                                setHoldings((prev) =>
+                                  prev.map((row, i) =>
+                                    i === index
+                                      ? { ...row, changePercent: event.target.value }
+                                      : row
+                                  )
+                                )
+                              }}
+                            />
+                          </div>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            onClick={() =>
+                              setHoldings((prev) => prev.filter((_, i) => i !== index))
+                            }
+                          >
+                            Remove
+                          </Button>
+                        </div>
+                      </div>
+                    ))
+                  ) : (
+                    <p className="text-sm text-slate-500">No holdings yet. Add one to build the portfolio.</p>
+                  )}
+                </CardContent>
+              </Card>
+            </TabsContent>
+
+            <TabsContent value="assets">
+              <Card>
+                <CardHeader>
+                  <CardTitle>Corporate Assets</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-3">
+                  <p className="text-sm text-slate-500">
+                    Assets mirror portfolio holdings. Edit them under{' '}
+                    <button
+                      type="button"
+                      className="font-medium text-blue-600 underline"
+                      onClick={() => setActiveSection('portfolio')}
+                    >
+                      Manage Portfolio
+                    </button>
+                    .
+                  </p>
+                  {holdings.length ? (
+                    holdings.map((item, index) => (
+                      <div key={`asset-${index}`} className="rounded-xl border p-4">
+                        <div className="flex flex-wrap items-start justify-between gap-3">
+                          <div>
+                            <p className="font-semibold text-gray-900">
+                              {sanitizeText(item.name) || `Holding #${index + 1}`}
+                            </p>
+                            <p className="text-xs uppercase text-gray-500">{item.type}</p>
+                          </div>
+                        </div>
+                        <div className="mt-3 grid gap-3 text-sm sm:grid-cols-3">
+                          <div>
+                            <p className="text-gray-500">Invested</p>
+                            <p className="font-medium">
+                              {formatMoney(Number(item.investedAmount) || 0)}
+                            </p>
+                          </div>
+                          <div>
+                            <p className="text-gray-500">Current</p>
+                            <p className="font-medium">
+                              {formatMoney(Number(item.currentValue) || 0)}
+                            </p>
+                          </div>
+                          <div>
+                            <p className="text-gray-500">Change</p>
+                            <p className="font-medium">
+                              {(Number(item.changePercent) || 0).toFixed(1)}%
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+                    ))
+                  ) : (
+                    <p className="text-sm text-gray-500">No corporate assets yet.</p>
+                  )}
+                </CardContent>
+              </Card>
+            </TabsContent>
+
+            <TabsContent value="documents">
+              <Card>
+                <CardHeader>
+                  <CardTitle>Documents</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <CorporateDocumentsPanel
+                    corporateId={corporateId}
+                    documents={documents}
+                    onChanged={async () => {
+                      const next = await reloadCorporateDocuments(corporateId)
+                      setDocuments(next)
+                    }}
+                  />
+                </CardContent>
+              </Card>
+            </TabsContent>
+
+            <TabsContent value="reels">
+              <CorporateReelsSection corporateId={corporateId} />
+            </TabsContent>
+          </Tabs>
+
+          <CardFooter className="flex flex-col gap-3 rounded-xl border bg-white px-6 py-4 sm:flex-row sm:justify-end">
             <Button type="button" variant="outline" asChild>
               <Link href={`/corporates/${corporateId}`}>Cancel</Link>
             </Button>
-            <Button
-              type="submit"
-              variant="primary"
-              disabled={form.formState.isSubmitting}
-            >
+            <Button type="submit" disabled={form.formState.isSubmitting}>
               {form.formState.isSubmitting ? 'Saving changes...' : 'Save changes'}
             </Button>
           </CardFooter>
         </form>
       </Form>
-    </Card>
+    </div>
   )
 }

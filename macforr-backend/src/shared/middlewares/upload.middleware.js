@@ -9,13 +9,20 @@ const CORPORATE_CARDS_DIR = path.join(UPLOAD_ROOT, 'corporate-cards');
 const ORDER_DOCUMENTS_DIR = path.join(UPLOAD_ROOT, 'order-documents');
 const CORPORATE_PROFILE_DOCS_DIR = path.join(UPLOAD_ROOT, 'corporate-profile-docs');
 const LOANS_DIR = path.join(UPLOAD_ROOT, 'loans');
+const CORPORATES_DIR = path.join(UPLOAD_ROOT, 'corporates');
+const INVESTORS_DIR = path.join(UPLOAD_ROOT, 'investors');
 
-/** Loan logo / product image limits */
+/** Shared logo / profile image limits (loans, corporates, investors) */
 const LOAN_LOGO_MAX_BYTES = 2 * 1024 * 1024; // 2MB
 const LOAN_LOGO_MAX_WIDTH = 1024;
 const LOAN_LOGO_MAX_HEIGHT = 1024;
 const LOAN_LOGO_MIN_WIDTH = 64;
 const LOAN_LOGO_MIN_HEIGHT = 64;
+const PROFILE_LOGO_MAX_BYTES = LOAN_LOGO_MAX_BYTES;
+const PROFILE_LOGO_MAX_WIDTH = LOAN_LOGO_MAX_WIDTH;
+const PROFILE_LOGO_MAX_HEIGHT = LOAN_LOGO_MAX_HEIGHT;
+const PROFILE_LOGO_MIN_WIDTH = LOAN_LOGO_MIN_WIDTH;
+const PROFILE_LOGO_MIN_HEIGHT = LOAN_LOGO_MIN_HEIGHT;
 
 function ensureUploadDirs() {
   [
@@ -24,6 +31,8 @@ function ensureUploadDirs() {
     ORDER_DOCUMENTS_DIR,
     CORPORATE_PROFILE_DOCS_DIR,
     LOANS_DIR,
+    CORPORATES_DIR,
+    INVESTORS_DIR,
   ].forEach((dir) => {
     if (!fs.existsSync(dir)) {
       fs.mkdirSync(dir, { recursive: true });
@@ -154,6 +163,41 @@ const uploadLoanLogoImage = multer({
   },
 }).single('file');
 
+function createProfileLogoStorage(destinationDir) {
+  return multer.diskStorage({
+    destination(_req, _file, cb) {
+      ensureUploadDirs();
+      cb(null, destinationDir);
+    },
+    filename(_req, file, cb) {
+      const ext = path.extname(file.originalname || '').toLowerCase() || '.png';
+      const safeExt = /^\.(jpe?g|png)$/i.test(ext) ? ext : '.png';
+      const unique = `${Date.now()}-${Math.round(Math.random() * 1e9)}`;
+      cb(null, `${unique}${safeExt}`);
+    },
+  });
+}
+
+function profileLogoFileFilter(_req, file, cb) {
+  if (!LOAN_LOGO_MIME_TYPES.has(file.mimetype)) {
+    cb(new AppError('Logo must be JPEG or PNG.', 400));
+    return;
+  }
+  cb(null, true);
+}
+
+const uploadCorporateLogoImage = multer({
+  storage: createProfileLogoStorage(CORPORATES_DIR),
+  fileFilter: profileLogoFileFilter,
+  limits: { fileSize: PROFILE_LOGO_MAX_BYTES },
+}).single('file');
+
+const uploadInvestorLogoImage = multer({
+  storage: createProfileLogoStorage(INVESTORS_DIR),
+  fileFilter: profileLogoFileFilter,
+  limits: { fileSize: PROFILE_LOGO_MAX_BYTES },
+}).single('file');
+
 function getPublicBaseUrl(req) {
   if (process.env.APP_PUBLIC_URL) {
     return process.env.APP_PUBLIC_URL.replace(/\/$/, '');
@@ -241,32 +285,44 @@ function buildLoanLogoUrl(_req, filename) {
   return `/uploads/loans/${filename}`;
 }
 
+function buildCorporateLogoUrl(_req, filename) {
+  return `/uploads/corporates/${filename}`;
+}
+
+function buildInvestorLogoUrl(_req, filename) {
+  return `/uploads/investors/${filename}`;
+}
+
 function validateLoanLogoDimensions(filePath) {
+  return validateProfileLogoDimensions(filePath, 'Logo');
+}
+
+function validateProfileLogoDimensions(filePath, label = 'Logo') {
   let dimensions;
 
   try {
     dimensions = imageSize(fs.readFileSync(filePath));
   } catch {
-    throw new AppError('Unable to read loan logo image dimensions.', 400);
+    throw new AppError(`Unable to read ${label.toLowerCase()} image dimensions.`, 400);
   }
 
   const width = Number(dimensions?.width || 0);
   const height = Number(dimensions?.height || 0);
 
   if (!width || !height) {
-    throw new AppError('Unable to determine loan logo image size.', 400);
+    throw new AppError(`Unable to determine ${label.toLowerCase()} image size.`, 400);
   }
 
-  if (width < LOAN_LOGO_MIN_WIDTH || height < LOAN_LOGO_MIN_HEIGHT) {
+  if (width < PROFILE_LOGO_MIN_WIDTH || height < PROFILE_LOGO_MIN_HEIGHT) {
     throw new AppError(
-      `Loan logo must be at least ${LOAN_LOGO_MIN_WIDTH}x${LOAN_LOGO_MIN_HEIGHT}px.`,
+      `${label} must be at least ${PROFILE_LOGO_MIN_WIDTH}x${PROFILE_LOGO_MIN_HEIGHT}px.`,
       400
     );
   }
 
-  if (width > LOAN_LOGO_MAX_WIDTH || height > LOAN_LOGO_MAX_HEIGHT) {
+  if (width > PROFILE_LOGO_MAX_WIDTH || height > PROFILE_LOGO_MAX_HEIGHT) {
     throw new AppError(
-      `Loan logo must be at most ${LOAN_LOGO_MAX_WIDTH}x${LOAN_LOGO_MAX_HEIGHT}px (got ${width}x${height}).`,
+      `${label} must be at most ${PROFILE_LOGO_MAX_WIDTH}x${PROFILE_LOGO_MAX_HEIGHT}px (got ${width}x${height}).`,
       400
     );
   }
@@ -274,15 +330,14 @@ function validateLoanLogoDimensions(filePath) {
   return { width, height };
 }
 
-function extractLoanLogoFilename(fileUrl) {
+function extractUploadFilename(fileUrl, folderMarker) {
   if (!fileUrl || typeof fileUrl !== 'string') return null;
 
   const normalized = toStoredUploadPath(fileUrl) || fileUrl;
-  const marker = '/uploads/loans/';
-  const index = normalized.indexOf(marker);
+  const index = normalized.indexOf(folderMarker);
   if (index === -1) return null;
 
-  const filename = normalized.slice(index + marker.length).split('?')[0].split('#')[0];
+  const filename = normalized.slice(index + folderMarker.length).split('?')[0].split('#')[0];
   if (
     !filename ||
     filename.includes('..') ||
@@ -295,11 +350,15 @@ function extractLoanLogoFilename(fileUrl) {
   return filename;
 }
 
-function deleteLocalLoanLogo(fileUrl) {
-  const filename = extractLoanLogoFilename(fileUrl);
+function extractLoanLogoFilename(fileUrl) {
+  return extractUploadFilename(fileUrl, '/uploads/loans/');
+}
+
+function deleteLocalUpload(fileUrl, folderMarker, directory) {
+  const filename = extractUploadFilename(fileUrl, folderMarker);
   if (!filename) return false;
 
-  const absolutePath = path.join(LOANS_DIR, filename);
+  const absolutePath = path.join(directory, filename);
   if (!fs.existsSync(absolutePath)) return false;
 
   try {
@@ -310,26 +369,52 @@ function deleteLocalLoanLogo(fileUrl) {
   }
 }
 
+function deleteLocalLoanLogo(fileUrl) {
+  return deleteLocalUpload(fileUrl, '/uploads/loans/', LOANS_DIR);
+}
+
+function deleteLocalCorporateLogo(fileUrl) {
+  return deleteLocalUpload(fileUrl, '/uploads/corporates/', CORPORATES_DIR);
+}
+
+function deleteLocalInvestorLogo(fileUrl) {
+  return deleteLocalUpload(fileUrl, '/uploads/investors/', INVESTORS_DIR);
+}
+
 module.exports = {
   UPLOAD_ROOT,
   LOANS_DIR,
+  CORPORATES_DIR,
+  INVESTORS_DIR,
   LOAN_LOGO_MAX_BYTES,
   LOAN_LOGO_MAX_WIDTH,
   LOAN_LOGO_MAX_HEIGHT,
   LOAN_LOGO_MIN_WIDTH,
   LOAN_LOGO_MIN_HEIGHT,
+  PROFILE_LOGO_MAX_BYTES,
+  PROFILE_LOGO_MAX_WIDTH,
+  PROFILE_LOGO_MAX_HEIGHT,
+  PROFILE_LOGO_MIN_WIDTH,
+  PROFILE_LOGO_MIN_HEIGHT,
   uploadCorporateCardImage,
   uploadOrderDocumentPdf,
   uploadCorporateProfileDocumentPdf,
   uploadLoanLogoImage,
+  uploadCorporateLogoImage,
+  uploadInvestorLogoImage,
   buildUploadedFileUrl,
   buildCorporateProfileDocUrl,
   buildLoanLogoUrl,
+  buildCorporateLogoUrl,
+  buildInvestorLogoUrl,
   toStoredUploadPath,
   toApiUploadsPath,
   resolvePublicUploadUrl,
   validateLoanLogoDimensions,
+  validateProfileLogoDimensions,
   deleteLocalLoanLogo,
+  deleteLocalCorporateLogo,
+  deleteLocalInvestorLogo,
   extractLoanLogoFilename,
   getPublicBaseUrl,
   ensureUploadDirs,
