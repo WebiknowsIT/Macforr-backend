@@ -34,13 +34,23 @@ function formatInvestorRow(row) {
     fullName: row.full_name,
     email: row.email,
     phone: row.phone,
+    pan: row.mapping_pan || row.investor_pan || row.pan || null,
+    category: row.category || null,
+    isin: row.isin || null,
+    instrumentType: row.instrument_type || null,
+    instrumentClass: row.instrument_class || null,
     sharesHeld: row.shares_held != null ? Number(row.shares_held) : null,
     investmentAmount: row.investment_amount != null ? Number(row.investment_amount) : null,
+    faceValuePerShare: row.face_value_per_share != null ? Number(row.face_value_per_share) : null,
+    totalPaidUpValue: row.total_paid_up_value != null ? Number(row.total_paid_up_value) : null,
+    currentValuePerShare: row.current_value_per_share != null ? Number(row.current_value_per_share) : null,
+    totalCurrentMarketValue:
+      row.total_current_market_value != null ? Number(row.total_current_market_value) : null,
     source: row.source,
     status: row.status,
     platformInvestor: row.investor_id
       ? {
-          pan: row.pan || null,
+          pan: row.investor_pan || row.mapping_pan || row.pan || null,
           kycStatus: row.kyc_status || null,
           userStatus: row.user_status || null,
         }
@@ -111,7 +121,8 @@ async function listInvestors({ userId, query }) {
     .clone()
     .select(
       'ci.*',
-      'i.pan',
+      'ci.pan as mapping_pan',
+      'i.pan as investor_pan',
       'i.kyc_status',
       'u.status as user_status'
     )
@@ -140,7 +151,8 @@ async function getInvestor({ userId, investorRecordId }) {
     .whereNull('ci.deleted_at')
     .select(
       'ci.*',
-      'i.pan',
+      'ci.pan as mapping_pan',
+      'i.pan as investor_pan',
       'i.kyc_status',
       'i.dob',
       'i.risk_profile',

@@ -30,7 +30,9 @@ async function start() {
 
   const server = app.listen(PORT, () => {
     const { logAuthDevBypassWarning } = require('./shared/utils/authDevBypass');
+    const { logSurepassMockWarning } = require('./shared/services/surepass.service');
     logAuthDevBypassWarning();
+    logSurepassMockWarning();
     console.log(`Server running on port ${PORT}`);
   });
 

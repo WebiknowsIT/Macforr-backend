@@ -210,15 +210,6 @@ async function verifyStoredOtp({ userId, identifier, otp, purpose }) {
   }
 }
 
-async function stubPanLookup(pan) {
-  return {
-    pan,
-    name: 'Verified Entity Name',
-    status: 'valid',
-    source: 'stub',
-  };
-}
-
 async function getStatus({ userId }) {
   const { corporate, kycRequest } = await loadCorporateContext(userId);
   const meta = parseMeta(kycRequest.meta);
@@ -351,75 +342,6 @@ async function verifyAadhaarOtp({ userId, aadhaar, otp, context }) {
     ...buildProgress(nextStep),
     aadhaarMasked,
     isAadhaarVerified: true,
-  };
-}
-
-async function verifyPan({ userId, pan, context }) {
-  const { corporate, kycRequest } = await loadCorporateContext(userId);
-  assertKycEditable(corporate, kycRequest);
-  assertStepReached(corporate.kyc_step, KYC_STEP.AADHAAR, 'Please complete Aadhaar verification first');
-
-  const normalizedPan = validatePan(pan);
-  const panDetails = await stubPanLookup(normalizedPan);
-  const nextStep = Math.max(corporate.kyc_step, KYC_STEP.PAN);
-
-  await db.transaction(async (trx) => {
-    await trx('corporates')
-      .where({ id: corporate.id })
-      .update({
-        pan: normalizedPan,
-        kyc_step: nextStep,
-        updated_at: trx.fn.now(),
-      });
-
-    await trx('kyc_documents')
-      .where({ kyc_request_id: kycRequest.id, document_type: 'pan' })
-      .whereNull('deleted_at')
-      .update({ deleted_at: trx.fn.now() });
-
-    await trx('kyc_documents').insert({
-      kyc_request_id: kycRequest.id,
-      document_type: 'pan',
-      document_number: normalizedPan,
-      status: 'pending',
-    });
-
-    await trx('corporate_documents')
-      .where({ corporate_id: corporate.id, type: 'pan' })
-      .whereNull('deleted_at')
-      .update({ deleted_at: trx.fn.now() });
-
-    await trx('corporate_documents').insert({
-      corporate_id: corporate.id,
-      type: 'pan',
-      document_number: normalizedPan,
-      status: 'pending',
-    });
-  });
-
-  await updateKycMeta(kycRequest.id, {
-    panVerified: true,
-    panDetails,
-    panVerifiedAt: new Date().toISOString(),
-  });
-
-  await createAuditLog({
-    userId,
-    userRole: 'corporate',
-    module: 'kyc',
-    action: 'update',
-    status: 'success',
-    referenceId: kycRequest.id,
-    referenceType: 'kyc_request',
-    meta: { stage: 'pan_verified', pan: normalizedPan },
-    ipAddress: context.ipAddress,
-    userAgent: context.userAgent,
-  });
-
-  return {
-    ...buildProgress(nextStep),
-    pan: normalizedPan,
-    panDetails,
   };
 }
 
@@ -869,7 +791,6 @@ module.exports = {
   getStatus,
   sendAadhaarOtp,
   verifyAadhaarOtp,
-  verifyPan,
   listDirectors,
   addDirector,
   updateDirector,

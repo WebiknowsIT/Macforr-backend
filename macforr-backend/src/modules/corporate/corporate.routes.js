@@ -7,6 +7,7 @@ const requireSignupComplete = require('./middlewares/requireSignupComplete.middl
 const corporateAuthController = require('./controllers/auth.controller');
 const signupController = require('./controllers/signup.controller');
 const kycController = require('./controllers/kyc.controller');
+const onboardingController = require('./controllers/onboarding.controller');
 const dashboardController = require('./controllers/dashboard.controller');
 const investorsController = require('./controllers/investors.controller');
 const loansController = require('./controllers/loans.controller');
@@ -18,6 +19,13 @@ const { createDevicesController } = require('../auth/controllers/devices.control
 const {
   uploadOrderDocumentPdf,
   uploadCorporateProfileDocumentPdf,
+  uploadOnboardingSignatureImage,
+  uploadOnboardingOrganizationDocument,
+  uploadOnboardingProfileMedia,
+  uploadOnboardingShareholderCsv,
+  uploadOnboardingFinancialDocument,
+  uploadOnboardingDebtDocument,
+  handleMulterUpload,
 } = require('../../shared/middlewares/upload.middleware');
 const {
   validateListOrdersQuery,
@@ -28,6 +36,18 @@ const {
 const router = express.Router();
 const corporateAccess = [authMiddleware, roleMiddleware('corporate'), requireSignupComplete];
 const devicesController = createDevicesController('corporate');
+
+function optionalOnboardingDocument(req, res, next) {
+  const contentType = String(req.headers['content-type'] || '');
+  if (!contentType.includes('multipart/form-data')) {
+    return next();
+  }
+
+  return handleMulterUpload(
+    uploadOnboardingOrganizationDocument,
+    'Capital document must be 10MB or smaller.'
+  )(req, res, next);
+}
 
 router.post('/register', authController.registerCorporate);
 
@@ -71,10 +91,185 @@ router.get('/devices', authMiddleware, devicesController.list);
 router.put('/devices/:deviceId', authMiddleware, devicesController.update);
 router.delete('/devices/:deviceId', authMiddleware, devicesController.revoke);
 
+router.post('/onboarding/aadhaar/digilocker/webhook', onboardingController.digilockerWebhook);
+router.get('/onboarding/status', ...corporateAccess, onboardingController.getStatus);
+router.post('/onboarding/pan/verify', ...corporateAccess, onboardingController.verifyPan);
+router.post('/onboarding/owner', ...corporateAccess, onboardingController.saveOwner);
+router.post(
+  '/onboarding/aadhaar/digilocker/initialize',
+  ...corporateAccess,
+  onboardingController.initializeDigilocker
+);
+router.post(
+  '/onboarding/aadhaar/digilocker/complete',
+  ...corporateAccess,
+  onboardingController.completeDigilocker
+);
+router.post(
+  '/onboarding/owner/signature',
+  ...corporateAccess,
+  handleMulterUpload(uploadOnboardingSignatureImage, 'Signature image must be 5MB or smaller.'),
+  onboardingController.uploadESignature
+);
+router.post('/onboarding/documents/cin/verify', ...corporateAccess, onboardingController.verifyCin);
+router.post(
+  '/onboarding/documents',
+  ...corporateAccess,
+  handleMulterUpload(
+    uploadOnboardingOrganizationDocument,
+    'Organization document must be 10MB or smaller.'
+  ),
+  onboardingController.uploadOrganizationDocument
+);
+router.delete(
+  '/onboarding/documents/:id',
+  ...corporateAccess,
+  onboardingController.deleteOrganizationDocument
+);
+router.post(
+  '/onboarding/documents/complete',
+  ...corporateAccess,
+  onboardingController.completeOrganizationDocuments
+);
+router.get('/onboarding/masters', ...corporateAccess, onboardingController.listMasters);
+router.get('/onboarding/profile', ...corporateAccess, onboardingController.getCompanyProfile);
+router.put('/onboarding/profile', ...corporateAccess, onboardingController.saveCompanyProfile);
+router.post(
+  '/onboarding/profile/media',
+  ...corporateAccess,
+  handleMulterUpload(uploadOnboardingProfileMedia, 'Media file must be 25MB or smaller.'),
+  onboardingController.uploadCompanyProfileMedia
+);
+router.post(
+  '/onboarding/profile/complete',
+  ...corporateAccess,
+  onboardingController.completeCompanyProfile
+);
+
+router.get('/onboarding/capital', ...corporateAccess, onboardingController.getBusinessOverview);
+router.put(
+  '/onboarding/capital/authorized',
+  ...corporateAccess,
+  optionalOnboardingDocument,
+  onboardingController.saveAuthorizedCapital
+);
+router.post(
+  '/onboarding/capital/authorized/document',
+  ...corporateAccess,
+  handleMulterUpload(
+    uploadOnboardingOrganizationDocument,
+    'Capital document must be 10MB or smaller.'
+  ),
+  (req, _res, next) => {
+    req.body.kind = 'authorized';
+    next();
+  },
+  onboardingController.uploadCapitalDocument
+);
+router.put(
+  '/onboarding/capital/paid-up',
+  ...corporateAccess,
+  optionalOnboardingDocument,
+  onboardingController.savePaidUpCapital
+);
+router.post(
+  '/onboarding/capital/paid-up/document',
+  ...corporateAccess,
+  handleMulterUpload(
+    uploadOnboardingOrganizationDocument,
+    'Capital document must be 10MB or smaller.'
+  ),
+  (req, _res, next) => {
+    req.body.kind = 'paid_up';
+    next();
+  },
+  onboardingController.uploadCapitalDocument
+);
+router.get(
+  '/onboarding/capital/shareholders/template',
+  ...corporateAccess,
+  onboardingController.downloadShareholderTemplate
+);
+router.post(
+  '/onboarding/capital/shareholders',
+  ...corporateAccess,
+  onboardingController.addShareholder
+);
+router.put(
+  '/onboarding/capital/shareholders/:id',
+  ...corporateAccess,
+  onboardingController.updateShareholder
+);
+router.post(
+  '/onboarding/capital/shareholders/upload',
+  ...corporateAccess,
+  handleMulterUpload(
+    uploadOnboardingShareholderCsv,
+    'Shareholder Excel/CSV must be 5MB or smaller.'
+  ),
+  onboardingController.uploadShareholders
+);
+router.delete(
+  '/onboarding/capital/shareholders/:id',
+  ...corporateAccess,
+  onboardingController.deleteShareholder
+);
+router.post(
+  '/onboarding/capital/complete',
+  ...corporateAccess,
+  onboardingController.completeBusinessOverview
+);
+
+router.get('/onboarding/financials', ...corporateAccess, onboardingController.getFinancialInformation);
+router.post(
+  '/onboarding/financials/documents',
+  ...corporateAccess,
+  handleMulterUpload(
+    uploadOnboardingFinancialDocument,
+    'Financial document must be 10MB or smaller.'
+  ),
+  onboardingController.uploadFinancialDocument
+);
+router.get(
+  '/onboarding/financials/documents/:id',
+  ...corporateAccess,
+  onboardingController.getFinancialDocument
+);
+router.delete(
+  '/onboarding/financials/documents/:id',
+  ...corporateAccess,
+  onboardingController.deleteFinancialDocument
+);
+router.post(
+  '/onboarding/financials/complete',
+  ...corporateAccess,
+  onboardingController.completeFinancialInformation
+);
+
+router.get('/onboarding/debt', ...corporateAccess, onboardingController.getDebtStructure);
+router.post(
+  '/onboarding/debt/documents',
+  ...corporateAccess,
+  handleMulterUpload(
+    uploadOnboardingDebtDocument,
+    'Debt document must be 25MB or smaller.'
+  ),
+  onboardingController.uploadDebtDocument
+);
+router.delete(
+  '/onboarding/debt/documents/:id',
+  ...corporateAccess,
+  onboardingController.deleteDebtDocument
+);
+router.post(
+  '/onboarding/debt/complete',
+  ...corporateAccess,
+  onboardingController.completeDebtStructure
+);
+
 router.get('/kyc/status', ...corporateAccess, kycController.getStatus);
 router.post('/kyc/aadhaar/send-otp', ...corporateAccess, kycController.sendAadhaarOtp);
 router.post('/kyc/aadhaar/verify', ...corporateAccess, kycController.verifyAadhaarOtp);
-router.post('/kyc/pan/verify', ...corporateAccess, kycController.verifyPan);
 router.get('/kyc/directors', ...corporateAccess, kycController.listDirectors);
 router.post('/kyc/directors', ...corporateAccess, kycController.addDirector);
 router.put('/kyc/directors/:id', ...corporateAccess, kycController.updateDirector);

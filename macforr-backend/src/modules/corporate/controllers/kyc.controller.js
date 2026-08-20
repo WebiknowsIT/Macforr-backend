@@ -61,26 +61,6 @@ const verifyAadhaarOtp = asyncHandler(async (req, res) => {
   });
 });
 
-const verifyPan = asyncHandler(async (req, res) => {
-  const { pan } = req.body;
-
-  if (!pan) {
-    throw new AppError('pan is required', 400);
-  }
-
-  const data = await kycService.verifyPan({
-    userId: req.user.id,
-    pan,
-    context: buildRequestContext(req),
-  });
-
-  res.json({
-    success: true,
-    message: 'PAN verified successfully',
-    data,
-  });
-});
-
 const listDirectors = asyncHandler(async (req, res) => {
   const data = await kycService.listDirectors({ userId: req.user.id });
 
@@ -207,7 +187,6 @@ module.exports = {
   getStatus,
   sendAadhaarOtp,
   verifyAadhaarOtp,
-  verifyPan,
   listDirectors,
   addDirector,
   updateDirector,
