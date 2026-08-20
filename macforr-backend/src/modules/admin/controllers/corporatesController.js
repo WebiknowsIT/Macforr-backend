@@ -1,6 +1,15 @@
 const corporatesService = require('../services/corporatesService');
 const { asyncHandler, buildRequestContext, parseId } = require('./shared');
 const AppError = require('../../../shared/errors/AppError');
+const {
+  buildCorporateLogoUrl,
+  resolvePublicUploadUrl,
+  validateProfileLogoDimensions,
+  PROFILE_LOGO_MAX_BYTES,
+  PROFILE_LOGO_MAX_WIDTH,
+  PROFILE_LOGO_MAX_HEIGHT,
+} = require('../../../shared/middlewares/upload.middleware');
+const { respondProfileLogoUpload } = require('./profileLogoUpload');
 
 const index = asyncHandler(async (req, res) => {
   const data = await corporatesService.listCorporates({ query: req.query });
@@ -85,6 +94,21 @@ const destroyDocument = asyncHandler(async (req, res) => {
   });
 });
 
+const uploadLogo = asyncHandler(async (req, res) => {
+  await respondProfileLogoUpload({
+    req,
+    res,
+    AppError,
+    buildUrl: buildCorporateLogoUrl,
+    resolvePublicUploadUrl,
+    validateProfileLogoDimensions,
+    PROFILE_LOGO_MAX_BYTES,
+    PROFILE_LOGO_MAX_WIDTH,
+    PROFILE_LOGO_MAX_HEIGHT,
+    label: 'Corporate logo',
+  });
+});
+
 module.exports = {
   index,
   options,
@@ -92,4 +116,5 @@ module.exports = {
   update,
   uploadDocument,
   destroyDocument,
+  uploadLogo,
 };

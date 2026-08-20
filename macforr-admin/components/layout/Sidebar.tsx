@@ -65,6 +65,10 @@ export default function Sidebar({
           <PageLoader label="Loading menu..." className="min-h-[12rem] py-8" />
         ) : (
           menu.map((item) => {
+            const childPaths =
+              item.children
+                ?.map((entry) => entry.path)
+                .filter((path): path is string => typeof path === 'string') ?? []
             const isParentActive = item.children
               ? hasActiveChild(pathname, item.children)
               : false
@@ -127,7 +131,8 @@ export default function Sidebar({
                           href={child.path || '#'}
                           onClick={onNavigate}
                           className={`flex items-center rounded-lg px-3 py-2 text-xs font-medium transition ${
-                            child.path && isRouteActive(pathname, child.path)
+                            child.path &&
+                            isRouteActive(pathname, child.path, childPaths)
                               ? 'bg-slate-950 text-white shadow-sm'
                               : 'text-slate-600 hover:bg-slate-200 hover:text-slate-900'
                           }`}

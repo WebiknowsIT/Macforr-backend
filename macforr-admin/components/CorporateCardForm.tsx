@@ -8,6 +8,8 @@ import { useForm, type Resolver } from 'react-hook-form'
 import toast from 'react-hot-toast'
 import { z } from 'zod'
 
+import { Upload, X } from 'lucide-react'
+
 import {
   createCorporateCard,
   getCorporateCard,
@@ -42,7 +44,7 @@ import {
 } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
 import { Checkbox } from '@/components/ui/checkbox'
-import { Upload, X } from 'lucide-react'
+import { resolveUploadUrl } from '@/lib/resolve-upload-url'
 
 const corporateCardSchema = z.object({
   bank: z.string().trim().min(2, 'Bank name is required.'),
@@ -149,7 +151,7 @@ function ImageUploadField({
     setIsUploading(true)
     try {
       const response = await uploadCorporateCardImage(file)
-      onChange(response.data.url)
+      onChange(response.data.path || response.data.url)
       toast.success('Image uploaded.')
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Unable to upload image.')
@@ -165,8 +167,11 @@ function ImageUploadField({
         {value ? (
           <div className="relative inline-flex overflow-hidden rounded-xl border border-slate-200 bg-slate-50">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={value} alt={label} className="h-28 w-auto max-w-full object-contain" />
-            <button
+            <img
+              src={resolveUploadUrl(value)}
+              alt={label}
+              className="h-28 w-auto max-w-full object-contain"
+            />            <button
               type="button"
               className="absolute right-2 top-2 rounded-full bg-white/90 p-1 text-slate-600 shadow hover:text-red-600"
               onClick={() => onChange('')}

@@ -1,4 +1,8 @@
 const { parseJsonArray, parseJsonObject } = require('./loanFormatter');
+const {
+  toStoredUploadPath,
+  resolvePublicUploadUrl,
+} = require('../middlewares/upload.middleware');
 
 const DEFAULT_DOCUMENTS_NOTE =
   'Additional Documents may be requested during assessment.';
@@ -46,8 +50,8 @@ function formatCorporateCardRow(row, { summary = false } = {}) {
     id: row.id,
     bank: row.bank,
     subtitle: row.subtitle,
-    logoUrl: row.logo_url || null,
-    cardImageUrl: row.card_image_url || null,
+    logoUrl: resolvePublicUploadUrl(row.logo_url) || null,
+    cardImageUrl: resolvePublicUploadUrl(row.card_image_url) || null,
     logoText: row.logo_text || null,
     network: row.network || '',
     creditLimit: row.credit_limit,
@@ -122,12 +126,24 @@ function normalizeCorporateCardPayload(payload, existing = null) {
     chargesFees.termsUrl = payload.termsUrl ?? payload.terms_url;
   }
 
+  const rawLogoUrl = payload.logoUrl ?? payload.logo_url;
+  const rawCardImageUrl = payload.cardImageUrl ?? payload.card_image_url;
+
   return {
     bank: payload.bank ?? existing?.bank,
     subtitle: payload.subtitle ?? existing?.subtitle,
-    logo_url: payload.logoUrl ?? payload.logo_url ?? existing?.logo_url ?? null,
+    logo_url:
+      rawLogoUrl !== undefined
+        ? rawLogoUrl
+          ? toStoredUploadPath(String(rawLogoUrl).trim())
+          : null
+        : existing?.logo_url ?? null,
     card_image_url:
-      payload.cardImageUrl ?? payload.card_image_url ?? existing?.card_image_url ?? null,
+      rawCardImageUrl !== undefined
+        ? rawCardImageUrl
+          ? toStoredUploadPath(String(rawCardImageUrl).trim())
+          : null
+        : existing?.card_image_url ?? null,
     logo_text: payload.logoText ?? payload.logo_text ?? existing?.logo_text ?? null,
     network: payload.network ?? existing?.network ?? null,
     credit_limit: creditLimit ?? null,

@@ -10,6 +10,7 @@ const {
   formatFundingText,
   calculateEmi,
 } = require('../../../shared/utils/loanFormatter');
+const { resolvePublicUploadUrl } = require('../../../shared/middlewares/upload.middleware');
 
 const FUNDING_PRESETS = [
   { label: 'Up to ₹5 Lakhs', value: 500000 },
@@ -296,7 +297,7 @@ function formatApplicationSummary(row, loan) {
     referenceCode: row.reference_code,
     loanId: row.loan_id,
     company: loan?.company_name || loan?.title || 'Lender',
-    logoUrl: loan?.logo_url || null,
+    logoUrl: resolvePublicUploadUrl(loan?.logo_url) || loan?.logo_url || null,
     requestedAmount: Number(row.requested_amount),
     fundingText: formatFundingText(row.requested_amount),
     requestedTenure: row.requested_tenure,
