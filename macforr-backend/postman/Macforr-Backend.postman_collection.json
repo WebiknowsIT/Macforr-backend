@@ -2260,8 +2260,20 @@
                   "raw": "{\n  \"phone\": \"9876543211\",\n  \"isdCode\": \"+91\"\n}"
                 },
                 "url": "{{baseUrl}}/api/corporate/signup/phone",
-                "description": "+91: nextStep=verify_phone_otp. Non-+91: skipMobileOtp=true, nextStep=email. Save data.signupToken to collection variable. Dev: data.otp.otp has OTP."
-              }
+                "description": "+91: nextStep=verify_phone_otp. Non-+91: skipMobileOtp=true, nextStep=email. Tests script saves data.signupToken → corporateSignupToken. Dev: data.otp.otp has OTP."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const json = pm.response.json();",
+                      "if (json?.data?.signupToken) pm.collectionVariables.set('corporateSignupToken', json.data.signupToken);"
+                    ]
+                  }
+                }
+              ]
             },
             {
               "name": "2. Verify phone OTP",
@@ -2287,8 +2299,21 @@
                   "mode": "raw",
                   "raw": "{\n  \"otp\": \"123456\"\n}"
                 },
-                "url": "{{baseUrl}}/api/corporate/signup/verify-phone-otp"
-              }
+                "url": "{{baseUrl}}/api/corporate/signup/verify-phone-otp",
+                "description": "Use Bearer corporateSignupToken. Tests script refreshes corporateSignupToken if the response returns a new one."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const json = pm.response.json();",
+                      "if (json?.data?.signupToken) pm.collectionVariables.set('corporateSignupToken', json.data.signupToken);"
+                    ]
+                  }
+                }
+              ]
             },
             {
               "name": "3. Email (send OTP)",
@@ -2342,7 +2367,8 @@
                   "mode": "raw",
                   "raw": "{\n  \"otp\": \"123456\"\n}"
                 },
-                "url": "{{baseUrl}}/api/corporate/signup/verify-email-otp"
+                "url": "{{baseUrl}}/api/corporate/signup/verify-email-otp",
+                "description": "After success, nextStep=mpin. Then set M-PIN to complete signup. Company PAN is Corporate > Onboarding after login."
               }
             },
             {
@@ -2370,8 +2396,21 @@
                   "raw": "{\n  \"mpin\": \"5678\",\n  \"confirmMpin\": \"5678\",\n  \"name\": \"Corporate Admin\",\n  \"companyName\": \"Acme Unlisted Ltd\",\n  \"registrationNumber\": \"U12345MH2020PTC123456\",\n  \"companyType\": \"Private Limited\",\n  \"address\": \"Mumbai, Maharashtra\"\n}"
                 },
                 "url": "{{baseUrl}}/api/corporate/signup/mpin",
-                "description": "Corporate testing flow: phone + email + M-PIN only. Required: mpin, confirmMpin (exactly 4 digits, must match). Profile fields optional (name, companyName, registrationNumber, companyType, address) — missing name/companyName fall back to Pending. Returns accessToken, refreshToken, user. nextStep=completed."
-              }
+                "description": "Corporate testing flow: phone + email + M-PIN. Required: mpin, confirmMpin (exactly 4 digits, must match). Profile fields optional. Tests script saves data.accessToken → corporateAccessToken and data.refreshToken → corporateRefreshToken (same as Auth > Login — M-PIN). Then continue Corporate > Onboarding."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const json = pm.response.json();",
+                      "if (json?.data?.accessToken) pm.collectionVariables.set('corporateAccessToken', json.data.accessToken);",
+                      "if (json?.data?.refreshToken) pm.collectionVariables.set('corporateRefreshToken', json.data.refreshToken);"
+                    ]
+                  }
+                }
+              ]
             },
             {
               "name": "6. Complete profile (legacy)",
@@ -2398,8 +2437,21 @@
                   "raw": "{\n  \"name\": \"Corporate Admin\",\n  \"companyName\": \"Acme Unlisted Ltd\",\n  \"registrationNumber\": \"U12345MH2020PTC123456\",\n  \"companyType\": \"Private Limited\",\n  \"address\": \"Mumbai, Maharashtra\"\n}"
                 },
                 "url": "{{baseUrl}}/api/corporate/signup/complete",
-                "description": "Legacy only for users stuck at signup_step=MPIN_SET from the old 2-step flow. New apps should use step 5 only."
-              }
+                "description": "Legacy only for users stuck at signup_step=MPIN_SET from the old 2-step flow. New apps should use step 5 only. Tests script saves accessToken and refreshToken."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const json = pm.response.json();",
+                      "if (json?.data?.accessToken) pm.collectionVariables.set('corporateAccessToken', json.data.accessToken);",
+                      "if (json?.data?.refreshToken) pm.collectionVariables.set('corporateRefreshToken', json.data.refreshToken);"
+                    ]
+                  }
+                }
+              ]
             },
             {
               "name": "Status (resume)",
@@ -2441,8 +2493,21 @@
                   "raw": "{\n  \"identifier\": \"signupcorp@test.com\",\n  \"mpin\": \"5678\"\n}"
                 },
                 "url": "{{baseUrl}}/api/corporate/login",
-                "description": "identifier: email or phone. Returns accessToken and refreshToken."
-              }
+                "description": "identifier: email or phone. Tests script saves data.accessToken → corporateAccessToken and data.refreshToken → corporateRefreshToken."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const json = pm.response.json();",
+                      "if (json?.data?.accessToken) pm.collectionVariables.set('corporateAccessToken', json.data.accessToken);",
+                      "if (json?.data?.refreshToken) pm.collectionVariables.set('corporateRefreshToken', json.data.refreshToken);"
+                    ]
+                  }
+                }
+              ]
             },
             {
               "name": "Login — request OTP",
@@ -2476,8 +2541,22 @@
                   "mode": "raw",
                   "raw": "{\n  \"identifier\": \"signupcorp@test.com\",\n  \"otp\": \"123456\"\n}"
                 },
-                "url": "{{baseUrl}}/api/corporate/login/verify-otp"
-              }
+                "url": "{{baseUrl}}/api/corporate/login/verify-otp",
+                "description": "Verify login OTP. Tests script saves accessToken and refreshToken."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const json = pm.response.json();",
+                      "if (json?.data?.accessToken) pm.collectionVariables.set('corporateAccessToken', json.data.accessToken);",
+                      "if (json?.data?.refreshToken) pm.collectionVariables.set('corporateRefreshToken', json.data.refreshToken);"
+                    ]
+                  }
+                }
+              ]
             },
             {
               "name": "Refresh token",
@@ -2493,8 +2572,22 @@
                   "mode": "raw",
                   "raw": "{\n  \"refreshToken\": \"{{corporateRefreshToken}}\"\n}"
                 },
-                "url": "{{baseUrl}}/api/corporate/refresh-token"
-              }
+                "url": "{{baseUrl}}/api/corporate/refresh-token",
+                "description": "Rotates tokens. Tests script saves the new accessToken and refreshToken."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const json = pm.response.json();",
+                      "if (json?.data?.accessToken) pm.collectionVariables.set('corporateAccessToken', json.data.accessToken);",
+                      "if (json?.data?.refreshToken) pm.collectionVariables.set('corporateRefreshToken', json.data.refreshToken);"
+                    ]
+                  }
+                }
+              ]
             },
             {
               "name": "Profile",
@@ -2951,6 +3044,1039 @@
           ]
         },
         {
+          "name": "Onboarding",
+          "description": "Corporate onboarding after signup (login required). 7 steps: PAN, Owner, Organization Doc., Company Profile Media, Business Overview & Capital, Financial Information, Debt Structure.",
+          "item": [
+            {
+              "name": "Status",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{corporateAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/api/corporate/onboarding/status",
+                "description": "7-step tracker plus progressPercent = round(completedSteps / 7 * 100). Owner Verification is complete only after Aadhaar + e-signature. Nested payloads: ownerVerification, organizationDocuments, companyProfile, businessOverview, financialInformation, debtStructure."
+              }
+            },
+            {
+              "name": "1. PAN Verification",
+              "description": "Step 1 of 7. Surepass pan-to-cin.",
+              "item": [
+                {
+                  "name": "Verify company PAN",
+                  "request": {
+                    "auth": {
+                      "type": "bearer",
+                      "bearer": [
+                        {
+                          "key": "token",
+                          "value": "{{corporateAccessToken}}",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "method": "POST",
+                    "header": [
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      }
+                    ],
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"pan\": \"AAACM3484F\",\n  \"isSebiRegistered\": false\n}"
+                    },
+                    "url": "{{baseUrl}}/api/corporate/onboarding/pan/verify",
+                    "description": "Calls Surepass PAN-to-CIN. Optional isSebiRegistered matches the checkbox. Returns companyName, cin, and the 4-step onboarding tracker."
+                  }
+                }
+              ]
+            },
+            {
+              "name": "2. Owner Verification",
+              "description": "Step 2 of 7. Save authorized person, verify Aadhaar via Digilocker, then upload/scan e-signature. Owner is Complete only after signature.",
+              "item": [
+                {
+                  "name": "1. Save authorized person",
+                  "request": {
+                    "auth": {
+                      "type": "bearer",
+                      "bearer": [
+                        {
+                          "key": "token",
+                          "value": "{{corporateAccessToken}}",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "method": "POST",
+                    "header": [
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      }
+                    ],
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"fullName\": \"Arnav Jiwaje\",\n  \"companyPosition\": \"CEO\"\n}"
+                    },
+                    "url": "{{baseUrl}}/api/corporate/onboarding/owner",
+                    "description": "companyPosition chips: Founder, Co-Founder, CEO, Managing Director, Director, Proprietor, Partner, Other. CEO is returned as positionLabel Chief Executive Officer."
+                  }
+                },
+                {
+                  "name": "2. Digilocker — initialize Aadhaar",
+                  "request": {
+                    "auth": {
+                      "type": "bearer",
+                      "bearer": [
+                        {
+                          "key": "token",
+                          "value": "{{corporateAccessToken}}",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "method": "POST",
+                    "header": [
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      }
+                    ],
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"skipMainScreen\": false\n}"
+                    },
+                    "url": "{{baseUrl}}/api/corporate/onboarding/aadhaar/digilocker/initialize",
+                    "description": "Open data.url in WebView, or use data.sdk.token with DigiboostSdk gateway=sandbox."
+                  }
+                },
+                {
+                  "name": "3. Digilocker — complete Aadhaar",
+                  "request": {
+                    "auth": {
+                      "type": "bearer",
+                      "bearer": [
+                        {
+                          "key": "token",
+                          "value": "{{corporateAccessToken}}",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "method": "POST",
+                    "header": [
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      }
+                    ],
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{}"
+                    },
+                    "url": "{{baseUrl}}/api/corporate/onboarding/aadhaar/digilocker/complete",
+                    "description": "Call after Digilocker onSuccess. Empty body uses the clientId stored by initialize. Owner Verification stays in_progress until e-signature is uploaded. nextOwnerStep=e_signature."
+                  }
+                },
+                {
+                  "name": "4. Upload e-signature",
+                  "request": {
+                    "auth": {
+                      "type": "bearer",
+                      "bearer": [
+                        {
+                          "key": "token",
+                          "value": "{{corporateAccessToken}}",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "method": "POST",
+                    "header": [],
+                    "body": {
+                      "mode": "formdata",
+                      "formdata": [
+                        {
+                          "key": "file",
+                          "type": "file",
+                          "src": [],
+                          "description": "JPEG, PNG, or WebP. Scan Sign or Upload File both send this field."
+                        },
+                        {
+                          "key": "source",
+                          "value": "upload",
+                          "type": "text",
+                          "description": "scan or upload"
+                        }
+                      ]
+                    },
+                    "url": "{{baseUrl}}/api/corporate/onboarding/owner/signature",
+                    "description": "Last Owner Verification step. Marks Owner Verification Complete. source=scan (Scan Sign) or upload (Upload File). Response includes ownerVerification for the details modal."
+                  }
+                }
+              ]
+            },
+            {
+              "name": "3. Organization Doc.",
+              "description": "Step 3 of 7. Verify CIN via Surepass company-details, then optionally upload Incorporation / GST / IEC / MSME / Other. Save and Continue calls complete.",
+              "item": [
+                {
+                  "name": "1. Verify CIN",
+                  "request": {
+                    "auth": {
+                      "type": "bearer",
+                      "bearer": [
+                        {
+                          "key": "token",
+                          "value": "{{corporateAccessToken}}",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "method": "POST",
+                    "header": [
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      }
+                    ],
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"cin\": \"U65999MH1995PLC123456\"\n}"
+                    },
+                    "url": "{{baseUrl}}/api/corporate/onboarding/documents/cin/verify",
+                    "description": "Surepass POST /api/v1/corporate/company-details. Stores MCA company info, directors, and charges on the corporate record. Omit cin to use the CIN from PAN verification."
+                  }
+                },
+                {
+                  "name": "2. Upload organization document",
+                  "request": {
+                    "auth": {
+                      "type": "bearer",
+                      "bearer": [
+                        {
+                          "key": "token",
+                          "value": "{{corporateAccessToken}}",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "method": "POST",
+                    "header": [],
+                    "body": {
+                      "mode": "formdata",
+                      "formdata": [
+                        {
+                          "key": "file",
+                          "type": "file",
+                          "src": [],
+                          "description": "PDF, JPEG, PNG, or WebP. Max 10MB."
+                        },
+                        {
+                          "key": "documentType",
+                          "value": "incorporation",
+                          "type": "text",
+                          "description": "incorporation | gst | iec | msme | other"
+                        },
+                        {
+                          "key": "label",
+                          "value": "",
+                          "type": "text",
+                          "description": "Required when documentType=other (Please Specify The Document)."
+                        }
+                      ]
+                    },
+                    "url": "{{baseUrl}}/api/corporate/onboarding/documents",
+                    "description": "All document types are optional. Re-uploading incorporation/gst/iec/msme replaces the previous file. other can be uploaded multiple times."
+                  }
+                },
+                {
+                  "name": "3. Delete organization document",
+                  "request": {
+                    "auth": {
+                      "type": "bearer",
+                      "bearer": [
+                        {
+                          "key": "token",
+                          "value": "{{corporateAccessToken}}",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "method": "DELETE",
+                    "header": [],
+                    "url": "{{baseUrl}}/api/corporate/onboarding/documents/1",
+                    "description": "Trash icon on an uploaded file. Replace 1 with data.documents[].id from status."
+                  }
+                },
+                {
+                  "name": "4. Complete organization documents",
+                  "request": {
+                    "auth": {
+                      "type": "bearer",
+                      "bearer": [
+                        {
+                          "key": "token",
+                          "value": "{{corporateAccessToken}}",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "method": "POST",
+                    "header": [
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      }
+                    ],
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{}"
+                    },
+                    "url": "{{baseUrl}}/api/corporate/onboarding/documents/complete",
+                    "description": "Save And Continue. Requires CIN verified. Documents are optional, so this can complete with zero files. Marks Organization Doc. Complete."
+                  }
+                }
+              ]
+            },
+            {
+              "name": "4. Company Profile Media",
+              "description": "Step 4 of 7. Branding, business info, contact, media, then complete.",
+              "item": [
+                {
+                  "name": "Masters",
+                  "request": {
+                    "auth": {
+                      "type": "bearer",
+                      "bearer": [
+                        {
+                          "key": "token",
+                          "value": "{{corporateAccessToken}}",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "method": "GET",
+                    "header": [],
+                    "url": "{{baseUrl}}/api/corporate/onboarding/masters",
+                    "description": "businessTypes (Goods/Services), industries + subCategories, operatingGeographies, turnoverBands."
+                  }
+                },
+                {
+                  "name": "Get company profile",
+                  "request": {
+                    "auth": {
+                      "type": "bearer",
+                      "bearer": [
+                        {
+                          "key": "token",
+                          "value": "{{corporateAccessToken}}",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "method": "GET",
+                    "header": [],
+                    "url": "{{baseUrl}}/api/corporate/onboarding/profile"
+                  }
+                },
+                {
+                  "name": "Save company profile",
+                  "request": {
+                    "auth": {
+                      "type": "bearer",
+                      "bearer": [
+                        {
+                          "key": "token",
+                          "value": "{{corporateAccessToken}}",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "method": "PUT",
+                    "header": [
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      }
+                    ],
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"companyName\": \"Zepto Limited\",\n  \"businessTypeId\": 1,\n  \"industryId\": 1,\n  \"subCategoryId\": 1,\n  \"turnoverBand\": \"below_5cr\",\n  \"description\": \"Describe your company, mission, products, and business operations.\",\n  \"establishedOn\": \"2015-03-14\",\n  \"contactPhone\": \"7777091021\",\n  \"businessEmail\": \"cosec@zeptonow.com\",\n  \"website\": \"https://zeptonow.com\",\n  \"linkedin\": \"https://linkedin.com/company/zepto\",\n  \"operatingGeographyIds\": [1, 2],\n  \"geographyOther\": \"\",\n  \"addressLine1\": \"Andheri East\",\n  \"state\": \"Maharashtra\",\n  \"city\": \"Mumbai\",\n  \"pinCode\": \"400059\",\n  \"youtubeUrl\": \"https://youtube.com/watch?v=example\"\n}"
+                    },
+                    "url": "{{baseUrl}}/api/corporate/onboarding/profile"
+                  }
+                },
+                {
+                  "name": "Upload profile media",
+                  "request": {
+                    "auth": {
+                      "type": "bearer",
+                      "bearer": [
+                        {
+                          "key": "token",
+                          "value": "{{corporateAccessToken}}",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "method": "POST",
+                    "header": [],
+                    "body": {
+                      "mode": "formdata",
+                      "formdata": [
+                        {
+                          "key": "file",
+                          "type": "file",
+                          "src": []
+                        },
+                        {
+                          "key": "kind",
+                          "value": "logo",
+                          "type": "text",
+                          "description": "logo | cover | video | presentation"
+                        }
+                      ]
+                    },
+                    "url": "{{baseUrl}}/api/corporate/onboarding/profile/media"
+                  }
+                },
+                {
+                  "name": "Complete company profile",
+                  "request": {
+                    "auth": {
+                      "type": "bearer",
+                      "bearer": [
+                        {
+                          "key": "token",
+                          "value": "{{corporateAccessToken}}",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "method": "POST",
+                    "header": [
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      }
+                    ],
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{}"
+                    },
+                    "url": "{{baseUrl}}/api/corporate/onboarding/profile/complete"
+                  }
+                }
+              ]
+            },
+            {
+              "name": "5. Business Overview & Capital",
+              "description": "Step 5 of 7. Sub-steps: Authorized share capital, Paid-up share capital (amount cannot exceed authorized), Shareholder Information. Shareholders are stored only in corporate_investors (same table as Manage Investors). Adding a shareholder also creates/reuses an investors + users identity. Total paid-up value of shareholders cannot exceed authorized capital.",
+              "item": [
+                {
+                  "name": "Get capital",
+                  "request": {
+                    "auth": {
+                      "type": "bearer",
+                      "bearer": [
+                        {
+                          "key": "token",
+                          "value": "{{corporateAccessToken}}",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "method": "GET",
+                    "header": [],
+                    "url": "{{baseUrl}}/api/corporate/onboarding/capital",
+                    "description": "Returns authorized, paid-up, shareholders, and sub-step tracker."
+                  }
+                },
+                {
+                  "name": "Save authorized share capital",
+                  "request": {
+                    "auth": {
+                      "type": "bearer",
+                      "bearer": [
+                        {
+                          "key": "token",
+                          "value": "{{corporateAccessToken}}",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "method": "PUT",
+                    "header": [],
+                    "body": {
+                      "mode": "formdata",
+                      "formdata": [
+                        {
+                          "key": "numberOfShares",
+                          "value": "1000000",
+                          "type": "text",
+                          "description": "Number of shares authorized"
+                        },
+                        {
+                          "key": "faceValuePerShare",
+                          "value": "10",
+                          "type": "text",
+                          "description": "Nominal value per share. Amount is calculated as shares x face value."
+                        },
+                        {
+                          "key": "currency",
+                          "value": "INR",
+                          "type": "text"
+                        },
+                        {
+                          "key": "file",
+                          "type": "file",
+                          "src": [],
+                          "description": "Optional MOA/incorporation document"
+                        }
+                      ]
+                    },
+                    "url": "{{baseUrl}}/api/corporate/onboarding/capital/authorized",
+                    "description": "Same form as the UI: number of shares, face value, optional supporting document. JSON without a file also works."
+                  }
+                },
+                {
+                  "name": "Save paid-up share capital",
+                  "request": {
+                    "auth": {
+                      "type": "bearer",
+                      "bearer": [
+                        {
+                          "key": "token",
+                          "value": "{{corporateAccessToken}}",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "method": "PUT",
+                    "header": [],
+                    "body": {
+                      "mode": "formdata",
+                      "formdata": [
+                        {
+                          "key": "numberOfShares",
+                          "value": "750000",
+                          "type": "text",
+                          "description": "Number of shares paid-up. Amount is calculated from authorized face value."
+                        },
+                        {
+                          "key": "currency",
+                          "value": "INR",
+                          "type": "text"
+                        },
+                        {
+                          "key": "file",
+                          "type": "file",
+                          "src": [],
+                          "description": "Optional shareholding certificate"
+                        }
+                      ]
+                    },
+                    "url": "{{baseUrl}}/api/corporate/onboarding/capital/paid-up",
+                    "description": "Same form as the UI: paid-up share count plus optional supporting document. Paid-up shares/amount cannot exceed authorized."
+                  }
+                },
+                {
+                  "name": "Download shareholders template",
+                  "request": {
+                    "auth": {
+                      "type": "bearer",
+                      "bearer": [
+                        {
+                          "key": "token",
+                          "value": "{{corporateAccessToken}}",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "method": "GET",
+                    "header": [],
+                    "url": "{{baseUrl}}/api/corporate/onboarding/capital/shareholders/template",
+                    "description": "Excel template with all Shareholder Information columns: fullName, category, pan, mobile, email, isin, instrumentType, instrumentClass, numberOfShares, faceValuePerShare, currentValuePerShare."
+                  }
+                },
+                {
+                  "name": "Upload shareholders Excel",
+                  "request": {
+                    "auth": {
+                      "type": "bearer",
+                      "bearer": [
+                        {
+                          "key": "token",
+                          "value": "{{corporateAccessToken}}",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "method": "POST",
+                    "header": [],
+                    "body": {
+                      "mode": "formdata",
+                      "formdata": [
+                        {
+                          "key": "file",
+                          "type": "file",
+                          "src": []
+                        }
+                      ]
+                    },
+                    "url": "{{baseUrl}}/api/corporate/onboarding/capital/shareholders/upload",
+                    "description": "Upload the filled .xlsx or CSV. Same fields and validation as single add. Replaces the current corporate_investors list for this company. Each row creates/reuses an investors identity and one corporate_investors row."
+                  }
+                },
+                {
+                  "name": "Add shareholder",
+                  "request": {
+                    "auth": {
+                      "type": "bearer",
+                      "bearer": [
+                        {
+                          "key": "token",
+                          "value": "{{corporateAccessToken}}",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "method": "POST",
+                    "header": [
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      }
+                    ],
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"fullName\": \"Amit Goyal\",\n  \"category\": \"individual\",\n  \"pan\": \"ABCDE1234F\",\n  \"mobile\": \"9876543210\",\n  \"email\": \"amit@example.com\",\n  \"isin\": \"INE001A01036\",\n  \"instrumentType\": \"equity\",\n  \"instrumentClass\": \"equity_shares\",\n  \"numberOfShares\": 220,\n  \"faceValuePerShare\": 10,\n  \"currentValuePerShare\": 125\n}"
+                    },
+                    "url": "{{baseUrl}}/api/corporate/onboarding/capital/shareholders",
+                    "description": "Creates/updates one corporate_investors row and creates/reuses an investors identity. shareholder.id is corporate_investors.id (same as Manage Investors). totalPaidUpValue = numberOfShares * faceValuePerShare. Sum of paid-up values cannot exceed authorized share capital. category: individual | company. instrumentType: equity | preference | hybrid. instrumentClass: equity_shares | ccps | ocd | preference_shares."
+                  }
+                },
+                {
+                  "name": "Update shareholder",
+                  "request": {
+                    "auth": {
+                      "type": "bearer",
+                      "bearer": [
+                        {
+                          "key": "token",
+                          "value": "{{corporateAccessToken}}",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "method": "PUT",
+                    "header": [
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      }
+                    ],
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"fullName\": \"Amit Goyal\",\n  \"category\": \"individual\",\n  \"pan\": \"ABCDE1234F\",\n  \"mobile\": \"9876543210\",\n  \"email\": \"amit@example.com\",\n  \"isin\": \"INE001A01036\",\n  \"instrumentType\": \"equity\",\n  \"instrumentClass\": \"equity_shares\",\n  \"numberOfShares\": 250,\n  \"faceValuePerShare\": 10,\n  \"currentValuePerShare\": 130\n}"
+                    },
+                    "url": "{{baseUrl}}/api/corporate/onboarding/capital/shareholders/1"
+                  }
+                },
+                {
+                  "name": "Complete business overview",
+                  "request": {
+                    "auth": {
+                      "type": "bearer",
+                      "bearer": [
+                        {
+                          "key": "token",
+                          "value": "{{corporateAccessToken}}",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "method": "POST",
+                    "header": [
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      }
+                    ],
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{}"
+                    },
+                    "url": "{{baseUrl}}/api/corporate/onboarding/capital/complete",
+                    "description": "Requires authorized + paid-up + at least one shareholder. Supporting documents are optional."
+                  }
+                }
+              ]
+            },
+            {
+              "name": "6. Financial Information",
+              "description": "Step 6 of 7. Upload financial documents by type, FY, and reporting period. Continue after at least one file. Requires Business Overview & Capital complete.",
+              "item": [
+                {
+                  "name": "Masters",
+                  "request": {
+                    "auth": {
+                      "type": "bearer",
+                      "bearer": [
+                        {
+                          "key": "token",
+                          "value": "{{corporateAccessToken}}",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "method": "GET",
+                    "header": [],
+                    "url": "{{baseUrl}}/api/corporate/onboarding/masters",
+                    "description": "Use financialDocumentTypes, financialYears, financialReportingPeriods for the dropdowns."
+                  }
+                },
+                {
+                  "name": "Get financials",
+                  "request": {
+                    "auth": {
+                      "type": "bearer",
+                      "bearer": [
+                        {
+                          "key": "token",
+                          "value": "{{corporateAccessToken}}",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "method": "GET",
+                    "header": [],
+                    "url": "{{baseUrl}}/api/corporate/onboarding/financials",
+                    "description": "Review list: document type, date, file size, view URL."
+                  }
+                },
+                {
+                  "name": "Save document",
+                  "request": {
+                    "auth": {
+                      "type": "bearer",
+                      "bearer": [
+                        {
+                          "key": "token",
+                          "value": "{{corporateAccessToken}}",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "method": "POST",
+                    "header": [],
+                    "body": {
+                      "mode": "formdata",
+                      "formdata": [
+                        {
+                          "key": "documentType",
+                          "value": "profit_loss",
+                          "type": "text",
+                          "description": "profit_loss | balance_sheet | cash_flow | auditor_report | income_tax_return | gst_return | bank_statement | annual_report | other"
+                        },
+                        {
+                          "key": "financialYear",
+                          "value": "2025-26",
+                          "type": "text"
+                        },
+                        {
+                          "key": "reportingPeriod",
+                          "value": "annual",
+                          "type": "text",
+                          "description": "annual | half_yearly | q1 | q2 | q3 | q4"
+                        },
+                        {
+                          "key": "audited",
+                          "value": "true",
+                          "type": "text",
+                          "description": "Optional. Defaults true for auditor_report and annual_report."
+                        },
+                        {
+                          "key": "file",
+                          "type": "file",
+                          "src": []
+                        }
+                      ]
+                    },
+                    "url": "{{baseUrl}}/api/corporate/onboarding/financials/documents",
+                    "description": "Save Document. Excel P&L/Balance Sheet files are parsed for the eye-icon preview."
+                  }
+                },
+                {
+                  "name": "View document preview",
+                  "request": {
+                    "auth": {
+                      "type": "bearer",
+                      "bearer": [
+                        {
+                          "key": "token",
+                          "value": "{{corporateAccessToken}}",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "method": "GET",
+                    "header": [],
+                    "url": "{{baseUrl}}/api/corporate/onboarding/financials/documents/1",
+                    "description": "Eye-icon preview: particulars/amount table when the file is Excel."
+                  }
+                },
+                {
+                  "name": "Delete document",
+                  "request": {
+                    "auth": {
+                      "type": "bearer",
+                      "bearer": [
+                        {
+                          "key": "token",
+                          "value": "{{corporateAccessToken}}",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "method": "DELETE",
+                    "header": [],
+                    "url": "{{baseUrl}}/api/corporate/onboarding/financials/documents/1"
+                  }
+                },
+                {
+                  "name": "Complete financials",
+                  "request": {
+                    "auth": {
+                      "type": "bearer",
+                      "bearer": [
+                        {
+                          "key": "token",
+                          "value": "{{corporateAccessToken}}",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "method": "POST",
+                    "header": [
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      }
+                    ],
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{}"
+                    },
+                    "url": "{{baseUrl}}/api/corporate/onboarding/financials/complete",
+                    "description": "Continue. Requires at least one uploaded document."
+                  }
+                }
+              ]
+            },
+            {
+              "name": "7. Debt Structure",
+              "description": "Final step. Upload CIBIL (required). Credit documents and supporting documents are optional (25MB). Continue finishes onboarding and unlocks Home.",
+              "item": [
+                {
+                  "name": "Get debt",
+                  "request": {
+                    "auth": {
+                      "type": "bearer",
+                      "bearer": [
+                        {
+                          "key": "token",
+                          "value": "{{corporateAccessToken}}",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "method": "GET",
+                    "header": [],
+                    "url": "{{baseUrl}}/api/corporate/onboarding/debt",
+                    "description": "Review list plus cibil / financialDocuments / supportingDocuments. Dropdowns are also on GET /onboarding/masters as debtDocumentCategories."
+                  }
+                },
+                {
+                  "name": "Upload CIBIL report",
+                  "request": {
+                    "auth": {
+                      "type": "bearer",
+                      "bearer": [
+                        {
+                          "key": "token",
+                          "value": "{{corporateAccessToken}}",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "method": "POST",
+                    "header": [],
+                    "body": {
+                      "mode": "formdata",
+                      "formdata": [
+                        {
+                          "key": "category",
+                          "value": "cibil",
+                          "type": "text"
+                        },
+                        {
+                          "key": "documentType",
+                          "value": "cibil_report",
+                          "type": "text"
+                        },
+                        {
+                          "key": "file",
+                          "type": "file",
+                          "src": []
+                        }
+                      ]
+                    },
+                    "url": "{{baseUrl}}/api/corporate/onboarding/debt/documents"
+                  }
+                },
+                {
+                  "name": "Upload financial document",
+                  "request": {
+                    "auth": {
+                      "type": "bearer",
+                      "bearer": [
+                        {
+                          "key": "token",
+                          "value": "{{corporateAccessToken}}",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "method": "POST",
+                    "header": [],
+                    "body": {
+                      "mode": "formdata",
+                      "formdata": [
+                        {
+                          "key": "category",
+                          "value": "financial",
+                          "type": "text"
+                        },
+                        {
+                          "key": "documentType",
+                          "value": "credit_rating",
+                          "type": "text",
+                          "description": "credit_rating | existing_loan_summary | debt_statement | bank_liability | other"
+                        },
+                        {
+                          "key": "file",
+                          "type": "file",
+                          "src": []
+                        }
+                      ]
+                    },
+                    "url": "{{baseUrl}}/api/corporate/onboarding/debt/documents",
+                    "description": "Optional. Max 25MB."
+                  }
+                },
+                {
+                  "name": "Upload supporting document",
+                  "request": {
+                    "auth": {
+                      "type": "bearer",
+                      "bearer": [
+                        {
+                          "key": "token",
+                          "value": "{{corporateAccessToken}}",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "method": "POST",
+                    "header": [],
+                    "body": {
+                      "mode": "formdata",
+                      "formdata": [
+                        {
+                          "key": "category",
+                          "value": "supporting",
+                          "type": "text"
+                        },
+                        {
+                          "key": "documentType",
+                          "value": "itr",
+                          "type": "text",
+                          "description": "itr | loan_agreements | sanction_letters | bank_statements | emi_statements | credit_facility_letters | other"
+                        },
+                        {
+                          "key": "file",
+                          "type": "file",
+                          "src": []
+                        }
+                      ]
+                    },
+                    "url": "{{baseUrl}}/api/corporate/onboarding/debt/documents",
+                    "description": "Optional. Max 25MB. For other, send label."
+                  }
+                },
+                {
+                  "name": "Delete document",
+                  "request": {
+                    "auth": {
+                      "type": "bearer",
+                      "bearer": [
+                        {
+                          "key": "token",
+                          "value": "{{corporateAccessToken}}",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "method": "DELETE",
+                    "header": [],
+                    "url": "{{baseUrl}}/api/corporate/onboarding/debt/documents/1"
+                  }
+                },
+                {
+                  "name": "Complete onboarding",
+                  "request": {
+                    "auth": {
+                      "type": "bearer",
+                      "bearer": [
+                        {
+                          "key": "token",
+                          "value": "{{corporateAccessToken}}",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "method": "POST",
+                    "header": [
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      }
+                    ],
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{}"
+                    },
+                    "url": "{{baseUrl}}/api/corporate/onboarding/debt/complete",
+                    "description": "Continue. Requires CIBIL. Marks onboarding complete so Home can show Business Overview Completed 100%."
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
           "name": "KYC",
           "description": "Progressive KYC flow. Requires Bearer accessToken and completed signup.",
           "item": [
@@ -3024,33 +4150,6 @@
                   "raw": "{\n  \"aadhaar\": \"123456789012\",\n  \"otp\": \"123456\"\n}"
                 },
                 "url": "{{baseUrl}}/api/corporate/kyc/aadhaar/verify"
-              }
-            },
-            {
-              "name": "PAN — verify",
-              "request": {
-                "auth": {
-                  "type": "bearer",
-                  "bearer": [
-                    {
-                      "key": "token",
-                      "value": "{{corporateAccessToken}}",
-                      "type": "string"
-                    }
-                  ]
-                },
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"pan\": \"ABCDE1234F\"\n}"
-                },
-                "url": "{{baseUrl}}/api/corporate/kyc/pan/verify"
               }
             },
             {
@@ -3292,7 +4391,7 @@
                 "method": "GET",
                 "header": [],
                 "url": "{{baseUrl}}/api/corporate/dashboard",
-                "description": "Profile completion, investor metrics, shareholding, services, announcements."
+                "description": "profile.percentage is onboarding progress from completed steps (completedSteps / 7 * 100). Also returns currentStepKey/currentStepLabel for the Continue CTA. Investor metrics, shareholding, services, announcements."
               }
             }
           ]

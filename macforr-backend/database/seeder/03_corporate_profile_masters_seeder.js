@@ -113,24 +113,28 @@ exports.seed = async function (knex) {
 
   await upsertLookup(knex, 'business_types', [
     {
-      name: 'Product & Services',
-      slug: 'product-services',
-      description: 'Offers both products and services.',
+      name: 'Goods',
+      slug: 'goods',
+      description: 'Company sells products or goods.',
       display_order: 1,
-    },
-    {
-      name: 'Product',
-      slug: 'product',
-      description: 'Product-focused business.',
-      display_order: 2,
     },
     {
       name: 'Services',
       slug: 'services',
-      description: 'Service-focused business.',
-      display_order: 3,
+      description: 'Company provides services.',
+      display_order: 2,
     },
   ]);
+
+  const hasGeoTable = await knex.schema.hasTable('operating_geographies');
+  if (hasGeoTable) {
+    await upsertLookup(knex, 'operating_geographies', [
+      { name: 'Mumbai', slug: 'mumbai', display_order: 1 },
+      { name: 'Maharashtra', slug: 'maharashtra', display_order: 2 },
+      { name: 'International', slug: 'international', display_order: 3 },
+      { name: 'Other', slug: 'other', display_order: 4 },
+    ]);
+  }
 
   await upsertLookup(knex, 'coverages', [
     { name: 'Bengaluru', slug: 'bengaluru', display_order: 1 },

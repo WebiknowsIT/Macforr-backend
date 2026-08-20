@@ -8,6 +8,11 @@ const UPLOAD_ROOT = path.join(__dirname, '..', '..', '..', 'uploads');
 const CORPORATE_CARDS_DIR = path.join(UPLOAD_ROOT, 'corporate-cards');
 const ORDER_DOCUMENTS_DIR = path.join(UPLOAD_ROOT, 'order-documents');
 const CORPORATE_PROFILE_DOCS_DIR = path.join(UPLOAD_ROOT, 'corporate-profile-docs');
+const ONBOARDING_SIGNATURES_DIR = path.join(UPLOAD_ROOT, 'onboarding-signatures');
+const ONBOARDING_DOCUMENTS_DIR = path.join(UPLOAD_ROOT, 'onboarding-documents');
+const ONBOARDING_PROFILE_DIR = path.join(UPLOAD_ROOT, 'onboarding-profile');
+const ONBOARDING_FINANCIALS_DIR = path.join(UPLOAD_ROOT, 'onboarding-financials');
+const ONBOARDING_DEBT_DIR = path.join(UPLOAD_ROOT, 'onboarding-debt');
 const LOANS_DIR = path.join(UPLOAD_ROOT, 'loans');
 const CORPORATES_DIR = path.join(UPLOAD_ROOT, 'corporates');
 const INVESTORS_DIR = path.join(UPLOAD_ROOT, 'investors');
@@ -30,6 +35,11 @@ function ensureUploadDirs() {
     CORPORATE_CARDS_DIR,
     ORDER_DOCUMENTS_DIR,
     CORPORATE_PROFILE_DOCS_DIR,
+    ONBOARDING_SIGNATURES_DIR,
+    ONBOARDING_DOCUMENTS_DIR,
+    ONBOARDING_PROFILE_DIR,
+    ONBOARDING_FINANCIALS_DIR,
+    ONBOARDING_DEBT_DIR,
     LOANS_DIR,
     CORPORATES_DIR,
     INVESTORS_DIR,
@@ -133,6 +143,443 @@ const uploadCorporateProfileDocumentPdf = multer({
     fileSize: 10 * 1024 * 1024,
   },
 }).single('file');
+
+const SIGNATURE_MIME_TYPES = new Set(['image/jpeg', 'image/jpg', 'image/png', 'image/webp']);
+
+const signatureStorage = multer.diskStorage({
+  destination(_req, _file, cb) {
+    ensureUploadDirs();
+    cb(null, ONBOARDING_SIGNATURES_DIR);
+  },
+  filename(_req, file, cb) {
+    const ext = path.extname(file.originalname || '').toLowerCase() || '.png';
+    const safeExt = /^\.(jpe?g|png|webp)$/i.test(ext) ? ext : '.png';
+    const unique = `${Date.now()}-${Math.round(Math.random() * 1e9)}`;
+    cb(null, `${unique}${safeExt}`);
+  },
+});
+
+function signatureFileFilter(_req, file, cb) {
+  if (!SIGNATURE_MIME_TYPES.has(file.mimetype)) {
+    cb(new AppError('Signature must be a JPEG, PNG, or WebP image.', 400));
+    return;
+  }
+  cb(null, true);
+}
+
+const uploadOnboardingSignatureImage = multer({
+  storage: signatureStorage,
+  fileFilter: signatureFileFilter,
+  limits: {
+    fileSize: 5 * 1024 * 1024,
+  },
+}).single('file');
+
+function handleMulterUpload(upload, sizeMessage) {
+  return (req, res, next) => {
+    upload(req, res, (error) => {
+      if (!error) {
+        return next();
+      }
+
+      if (error.code === 'LIMIT_FILE_SIZE') {
+        return res.status(400).json({
+          success: false,
+          message: sizeMessage,
+        });
+      }
+
+      return res.status(error.statusCode || 400).json({
+        success: false,
+        message: error.message || 'Unable to upload file.',
+      });
+    });
+  };
+}
+
+function buildOnboardingSignatureUrl(_req, filename) {
+  return `/uploads/onboarding-signatures/${filename}`;
+}
+
+function extractOnboardingSignatureFilename(fileUrl) {
+  if (!fileUrl || typeof fileUrl !== 'string') return null;
+
+  const marker = '/uploads/onboarding-signatures/';
+  const index = fileUrl.indexOf(marker);
+  if (index === -1) return null;
+
+  const filename = fileUrl.slice(index + marker.length).split('?')[0].split('#')[0];
+  if (
+    !filename ||
+    filename.includes('..') ||
+    filename.includes('/') ||
+    filename.includes('\\')
+  ) {
+    return null;
+  }
+
+  return filename;
+}
+
+function deleteLocalOnboardingSignature(fileUrl) {
+  const filename = extractOnboardingSignatureFilename(fileUrl);
+  if (!filename) return false;
+
+  const absolutePath = path.join(ONBOARDING_SIGNATURES_DIR, filename);
+  if (!fs.existsSync(absolutePath)) return false;
+
+  try {
+    fs.unlinkSync(absolutePath);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+const ORG_DOC_MIME_TYPES = new Set([
+  'application/pdf',
+  'image/jpeg',
+  'image/jpg',
+  'image/png',
+  'image/webp',
+]);
+
+const orgDocStorage = multer.diskStorage({
+  destination(_req, _file, cb) {
+    ensureUploadDirs();
+    cb(null, ONBOARDING_DOCUMENTS_DIR);
+  },
+  filename(_req, file, cb) {
+    const ext = path.extname(file.originalname || '').toLowerCase() || '.pdf';
+    const safeExt = /^\.(pdf|jpe?g|png|webp)$/i.test(ext) ? ext : '.pdf';
+    const unique = `${Date.now()}-${Math.round(Math.random() * 1e9)}`;
+    cb(null, `${unique}${safeExt}`);
+  },
+});
+
+function orgDocFileFilter(_req, file, cb) {
+  if (!ORG_DOC_MIME_TYPES.has(file.mimetype)) {
+    cb(new AppError('Organization documents must be PDF, JPEG, PNG, or WebP.', 400));
+    return;
+  }
+  cb(null, true);
+}
+
+const uploadOnboardingOrganizationDocument = multer({
+  storage: orgDocStorage,
+  fileFilter: orgDocFileFilter,
+  limits: {
+    fileSize: 10 * 1024 * 1024,
+  },
+}).single('file');
+
+function buildOnboardingDocumentUrl(_req, filename) {
+  return `/uploads/onboarding-documents/${filename}`;
+}
+
+function extractOnboardingDocumentFilename(fileUrl) {
+  if (!fileUrl || typeof fileUrl !== 'string') return null;
+
+  const marker = '/uploads/onboarding-documents/';
+  const index = fileUrl.indexOf(marker);
+  if (index === -1) return null;
+
+  const filename = fileUrl.slice(index + marker.length).split('?')[0].split('#')[0];
+  if (
+    !filename ||
+    filename.includes('..') ||
+    filename.includes('/') ||
+    filename.includes('\\')
+  ) {
+    return null;
+  }
+
+  return filename;
+}
+
+function deleteLocalOnboardingDocument(fileUrl) {
+  const filename = extractOnboardingDocumentFilename(fileUrl);
+  if (!filename) return false;
+
+  const absolutePath = path.join(ONBOARDING_DOCUMENTS_DIR, filename);
+  if (!fs.existsSync(absolutePath)) return false;
+
+  try {
+    fs.unlinkSync(absolutePath);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+const SHAREHOLDER_CSV_MIME_TYPES = new Set([
+  'text/csv',
+  'application/csv',
+  'text/plain',
+  'application/vnd.ms-excel',
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  'application/octet-stream',
+]);
+
+const shareholderCsvStorage = multer.diskStorage({
+  destination(_req, _file, cb) {
+    ensureUploadDirs();
+    cb(null, ONBOARDING_DOCUMENTS_DIR);
+  },
+  filename(_req, file, cb) {
+    const ext = path.extname(file.originalname || '').toLowerCase();
+    const safeExt = ['.csv', '.txt', '.xlsx', '.xls'].includes(ext) ? ext : '.xlsx';
+    const unique = `${Date.now()}-${Math.round(Math.random() * 1e9)}`;
+    cb(null, `${unique}${safeExt}`);
+  },
+});
+
+function shareholderCsvFileFilter(_req, file, cb) {
+  const ext = path.extname(file.originalname || '').toLowerCase();
+  if (ext && !['.csv', '.txt', '.xlsx', '.xls'].includes(ext)) {
+    cb(new AppError('Shareholder file must be an Excel (.xlsx) or CSV file.', 400));
+    return;
+  }
+  if (file.mimetype && !SHAREHOLDER_CSV_MIME_TYPES.has(file.mimetype)) {
+    cb(new AppError('Shareholder file must be an Excel (.xlsx) or CSV file.', 400));
+    return;
+  }
+  cb(null, true);
+}
+
+const uploadOnboardingShareholderCsv = multer({
+  storage: shareholderCsvStorage,
+  fileFilter: shareholderCsvFileFilter,
+  limits: {
+    fileSize: 5 * 1024 * 1024,
+  },
+}).single('file');
+
+const PROFILE_MEDIA_MIME_TYPES = new Set([
+  'image/jpeg',
+  'image/jpg',
+  'image/png',
+  'image/webp',
+  'application/pdf',
+  'video/mp4',
+  'video/quicktime',
+  'video/webm',
+]);
+
+const profileMediaStorage = multer.diskStorage({
+  destination(_req, _file, cb) {
+    ensureUploadDirs();
+    cb(null, ONBOARDING_PROFILE_DIR);
+  },
+  filename(_req, file, cb) {
+    const ext = path.extname(file.originalname || '').toLowerCase() || '.bin';
+    const safeExt = /^\.(jpe?g|png|webp|pdf|mp4|mov|webm)$/i.test(ext) ? ext : '.bin';
+    const unique = `${Date.now()}-${Math.round(Math.random() * 1e9)}`;
+    cb(null, `${unique}${safeExt}`);
+  },
+});
+
+function profileMediaFileFilter(_req, file, cb) {
+  if (!PROFILE_MEDIA_MIME_TYPES.has(file.mimetype)) {
+    cb(new AppError('File must be an image, PDF, or video (mp4/mov/webm).', 400));
+    return;
+  }
+  cb(null, true);
+}
+
+const uploadOnboardingProfileMedia = multer({
+  storage: profileMediaStorage,
+  fileFilter: profileMediaFileFilter,
+  limits: {
+    fileSize: 25 * 1024 * 1024,
+  },
+}).single('file');
+
+function buildOnboardingProfileMediaUrl(_req, filename) {
+  return `/uploads/onboarding-profile/${filename}`;
+}
+
+function extractOnboardingProfileFilename(fileUrl) {
+  if (!fileUrl || typeof fileUrl !== 'string') return null;
+
+  const marker = '/uploads/onboarding-profile/';
+  const index = fileUrl.indexOf(marker);
+  if (index === -1) return null;
+
+  const filename = fileUrl.slice(index + marker.length).split('?')[0].split('#')[0];
+  if (
+    !filename ||
+    filename.includes('..') ||
+    filename.includes('/') ||
+    filename.includes('\\')
+  ) {
+    return null;
+  }
+
+  return filename;
+}
+
+function deleteLocalOnboardingProfileMedia(fileUrl) {
+  const filename = extractOnboardingProfileFilename(fileUrl);
+  if (!filename) return false;
+
+  const absolutePath = path.join(ONBOARDING_PROFILE_DIR, filename);
+  if (!fs.existsSync(absolutePath)) return false;
+
+  try {
+    fs.unlinkSync(absolutePath);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+const FINANCIAL_DOC_MIME_TYPES = new Set([
+  'application/pdf',
+  'application/vnd.ms-excel',
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  'text/csv',
+  'application/csv',
+  'text/plain',
+  'image/jpeg',
+  'image/jpg',
+  'image/png',
+  'image/webp',
+  'application/octet-stream',
+]);
+
+const financialDocStorage = multer.diskStorage({
+  destination(_req, _file, cb) {
+    ensureUploadDirs();
+    cb(null, ONBOARDING_FINANCIALS_DIR);
+  },
+  filename(_req, file, cb) {
+    const ext = path.extname(file.originalname || '').toLowerCase() || '.bin';
+    const safeExt = /^\.(pdf|xlsx|xls|csv|jpe?g|png|webp)$/i.test(ext) ? ext : '.bin';
+    const unique = `${Date.now()}-${Math.round(Math.random() * 1e9)}`;
+    cb(null, `${unique}${safeExt}`);
+  },
+});
+
+function financialDocFileFilter(_req, file, cb) {
+  const ext = path.extname(file.originalname || '').toLowerCase();
+  if (ext && !['.pdf', '.xlsx', '.xls', '.csv', '.jpg', '.jpeg', '.png', '.webp'].includes(ext)) {
+    cb(new AppError('Financial documents must be PDF, Excel, CSV, or an image.', 400));
+    return;
+  }
+  if (file.mimetype && !FINANCIAL_DOC_MIME_TYPES.has(file.mimetype)) {
+    cb(new AppError('Financial documents must be PDF, Excel, CSV, or an image.', 400));
+    return;
+  }
+  cb(null, true);
+}
+
+const uploadOnboardingFinancialDocument = multer({
+  storage: financialDocStorage,
+  fileFilter: financialDocFileFilter,
+  limits: {
+    fileSize: 10 * 1024 * 1024,
+  },
+}).single('file');
+
+const debtDocStorage = multer.diskStorage({
+  destination(_req, _file, cb) {
+    ensureUploadDirs();
+    cb(null, ONBOARDING_DEBT_DIR);
+  },
+  filename(_req, file, cb) {
+    const ext = path.extname(file.originalname || '').toLowerCase() || '.bin';
+    const safeExt = /^\.(pdf|xlsx|xls|csv|jpe?g|png|webp)$/i.test(ext) ? ext : '.bin';
+    const unique = `${Date.now()}-${Math.round(Math.random() * 1e9)}`;
+    cb(null, `${unique}${safeExt}`);
+  },
+});
+
+const uploadOnboardingDebtDocument = multer({
+  storage: debtDocStorage,
+  fileFilter: financialDocFileFilter,
+  limits: {
+    fileSize: 25 * 1024 * 1024,
+  },
+}).single('file');
+
+function buildOnboardingFinancialUrl(_req, filename) {
+  return `/uploads/onboarding-financials/${filename}`;
+}
+
+function extractOnboardingFinancialFilename(fileUrl) {
+  if (!fileUrl || typeof fileUrl !== 'string') return null;
+
+  const marker = '/uploads/onboarding-financials/';
+  const index = fileUrl.indexOf(marker);
+  if (index === -1) return null;
+
+  const filename = fileUrl.slice(index + marker.length).split('?')[0].split('#')[0];
+  if (
+    !filename ||
+    filename.includes('..') ||
+    filename.includes('/') ||
+    filename.includes('\\')
+  ) {
+    return null;
+  }
+
+  return filename;
+}
+
+function deleteLocalOnboardingFinancial(fileUrl) {
+  const filename = extractOnboardingFinancialFilename(fileUrl);
+  if (!filename) return false;
+
+  const absolutePath = path.join(ONBOARDING_FINANCIALS_DIR, filename);
+  if (!fs.existsSync(absolutePath)) return false;
+
+  try {
+    fs.unlinkSync(absolutePath);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function buildOnboardingDebtUrl(_req, filename) {
+  return `/uploads/onboarding-debt/${filename}`;
+}
+
+function extractOnboardingDebtFilename(fileUrl) {
+  if (!fileUrl || typeof fileUrl !== 'string') return null;
+
+  const marker = '/uploads/onboarding-debt/';
+  const index = fileUrl.indexOf(marker);
+  if (index === -1) return null;
+
+  const filename = fileUrl.slice(index + marker.length).split('?')[0].split('#')[0];
+  if (
+    !filename ||
+    filename.includes('..') ||
+    filename.includes('/') ||
+    filename.includes('\\')
+  ) {
+    return null;
+  }
+
+  return filename;
+}
+
+function deleteLocalOnboardingDebt(fileUrl) {
+  const filename = extractOnboardingDebtFilename(fileUrl);
+  if (!filename) return false;
+
+  const absolutePath = path.join(ONBOARDING_DEBT_DIR, filename);
+  if (!fs.existsSync(absolutePath)) return false;
+
+  try {
+    fs.unlinkSync(absolutePath);
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 const loanLogoStorage = multer.diskStorage({
   destination(_req, _file, cb) {
@@ -399,12 +846,29 @@ module.exports = {
   uploadCorporateCardImage,
   uploadOrderDocumentPdf,
   uploadCorporateProfileDocumentPdf,
+  uploadOnboardingSignatureImage,
+  uploadOnboardingOrganizationDocument,
+  uploadOnboardingProfileMedia,
+  uploadOnboardingShareholderCsv,
+  uploadOnboardingFinancialDocument,
+  uploadOnboardingDebtDocument,
+  handleMulterUpload,
   uploadLoanLogoImage,
   uploadCorporateLogoImage,
   uploadInvestorLogoImage,
   buildUploadedFileUrl,
   buildCorporateProfileDocUrl,
+  buildOnboardingSignatureUrl,
+  buildOnboardingDocumentUrl,
+  buildOnboardingProfileMediaUrl,
+  buildOnboardingFinancialUrl,
+  buildOnboardingDebtUrl,
   buildLoanLogoUrl,
+  deleteLocalOnboardingSignature,
+  deleteLocalOnboardingDocument,
+  deleteLocalOnboardingProfileMedia,
+  deleteLocalOnboardingFinancial,
+  deleteLocalOnboardingDebt,
   buildCorporateLogoUrl,
   buildInvestorLogoUrl,
   toStoredUploadPath,

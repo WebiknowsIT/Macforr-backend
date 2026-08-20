@@ -1,7 +1,7 @@
 const db = require('../../../config/db');
 const AppError = require('../../../shared/errors/AppError');
 const { SIGNUP_STEP } = require('../constants/signupSteps');
-const { KYC_STEP } = require('../constants/kycSteps');
+const { getTrackerForCorporate } = require('./onboarding.service');
 
 async function loadCorporateByUserId(userId) {
   const user = await db('users')
@@ -25,37 +25,50 @@ async function loadCorporateByUserId(userId) {
   return { user, corporate };
 }
 
-function buildProfileCompletion(corporate) {
+async function buildProfileCompletion(corporate) {
   const signupCompleted = corporate.signup_step >= SIGNUP_STEP.COMPLETED;
-  const kycSubmitted = corporate.kyc_step >= KYC_STEP.SUBMITTED;
   const kycApproved = corporate.kyc_status === 'approved';
-
-  let percentage = 0;
-  let nextAction = 'complete_signup';
+  const tracker = await getTrackerForCorporate(corporate);
+  const onboardingComplete = tracker.completedSteps >= tracker.totalSteps || Boolean(tracker.debtComplete);
 
   if (!signupCompleted) {
-    percentage = Math.round((corporate.signup_step / SIGNUP_STEP.COMPLETED) * 30);
-    nextAction = 'complete_signup';
-  } else if (corporate.kyc_step < KYC_STEP.SUBMITTED) {
-    percentage = 30 + Math.round((corporate.kyc_step / KYC_STEP.SUBMITTED) * 70);
-    nextAction = 'complete_kyc';
-  } else if (!kycApproved) {
-    percentage = 100;
-    nextAction = 'await_kyc_review';
-  } else {
-    percentage = 100;
-    nextAction = 'done';
+    return {
+      percentage: Math.round((corporate.signup_step / SIGNUP_STEP.COMPLETED) * 100),
+      completedSteps: 0,
+      totalSteps: tracker.totalSteps,
+      remainingSteps: tracker.totalSteps,
+      currentStep: 1,
+      currentStepKey: tracker.currentStepKey,
+      currentStepLabel: tracker.currentStepLabel,
+      signupCompleted,
+      kycSubmitted: onboardingComplete,
+      kycApproved,
+      kycStatus: corporate.kyc_status,
+      signupStep: corporate.signup_step,
+      kycStep: corporate.kyc_step,
+      nextAction: 'complete_signup',
+    };
   }
 
   return {
-    percentage,
+    percentage: tracker.progressPercent,
+    completedSteps: tracker.completedSteps,
+    totalSteps: tracker.totalSteps,
+    remainingSteps: tracker.remainingSteps,
+    currentStep: tracker.currentStep,
+    currentStepKey: tracker.currentStepKey,
+    currentStepLabel: tracker.currentStepLabel,
     signupCompleted,
-    kycSubmitted,
+    kycSubmitted: onboardingComplete,
     kycApproved,
     kycStatus: corporate.kyc_status,
     signupStep: corporate.signup_step,
     kycStep: corporate.kyc_step,
-    nextAction,
+    nextAction: onboardingComplete
+      ? kycApproved
+        ? 'done'
+        : 'await_kyc_review'
+      : 'continue_onboarding',
   };
 }
 
@@ -209,7 +222,7 @@ async function getDashboard({ userId }) {
       corporateId: corporate.id,
       companyName: corporate.company_name,
       companyStatus: corporate.status,
-      ...buildProfileCompletion(corporate),
+      ...await buildProfileCompletion(corporate),
     },
     metrics: {
       ...metrics,
