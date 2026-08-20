@@ -80,6 +80,7 @@ export type CorporateCardUploadResponse = {
   message: string
   data: {
     url: string
+    path: string
     filename: string
     originalName: string
     mimeType: string

@@ -1,5 +1,6 @@
 const { AppError, createAuditLog, db } = require('./shared');
 const { getCompanyDetails } = require('./companiesService');
+const { resolvePublicUploadUrl } = require('../../../shared/middlewares/upload.middleware');
 
 const UNLISTED_SHARE_TYPES = ['unlisted_share'];
 const UNLISTED_SHARE_SOURCES = ['corporate', 'external', 'system'];
@@ -59,7 +60,7 @@ function formatUnlistedShareRow(row, pricingTiers = null) {
     companyId: row.unlisted_company_id,
     companyName: row.company_name || null,
     sectorName: row.sector_name || null,
-    companyLogoUrl: row.company_logo_url || null,
+    companyLogoUrl: resolvePublicUploadUrl(row.company_logo_url) || row.company_logo_url || null,
     corporateId: row.corporate_id,
     type: row.type,
     source: row.source,

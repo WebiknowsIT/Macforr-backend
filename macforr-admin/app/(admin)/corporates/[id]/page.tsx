@@ -2,10 +2,12 @@
 
 import Link from 'next/link'
 import { useEffect, useState, type ReactNode } from 'react'
-import { useParams, useRouter } from 'next/navigation'
-import { Building2, Pencil } from 'lucide-react'
+import { useParams } from 'next/navigation'
+import { ArrowLeft, Building2, Pencil } from 'lucide-react'
 import toast from 'react-hot-toast'
 
+import { CorporateDocumentsPanel } from '@/components/CorporateDocumentsPanel'
+import CorporateReelsSection from '@/components/CorporateReelsSection'
 import { StatusBadge } from '@/components/StatusBadge'
 import { Button } from '@/components/ui/button'
 import {
@@ -17,14 +19,10 @@ import {
 import { PageLoader } from '@/components/ui/page-loader'
 import { Separator } from '@/components/ui/separator'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import {
-  deleteCorporateDocument,
-  getCorporate,
-  uploadCorporateDocument,
-} from '@/services/admin-api/corporates'
-import type { AdminCorporate, CorporateDocumentItem } from '@/types/masters'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
+import { getCorporate } from '@/services/admin-api/corporates'
+import type { AdminCorporate } from '@/types/masters'
+import { resolveUploadUrl } from '@/lib/resolve-upload-url'
+import { formatHoldingMetaEntries } from '@/lib/corporate-form'
 
 function formatDate(value: string) {
   return new Date(value).toLocaleDateString('en-IN', {
@@ -53,13 +51,9 @@ function Field({ label, value }: { label: string; value: ReactNode }) {
 
 export default function CorporateDetailsPage() {
   const params = useParams<{ id: string }>()
-  const router = useRouter()
   const [corporate, setCorporate] = useState<AdminCorporate | null>(null)
   const [isLoading, setIsLoading] = useState(true)
-  const [docLabel, setDocLabel] = useState('')
-  const [docFile, setDocFile] = useState<File | null>(null)
-  const [isUploadingDoc, setIsUploadingDoc] = useState(false)
-  const [deletingDocId, setDeletingDocId] = useState<number | null>(null)
+  const [loadError, setLoadError] = useState<string | null>(null)
 
   async function reloadCorporate() {
     const response = await getCorporate(params.id)
@@ -69,14 +63,15 @@ export default function CorporateDetailsPage() {
   useEffect(() => {
     async function loadCorporate() {
       setIsLoading(true)
+      setLoadError(null)
       try {
         const response = await getCorporate(params.id)
         setCorporate(response.data)
       } catch (error) {
-        toast.error(
+        const message =
           error instanceof Error ? error.message : 'Unable to load corporate.'
-        )
-        router.push('/corporates')
+        setLoadError(message)
+        toast.error(message)
       } finally {
         setIsLoading(false)
       }
@@ -85,55 +80,23 @@ export default function CorporateDetailsPage() {
     if (params.id) {
       void loadCorporate()
     }
-  }, [params.id, router])
+  }, [params.id])
 
-  async function handleUploadDocument() {
-    if (!docFile) {
-      toast.error('Choose a PDF file to upload.')
-      return
-    }
-
-    setIsUploadingDoc(true)
-    try {
-      await uploadCorporateDocument(params.id, docFile, {
-        type: 'important',
-        label: docLabel.trim() || undefined,
-      })
-      toast.success('Important document uploaded.')
-      setDocFile(null)
-      setDocLabel('')
-      await reloadCorporate()
-    } catch (error) {
-      toast.error(
-        error instanceof Error ? error.message : 'Unable to upload document.'
-      )
-    } finally {
-      setIsUploadingDoc(false)
-    }
-  }
-
-  async function handleDeleteDocument(doc: CorporateDocumentItem) {
-    if (!doc.editable) {
-      toast.error('KYC documents cannot be edited or deleted.')
-      return
-    }
-
-    setDeletingDocId(doc.id)
-    try {
-      await deleteCorporateDocument(params.id, doc.id)
-      toast.success('Document removed.')
-      await reloadCorporate()
-    } catch (error) {
-      toast.error(
-        error instanceof Error ? error.message : 'Unable to delete document.'
-      )
-    } finally {
-      setDeletingDocId(null)
-    }
-  }
-
-  if (isLoading || !corporate) {
+  if (isLoading) {
     return <PageLoader label="Loading corporate..." />
+  }
+
+  if (loadError || !corporate) {
+    return (
+      <div className="space-y-4 rounded-xl border border-slate-200 bg-white p-8 text-center">
+        <p className="text-lg font-medium text-slate-900">
+          {loadError || 'Corporate not found'}
+        </p>
+        <Button asChild variant="outline">
+          <Link href="/corporates">Back to corporates</Link>
+        </Button>
+      </div>
+    )
   }
 
   const status = corporate.corporate_status || corporate.status
@@ -146,12 +109,19 @@ export default function CorporateDetailsPage() {
 
   return (
     <div className="space-y-6">
+      <Button type="button" variant="ghost" size="sm" asChild className="-ml-2">
+        <Link href="/corporates">
+          <ArrowLeft className="mr-1 h-4 w-4" />
+          All corporates
+        </Link>
+      </Button>
+
       <div
         className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-slate-950 via-slate-900 to-sky-900 px-6 py-7 text-white shadow-xl"
         style={
           corporate.cover_image
             ? {
-                backgroundImage: `linear-gradient(90deg, rgba(2,6,23,0.88), rgba(12,74,110,0.72)), url(${corporate.cover_image})`,
+                backgroundImage: `linear-gradient(90deg, rgba(2,6,23,0.88), rgba(12,74,110,0.72)), url(${resolveUploadUrl(corporate.cover_image)})`,
                 backgroundSize: 'cover',
                 backgroundPosition: 'center',
               }
@@ -164,11 +134,15 @@ export default function CorporateDetailsPage() {
               {corporate.logo_url ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
-                  src={corporate.logo_url}
+                  src={resolveUploadUrl(corporate.logo_url)}
                   alt={`${corporate.company_name} logo`}
                   className="h-14 w-14 rounded-2xl border border-white/20 bg-white object-cover"
                 />
-              ) : null}
+              ) : (
+                <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-white/20 bg-white/10">
+                  <Building2 className="h-6 w-6 text-white/80" />
+                </div>
+              )}
               <div className="space-y-2">
                 <div className="flex flex-wrap items-center gap-3">
                   <h1 className="text-3xl font-semibold tracking-tight">
@@ -249,12 +223,43 @@ export default function CorporateDetailsPage() {
       </div>
 
       <Tabs defaultValue="personal" className="space-y-4">
-        <TabsList className="flex h-auto w-full flex-wrap justify-start gap-1">
-          <TabsTrigger value="personal">Personal info</TabsTrigger>
-          <TabsTrigger value="company">Company detail</TabsTrigger>
-          <TabsTrigger value="portfolio">Manage Portfolio</TabsTrigger>
-          <TabsTrigger value="assets">Corporate Assets</TabsTrigger>
-          <TabsTrigger value="documents">Documents</TabsTrigger>
+        <TabsList className="flex h-auto w-full flex-wrap justify-start gap-1 bg-transparent p-0">
+          <TabsTrigger
+            value="personal"
+            className="rounded-lg px-3 py-2 text-slate-700 data-[state=active]:bg-slate-950 data-[state=active]:!text-white data-[state=active]:shadow-sm"
+          >
+            Personal info
+          </TabsTrigger>
+          <TabsTrigger
+            value="company"
+            className="rounded-lg px-3 py-2 text-slate-700 data-[state=active]:bg-slate-950 data-[state=active]:!text-white data-[state=active]:shadow-sm"
+          >
+            Company detail
+          </TabsTrigger>
+          <TabsTrigger
+            value="portfolio"
+            className="rounded-lg px-3 py-2 text-slate-700 data-[state=active]:bg-slate-950 data-[state=active]:!text-white data-[state=active]:shadow-sm"
+          >
+            Manage Portfolio
+          </TabsTrigger>
+          <TabsTrigger
+            value="assets"
+            className="rounded-lg px-3 py-2 text-slate-700 data-[state=active]:bg-slate-950 data-[state=active]:!text-white data-[state=active]:shadow-sm"
+          >
+            Corporate Assets
+          </TabsTrigger>
+          <TabsTrigger
+            value="documents"
+            className="rounded-lg px-3 py-2 text-slate-700 data-[state=active]:bg-slate-950 data-[state=active]:!text-white data-[state=active]:shadow-sm"
+          >
+            Documents
+          </TabsTrigger>
+          <TabsTrigger
+            value="reels"
+            className="rounded-lg px-3 py-2 text-slate-700 data-[state=active]:bg-slate-950 data-[state=active]:!text-white data-[state=active]:shadow-sm"
+          >
+            Reels
+          </TabsTrigger>
         </TabsList>
 
         <TabsContent value="personal">
@@ -288,6 +293,18 @@ export default function CorporateDetailsPage() {
               <div className="sm:col-span-2">
                 <Field label="Bio" value={corporate.bio} />
               </div>
+              <Field
+                label="Profile verified"
+                value={corporate.is_profile_verified ? 'Yes' : 'No'}
+              />
+              <Field
+                label="Boost"
+                value={
+                  corporate.boost_enabled
+                    ? `${corporate.boost_discount_percent ?? 0}% — ${corporate.boost_message || 'Enabled'}`
+                    : 'Off'
+                }
+              />
             </CardContent>
           </Card>
         </TabsContent>
@@ -312,11 +329,38 @@ export default function CorporateDetailsPage() {
                   label="KYC Status"
                   value={<StatusBadge status={corporate.kyc_status} />}
                 />
+                <Field label="Company type" value={corporate.company_type} />
               </div>
               <Separator />
               <Field label="Description" value={corporate.description} />
               <Field label="Head Office" value={corporate.head_office} />
               <Field label="Address" value={corporate.address} />
+              {(corporate.logo_url || corporate.map_image) && (
+                <div className="grid gap-4 sm:grid-cols-2">
+                  {corporate.logo_url ? (
+                    <div>
+                      <p className="text-sm font-medium text-gray-500">Logo</p>
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={resolveUploadUrl(corporate.logo_url)}
+                        alt="Logo"
+                        className="mt-2 h-20 w-20 rounded-xl border object-contain bg-slate-50"
+                      />
+                    </div>
+                  ) : null}
+                  {corporate.map_image ? (
+                    <div>
+                      <p className="text-sm font-medium text-gray-500">Map</p>
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={resolveUploadUrl(corporate.map_image)}
+                        alt="Map"
+                        className="mt-2 h-28 w-full max-w-sm rounded-xl border object-cover bg-slate-50"
+                      />
+                    </div>
+                  ) : null}
+                </div>
+              )}
             </CardContent>
           </Card>
         </TabsContent>
@@ -377,7 +421,9 @@ export default function CorporateDetailsPage() {
             </CardHeader>
             <CardContent className="space-y-3">
               {holdings.length ? (
-                holdings.map((item) => (
+                holdings.map((item) => {
+                  const metaEntries = formatHoldingMetaEntries(item.meta)
+                  return (
                   <div key={`asset-${item.id}`} className="rounded-xl border p-4">
                     <div className="flex flex-wrap items-start justify-between gap-3">
                       <div>
@@ -386,7 +432,7 @@ export default function CorporateDetailsPage() {
                       </div>
                       <StatusBadge status={item.status || 'active'} />
                     </div>
-                    <div className="mt-3 grid gap-3 sm:grid-cols-3 text-sm">
+                    <div className="mt-3 grid gap-3 text-sm sm:grid-cols-3">
                       <Field
                         label="Invested"
                         value={formatMoney(item.invested_amount)}
@@ -400,13 +446,20 @@ export default function CorporateDetailsPage() {
                         value={`${Number(item.change_percent || 0).toFixed(1)}%`}
                       />
                     </div>
-                    {item.meta ? (
-                      <pre className="mt-3 overflow-auto rounded-lg bg-slate-50 p-3 text-xs text-slate-700">
-                        {JSON.stringify(item.meta, null, 2)}
-                      </pre>
+                    {metaEntries.length ? (
+                      <div className="mt-3 grid gap-3 border-t border-slate-100 pt-3 text-sm sm:grid-cols-3">
+                        {metaEntries.map((entry) => (
+                          <Field
+                            key={`${item.id}-${entry.label}`}
+                            label={entry.label}
+                            value={entry.value}
+                          />
+                        ))}
+                      </div>
                     ) : null}
                   </div>
-                ))
+                  )
+                })
               ) : (
                 <p className="text-sm text-gray-500">No corporate assets yet.</p>
               )}
@@ -419,104 +472,18 @@ export default function CorporateDetailsPage() {
             <CardHeader>
               <CardTitle>Documents</CardTitle>
             </CardHeader>
-            <CardContent className="space-y-6">
-              <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50/80 p-4">
-                <p className="text-sm font-medium text-gray-900">
-                  Add important document
-                </p>
-                <p className="mt-1 text-xs text-gray-500">
-                  You can upload multiple important PDFs. KYC documents are
-                  view-only and cannot be changed here.
-                </p>
-                <div className="mt-4 grid gap-3 md:grid-cols-[1fr_1fr_auto]">
-                  <div className="space-y-1.5">
-                    <Label htmlFor="doc-label">Label (optional)</Label>
-                    <Input
-                      id="doc-label"
-                      value={docLabel}
-                      onChange={(event) => setDocLabel(event.target.value)}
-                      placeholder="e.g. Board resolution"
-                    />
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label htmlFor="doc-file">PDF file</Label>
-                    <Input
-                      id="doc-file"
-                      type="file"
-                      accept="application/pdf,.pdf"
-                      onChange={(event) =>
-                        setDocFile(event.target.files?.[0] || null)
-                      }
-                    />
-                  </div>
-                  <div className="flex items-end">
-                    <Button
-                      type="button"
-                      onClick={() => void handleUploadDocument()}
-                      disabled={isUploadingDoc || !docFile}
-                    >
-                      {isUploadingDoc ? 'Uploading...' : 'Upload'}
-                    </Button>
-                  </div>
-                </div>
-              </div>
-
-              {documents.length ? (
-                documents.map((doc) => {
-                  const isKyc = doc.source === 'kyc' || doc.editable === false
-                  return (
-                    <div
-                      key={`${doc.source || 'corporate'}-${doc.id}`}
-                      className="flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3"
-                    >
-                      <div>
-                        <p className="font-medium capitalize text-gray-900">
-                          {doc.label || doc.type}
-                          {isKyc ? (
-                            <span className="ml-2 text-xs font-normal text-amber-700">
-                              KYC (read-only)
-                            </span>
-                          ) : null}
-                        </p>
-                        <p className="text-xs text-gray-500">
-                          {doc.document_number ||
-                            (isKyc
-                              ? 'KYC document'
-                              : 'Important document')}
-                        </p>
-                      </div>
-                      <div className="flex items-center gap-3">
-                        <StatusBadge status={doc.status} />
-                        {doc.file_url ? (
-                          <a
-                            href={doc.file_url}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="text-sm text-blue-600 underline"
-                          >
-                            Open
-                          </a>
-                        ) : null}
-                        {doc.editable ? (
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            disabled={deletingDocId === doc.id}
-                            onClick={() => void handleDeleteDocument(doc)}
-                          >
-                            {deletingDocId === doc.id ? 'Removing...' : 'Remove'}
-                          </Button>
-                        ) : null}
-                      </div>
-                    </div>
-                  )
-                })
-              ) : (
-                <p className="text-sm text-gray-500">No documents uploaded.</p>
-              )}
+            <CardContent>
+              <CorporateDocumentsPanel
+                corporateId={String(corporate.id)}
+                documents={documents}
+                onChanged={reloadCorporate}
+              />
             </CardContent>
           </Card>
+        </TabsContent>
+
+        <TabsContent value="reels">
+          <CorporateReelsSection corporateId={String(corporate.id)} />
         </TabsContent>
       </Tabs>
     </div>

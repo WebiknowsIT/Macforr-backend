@@ -1,7 +1,11 @@
 const db = require('../../../config/db');
 const AppError = require('../../../shared/errors/AppError');
 const { createAuditLog } = require('../../../shared/utils/auditLogger');
-const { buildCorporateProfileDocUrl } = require('../../../shared/middlewares/upload.middleware');
+const {
+  buildCorporateProfileDocUrl,
+  resolvePublicUploadUrl,
+  toStoredUploadPath,
+} = require('../../../shared/middlewares/upload.middleware');
 
 /** Profile-managed docs only (multi-upload allowed). KYC types are read-only. */
 const DOCUMENT_TYPES = ['important'];
@@ -62,7 +66,7 @@ function formatDocument(row, source = 'corporate') {
     type,
     label: row.label || null,
     documentNumber: row.document_number || null,
-    fileUrl: row.file_url || null,
+    fileUrl: resolvePublicUploadUrl(row.file_url) || row.file_url || null,
     status: row.status || 'pending',
     editable,
     createdAt: row.created_at,
@@ -146,8 +150,8 @@ async function buildHeader({ user, corporate }) {
     companyName: corporate.company_name,
     tagline: corporate.tagline || null,
     bio: corporate.bio || null,
-    logoUrl: corporate.logo_url || null,
-    coverImage: corporate.cover_image || null,
+    logoUrl: resolvePublicUploadUrl(corporate.logo_url) || corporate.logo_url || null,
+    coverImage: resolvePublicUploadUrl(corporate.cover_image) || corporate.cover_image || null,
     isProfileVerified: Boolean(corporate.is_profile_verified),
     boost: {
       enabled: Boolean(corporate.boost_enabled),
@@ -264,9 +268,9 @@ async function getCompany({ userId }) {
     website: corporate.website || null,
     headOffice: corporate.head_office || null,
     address: corporate.address || null,
-    logoUrl: corporate.logo_url || null,
-    coverImage: corporate.cover_image || null,
-    mapImage: corporate.map_image || null,
+    logoUrl: resolvePublicUploadUrl(corporate.logo_url) || corporate.logo_url || null,
+    coverImage: resolvePublicUploadUrl(corporate.cover_image) || corporate.cover_image || null,
+    mapImage: resolvePublicUploadUrl(corporate.map_image) || corporate.map_image || null,
     industryId: corporate.industry_id ? Number(corporate.industry_id) : null,
     industryName: industry?.name || null,
     subCategoryId: corporate.sub_category_id ? Number(corporate.sub_category_id) : null,
@@ -301,9 +305,13 @@ async function updateCompany({ userId, payload, context }) {
     ['mapImage', 'map_image'],
   ];
 
+  const uploadColumns = new Set(['logo_url', 'cover_image', 'map_image']);
+
   for (const [key, column] of nullableMap) {
     if (payload[key] !== undefined) {
-      updates[column] = payload[key] ? String(payload[key]).trim() : null;
+      const raw = payload[key] ? String(payload[key]).trim() : null;
+      updates[column] =
+        raw && uploadColumns.has(column) ? toStoredUploadPath(raw) || raw : raw;
     }
   }
 

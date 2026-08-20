@@ -1,9 +1,27 @@
 const { AppError, createAuditLog, db } = require('./shared');
 const { resolveOptionalFk } = require('./lookupMasterService');
-const { buildCorporateProfileDocUrl } = require('../../../shared/middlewares/upload.middleware');
+const {
+  buildCorporateProfileDocUrl,
+  resolvePublicUploadUrl,
+  toStoredUploadPath,
+  deleteLocalCorporateLogo,
+} = require('../../../shared/middlewares/upload.middleware');
 
 const KYC_DOCUMENT_TYPES = ['pan', 'gst', 'incorporation', 'bank_proof', 'aadhaar'];
 const PROFILE_DOCUMENT_TYPES = ['important'];
+
+const UPLOAD_MEDIA_COLUMNS = new Set(['cover_image', 'map_image', 'logo_url']);
+
+function resolveCorporateMediaFields(row) {
+  if (!row) return row;
+  return {
+    ...row,
+    cover_image: resolvePublicUploadUrl(row.cover_image) || row.cover_image || null,
+    map_image: resolvePublicUploadUrl(row.map_image) || row.map_image || null,
+    logo_url: resolvePublicUploadUrl(row.logo_url) || row.logo_url || null,
+    logoUrl: row.logoUrl != null ? resolvePublicUploadUrl(row.logoUrl) || row.logoUrl : row.logoUrl,
+  };
+}
 
 async function listCoveragesForCorporateIds(corporateIds) {
   if (!corporateIds.length) {
@@ -29,7 +47,7 @@ async function listCoveragesForCorporateIds(corporateIds) {
 }
 
 async function listCorporateOptions() {
-  return db('corporates as c')
+  const rows = await db('corporates as c')
     .leftJoin('users as u', 'u.id', 'c.user_id')
     .leftJoin('sub_categories as sc', 'sc.id', 'c.sub_category_id')
     .whereNull('c.deleted_at')
@@ -47,6 +65,8 @@ async function listCorporateOptions() {
       'u.phone'
     )
     .orderBy('c.company_name', 'asc');
+
+  return rows.map((row) => resolveCorporateMediaFields(row));
 }
 
 async function listCorporates({ query }) {
@@ -111,7 +131,7 @@ async function listCorporates({ query }) {
 
   return {
     items: items.map((item) => ({
-      ...item,
+      ...resolveCorporateMediaFields(item),
       coverages: coverageMap.get(item.id) || [],
     })),
     pagination: {
@@ -183,7 +203,7 @@ async function getCorporateDetails(corporateId) {
   const portfolio = summarizeHoldings(holdings);
 
   return {
-    ...corporate,
+    ...resolveCorporateMediaFields(corporate),
     coverages: coverageMap.get(corporate.id) || [],
     holdings,
     documents,
@@ -237,7 +257,7 @@ async function listDocumentsForCorporate(corporateId, userId) {
       type: row.type,
       label: row.label || null,
       document_number: row.document_number,
-      file_url: row.file_url,
+      file_url: resolvePublicUploadUrl(row.file_url) || row.file_url,
       status: row.status,
       editable: row.type === 'important',
       created_at: row.created_at,
@@ -263,7 +283,7 @@ async function listDocumentsForCorporate(corporateId, userId) {
           type: row.document_type || row.type,
           label: null,
           document_number: row.document_number,
-          file_url: row.file_url,
+          file_url: resolvePublicUploadUrl(row.file_url) || row.file_url,
           status: row.status || 'pending',
           editable: false,
           created_at: row.created_at,
@@ -345,7 +365,7 @@ async function uploadCorporateDocument({ corporateId, payload, file, req, actor,
     type: inserted.type,
     label: inserted.label || null,
     document_number: inserted.document_number,
-    file_url: inserted.file_url,
+    file_url: resolvePublicUploadUrl(inserted.file_url) || inserted.file_url,
     status: inserted.status,
     editable: true,
     created_at: inserted.created_at,
@@ -526,9 +546,11 @@ async function updateCorporate({ corporateId, payload, actor, context }) {
 
   for (const [payloadKey, column] of nullableStringFields) {
     if (payload[payloadKey] !== undefined) {
-      updates[column] = payload[payloadKey]
+      const raw = payload[payloadKey]
         ? String(payload[payloadKey]).trim()
         : null;
+      updates[column] =
+        raw && UPLOAD_MEDIA_COLUMNS.has(column) ? toStoredUploadPath(raw) || raw : raw;
     }
   }
 
@@ -612,6 +634,14 @@ async function updateCorporate({ corporateId, payload, actor, context }) {
       await syncHoldings(trx, corporateId, payload.holdings);
     }
   });
+
+  if (
+    updates.logo_url !== undefined &&
+    existing.logo_url &&
+    existing.logo_url !== updates.logo_url
+  ) {
+    deleteLocalCorporateLogo(existing.logo_url);
+  }
 
   await createAuditLog({
     userId: actor.id,

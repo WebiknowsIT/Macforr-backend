@@ -1,3 +1,5 @@
+const { resolvePublicUploadUrl } = require('../middlewares/upload.middleware');
+
 function formatIndianCurrency(amount) {
   const value = Number(amount || 0);
   return `₹${Math.round(value).toLocaleString('en-IN')}`;
@@ -132,7 +134,9 @@ function formatCorporateLoanCard(loan, filters = {}) {
     card.approval = approval;
   }
 
-  if (loan.logo_url) card.logoUrl = loan.logo_url;
+  if (loan.logo_url) {
+    card.logoUrl = resolvePublicUploadUrl(loan.logo_url);
+  }
 
   return card;
 }

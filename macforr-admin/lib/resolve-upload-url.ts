@@ -1,11 +1,8 @@
-import { getClientApiBaseUrl } from '@/lib/api-config'
-
 /**
  * Resolve a stored upload path or absolute URL for <img src>.
- * Handles:
- * - `/uploads/...` relative paths
- * - legacy absolute URLs (localhost or production)
- * - empty / null
+ *
+ * Live LiteSpeed serves admin /api/* via Next. Express files are at :5000/uploads.
+ * Browser must use `/api/uploads/...` so Next BFF can proxy to Express.
  */
 export function resolveUploadUrl(url?: string | null): string {
   if (!url) return ''
@@ -13,37 +10,43 @@ export function resolveUploadUrl(url?: string | null): string {
   const trimmed = url.trim()
   if (!trimmed) return ''
 
-  // Already absolute http(s)
-  if (/^https?:\/\//i.test(trimmed)) {
-    try {
-      const parsed = new URL(trimmed)
-      // Rewrite absolute /uploads URLs onto current API origin (fixes localhost→server)
-      if (parsed.pathname.startsWith('/uploads/')) {
-        return `${getApiOrigin()}${parsed.pathname}`
-      }
-      return trimmed
-    } catch {
-      return trimmed
+  const uploadsPath = extractUploadsPath(trimmed)
+  if (uploadsPath) {
+    if (uploadsPath.startsWith('/api/uploads/')) {
+      return uploadsPath
     }
-  }
-
-  if (trimmed.startsWith('/uploads/')) {
-    return `${getApiOrigin()}${trimmed}`
-  }
-
-  if (trimmed.startsWith('uploads/')) {
-    return `${getApiOrigin()}/${trimmed}`
+    return uploadsPath.replace(/^\/uploads\//, '/api/uploads/')
   }
 
   return trimmed
 }
 
-function getApiOrigin(): string {
-  try {
-    const apiBase = getClientApiBaseUrl() // e.g. http://host:5000/api
-    return apiBase.replace(/\/api\/?$/, '')
-  } catch {
-    // Fallback for SSR edge cases — relative path still better than broken localhost
-    return ''
+function extractUploadsPath(value: string): string | null {
+  if (value.startsWith('/api/uploads/')) {
+    return value.split('?')[0].split('#')[0]
   }
+
+  if (value.startsWith('/uploads/')) {
+    return value.split('?')[0].split('#')[0]
+  }
+
+  if (value.startsWith('uploads/')) {
+    return `/${value.split('?')[0].split('#')[0]}`
+  }
+
+  if (/^https?:\/\//i.test(value)) {
+    try {
+      const parsed = new URL(value)
+      if (
+        parsed.pathname.startsWith('/api/uploads/') ||
+        parsed.pathname.startsWith('/uploads/')
+      ) {
+        return parsed.pathname
+      }
+    } catch {
+      return null
+    }
+  }
+
+  return null
 }

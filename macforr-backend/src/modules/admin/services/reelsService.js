@@ -1,4 +1,5 @@
 const { AppError, createAuditLog, db } = require('./shared');
+const { resolvePublicUploadUrl } = require('../../../shared/middlewares/upload.middleware');
 
 const REEL_STATUSES = ['active', 'inactive'];
 
@@ -34,7 +35,7 @@ function mapReelRow(row) {
     videoUri: row.video_uri,
     sponsored: Boolean(row.sponsored),
     company: row.company_name,
-    logo: row.logo_url,
+    logo: resolvePublicUploadUrl(row.logo_url) || row.logo_url,
     postedAgo: formatPostedAgo(row.created_at),
     location: row.head_office || row.address || null,
     category: row.sub_category_name || null,

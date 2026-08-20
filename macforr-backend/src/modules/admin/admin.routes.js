@@ -22,6 +22,8 @@ const {
   uploadCorporateCardImage,
   uploadCorporateProfileDocumentPdf,
   uploadLoanLogoImage,
+  uploadCorporateLogoImage,
+  uploadInvestorLogoImage,
 } = require('../../shared/middlewares/upload.middleware');
 const corporateCardsController = require('./controllers/corporateCardsController');
 
@@ -44,6 +46,28 @@ router.delete('/system-users/:id', ...adminAccess, systemUsersController.destroy
 
 router.get('/corporates/options', ...adminAccess, corporatesController.options);
 router.get('/corporates', ...adminAccess, corporatesController.index);
+router.post(
+  '/corporates/upload',
+  ...adminAccess,
+  (req, res, next) => {
+    uploadCorporateLogoImage(req, res, (error) => {
+      if (error) {
+        if (error.code === 'LIMIT_FILE_SIZE') {
+          return res.status(400).json({
+            success: false,
+            message: 'Corporate logo must be 2MB or smaller.',
+          });
+        }
+        return res.status(error.statusCode || 400).json({
+          success: false,
+          message: error.message || 'Unable to upload corporate logo.',
+        });
+      }
+      return next();
+    });
+  },
+  corporatesController.uploadLogo
+);
 router.get('/corporates/:id', ...adminAccess, corporatesController.show);
 router.put('/corporates/:id', ...adminAccess, corporatesController.update);
 router.post(
@@ -59,7 +83,30 @@ router.delete(
 );
 
 router.get('/investors', ...adminAccess, investorsController.index);
+router.post(
+  '/investors/upload',
+  ...adminAccess,
+  (req, res, next) => {
+    uploadInvestorLogoImage(req, res, (error) => {
+      if (error) {
+        if (error.code === 'LIMIT_FILE_SIZE') {
+          return res.status(400).json({
+            success: false,
+            message: 'Investor logo must be 2MB or smaller.',
+          });
+        }
+        return res.status(error.statusCode || 400).json({
+          success: false,
+          message: error.message || 'Unable to upload investor logo.',
+        });
+      }
+      return next();
+    });
+  },
+  investorsController.uploadLogo
+);
 router.get('/investors/:id', ...adminAccess, investorsController.show);
+router.put('/investors/:id', ...adminAccess, investorsController.update);
 
 router.get('/sectors/options', ...adminAccess, sectorsController.options);
 router.get('/sectors', ...adminAccess, sectorsController.index);
