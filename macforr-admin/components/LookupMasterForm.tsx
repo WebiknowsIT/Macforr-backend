@@ -50,6 +50,7 @@ const schema = z.object({
   displayOrder: z.coerce.number().min(0, 'Display order cannot be negative.'),
   status: z.enum(['active', 'inactive']),
   industryId: z.string().optional(),
+  stateId: z.string().optional(),
 })
 
 type FormValues = z.infer<typeof schema>
@@ -68,6 +69,7 @@ export default function LookupMasterForm({
   const router = useRouter()
   const [isLoading, setIsLoading] = useState(mode === 'edit')
   const [industries, setIndustries] = useState<LookupMasterOption[]>([])
+  const [states, setStates] = useState<LookupMasterOption[]>([])
 
   const form = useForm<FormValues>({
     resolver: zodResolver(schema) as Resolver<FormValues>,
@@ -78,25 +80,43 @@ export default function LookupMasterForm({
       displayOrder: 0,
       status: 'active',
       industryId: '',
+      stateId: '',
     },
   })
 
   useEffect(() => {
-    if (!config.showIndustry) return
+    if (!(config.showCategory || config.showIndustry)) return
 
-    async function loadIndustries() {
+    async function loadCategories() {
       try {
-        const response = await listLookupMasterOptions('industries')
+        const response = await listLookupMasterOptions('categories')
         setIndustries(response.data)
       } catch (error) {
         toast.error(
-          error instanceof Error ? error.message : 'Unable to load industries.'
+          error instanceof Error ? error.message : 'Unable to load categories.'
         )
       }
     }
 
-    void loadIndustries()
-  }, [config.showIndustry])
+    void loadCategories()
+  }, [config.showCategory, config.showIndustry])
+
+  useEffect(() => {
+    if (!config.showState) return
+
+    async function loadStates() {
+      try {
+        const response = await listLookupMasterOptions('states')
+        setStates(response.data)
+      } catch (error) {
+        toast.error(
+          error instanceof Error ? error.message : 'Unable to load states.'
+        )
+      }
+    }
+
+    void loadStates()
+  }, [config.showState])
 
   useEffect(() => {
     if (mode !== 'edit' || !itemId) return
@@ -113,7 +133,12 @@ export default function LookupMasterForm({
           description: item.description || '',
           displayOrder: item.display_order,
           status: item.status,
-          industryId: item.industry_id ? String(item.industry_id) : '',
+          industryId: item.category_id
+            ? String(item.category_id)
+            : item.industry_id
+              ? String(item.industry_id)
+              : '',
+          stateId: item.state_id ? String(item.state_id) : '',
         })
       } catch (error) {
         toast.error(
@@ -138,9 +163,15 @@ export default function LookupMasterForm({
         description: values.description,
         displayOrder: values.displayOrder,
         status: values.status,
-        ...(config.showIndustry
+        ...(config.showCategory || config.showIndustry
           ? {
+              categoryId: values.industryId ? Number(values.industryId) : null,
               industryId: values.industryId ? Number(values.industryId) : null,
+            }
+          : {}),
+        ...(config.showState
+          ? {
+              stateId: values.stateId ? Number(values.stateId) : null,
             }
           : {}),
       }
@@ -203,26 +234,55 @@ export default function LookupMasterForm({
                 </FormItem>
               )}
             />
-            {config.showIndustry ? (
+            {config.showCategory || config.showIndustry ? (
               <FormField
                 control={form.control}
                 name="industryId"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Industry</FormLabel>
+                    <FormLabel>Industry Category</FormLabel>
                     <Select
                       onValueChange={field.onChange}
                       value={field.value || undefined}
                     >
                       <FormControl>
                         <SelectTrigger>
-                          <SelectValue placeholder="Select industry" />
+                          <SelectValue placeholder="Select industry category" />
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
                         {industries.map((industry) => (
                           <SelectItem key={industry.id} value={String(industry.id)}>
                             {industry.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            ) : null}
+            {config.showState ? (
+              <FormField
+                control={form.control}
+                name="stateId"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>State</FormLabel>
+                    <Select
+                      onValueChange={field.onChange}
+                      value={field.value || undefined}
+                    >
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select state" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        {states.map((state) => (
+                          <SelectItem key={state.id} value={String(state.id)}>
+                            {state.name}
                           </SelectItem>
                         ))}
                       </SelectContent>

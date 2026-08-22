@@ -25,7 +25,7 @@ async function upsertLookup(knex, table, rows) {
 }
 
 exports.seed = async function (knex) {
-  await upsertLookup(knex, 'industries', [
+  await upsertLookup(knex, 'categories', [
     {
       name: 'Biotechnology',
       slug: 'biotechnology',
@@ -52,33 +52,33 @@ exports.seed = async function (knex) {
     },
   ]);
 
-  const industries = await knex('industries').whereNull('deleted_at').select('id', 'slug');
+  const industries = await knex('categories').whereNull('deleted_at').select('id', 'slug');
   const industryBySlug = Object.fromEntries(industries.map((row) => [row.slug, row.id]));
 
   const subCategories = [
     {
-      industry_id: industryBySlug.biotechnology || null,
+      category_id: industryBySlug.biotechnology || null,
       name: 'AgriTech',
       slug: 'agritech',
       description: 'Agriculture technology solutions.',
       display_order: 1,
     },
     {
-      industry_id: industryBySlug.technology || null,
+      category_id: industryBySlug.technology || null,
       name: 'SaaS',
       slug: 'saas',
       description: 'Software as a service.',
       display_order: 2,
     },
     {
-      industry_id: industryBySlug.finance || null,
+      category_id: industryBySlug.finance || null,
       name: 'FinTech',
       slug: 'fintech',
       description: 'Financial technology.',
       display_order: 3,
     },
     {
-      industry_id: industryBySlug.agriculture || null,
+      category_id: industryBySlug.agriculture || null,
       name: 'Precision Farming',
       slug: 'precision-farming',
       description: 'Data-driven farming practices.',
@@ -87,13 +87,13 @@ exports.seed = async function (knex) {
   ];
 
   for (const row of subCategories) {
-    const existing = await knex('sub_categories').where({ slug: row.slug }).first();
+    const existing = await knex('subcategories').where({ slug: row.slug }).first();
 
     if (existing) {
-      await knex('sub_categories')
+      await knex('subcategories')
         .where({ id: existing.id })
         .update({
-          industry_id: row.industry_id,
+          category_id: row.category_id,
           name: row.name,
           description: row.description,
           display_order: row.display_order,
@@ -102,7 +102,7 @@ exports.seed = async function (knex) {
           updated_at: knex.fn.now(),
         });
     } else {
-      await knex('sub_categories').insert({
+      await knex('subcategories').insert({
         ...row,
         status: 'active',
         created_at: knex.fn.now(),
@@ -124,6 +124,12 @@ exports.seed = async function (knex) {
       description: 'Company provides services.',
       display_order: 2,
     },
+    {
+      name: 'Both',
+      slug: 'both',
+      description: 'Company sells goods and provides services.',
+      display_order: 3,
+    },
   ]);
 
   const hasGeoTable = await knex.schema.hasTable('operating_geographies');
@@ -136,7 +142,7 @@ exports.seed = async function (knex) {
     ]);
   }
 
-  await upsertLookup(knex, 'coverages', [
+  await upsertLookup(knex, 'cities', [
     { name: 'Bengaluru', slug: 'bengaluru', display_order: 1 },
     { name: 'Hyderabad', slug: 'hyderabad', display_order: 2 },
     { name: 'Chennai', slug: 'chennai', display_order: 3 },

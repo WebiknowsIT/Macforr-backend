@@ -13,6 +13,7 @@ const {
   SIGNATURE_SOURCES,
   ORGANIZATION_DOCUMENT_TYPES,
   TURNOVER_BANDS,
+  canonicalizeTurnoverBand,
   PROFILE_MEDIA_KINDS,
   CAPITAL_CURRENCIES,
   CAPITAL_SUB_STEPS,
@@ -1550,20 +1551,37 @@ function formatLookup(row) {
 }
 
 async function listOnboardingMasters() {
-  const [businessTypes, industries, subCategories, geographies] = await Promise.all([
+  const [businessTypes, industries, subCategories, geographies, states, cities] = await Promise.all([
     db('business_types').where({ status: 'active' }).whereNull('deleted_at').orderBy('display_order', 'asc').orderBy('id', 'asc'),
-    db('industries').where({ status: 'active' }).whereNull('deleted_at').orderBy('display_order', 'asc').orderBy('id', 'asc'),
-    db('sub_categories').where({ status: 'active' }).whereNull('deleted_at').orderBy('display_order', 'asc').orderBy('id', 'asc'),
+    db('categories').where({ status: 'active' }).whereNull('deleted_at').orderBy('display_order', 'asc').orderBy('id', 'asc'),
+    db('subcategories').where({ status: 'active' }).whereNull('deleted_at').orderBy('display_order', 'asc').orderBy('id', 'asc'),
     db('operating_geographies').where({ status: 'active' }).whereNull('deleted_at').orderBy('display_order', 'asc').orderBy('id', 'asc'),
+    db('states').where({ status: 'active' }).whereNull('deleted_at').orderBy('display_order', 'asc').orderBy('id', 'asc'),
+    db('cities').where({ status: 'active' }).whereNull('deleted_at').orderBy('display_order', 'asc').orderBy('id', 'asc'),
   ]);
+
+  const industryCategories = industries.map((industry) => ({
+    ...formatLookup(industry),
+    subIndustryCategories: subCategories
+      .filter((sub) => Number(sub.category_id) === Number(industry.id))
+      .map((sub) => formatLookup(sub)),
+  }));
 
   return {
     businessTypes: businessTypes.map((row) => formatLookup(row)),
+    industryCategories,
+    categories: industryCategories,
     industries: industries.map((industry) => ({
       ...formatLookup(industry),
       subCategories: subCategories
-        .filter((sub) => Number(sub.industry_id) === Number(industry.id))
+        .filter((sub) => Number(sub.category_id) === Number(industry.id))
         .map((sub) => formatLookup(sub)),
+    })),
+    states: states.map((state) => ({
+      ...formatLookup(state),
+      cities: cities
+        .filter((city) => Number(city.state_id) === Number(state.id))
+        .map((city) => formatLookup(city)),
     })),
     operatingGeographies: geographies.map((row) => formatLookup(row)),
     turnoverBands: TURNOVER_BANDS,
@@ -1596,20 +1614,27 @@ async function listOperatingGeographies(corporateId) {
 }
 
 async function formatCompanyProfile(corporate, meta, req) {
-  const [businessType, industry, subCategory, geographies] = await Promise.all([
+  const [businessType, industry, subCategory, state, city, geographies] = await Promise.all([
     corporate.business_type_id
       ? db('business_types').where({ id: corporate.business_type_id }).whereNull('deleted_at').first()
       : null,
-    corporate.industry_id
-      ? db('industries').where({ id: corporate.industry_id }).whereNull('deleted_at').first()
+    corporate.category_id
+      ? db('categories').where({ id: corporate.category_id }).whereNull('deleted_at').first()
       : null,
-    corporate.sub_category_id
-      ? db('sub_categories').where({ id: corporate.sub_category_id }).whereNull('deleted_at').first()
+    corporate.subcategory_id
+      ? db('subcategories').where({ id: corporate.subcategory_id }).whereNull('deleted_at').first()
+      : null,
+    corporate.state_id
+      ? db('states').where({ id: corporate.state_id }).whereNull('deleted_at').first()
+      : null,
+    corporate.city_id
+      ? db('cities').where({ id: corporate.city_id }).whereNull('deleted_at').first()
       : null,
     listOperatingGeographies(corporate.id),
   ]);
 
-  const turnover = TURNOVER_BANDS.find((item) => item.key === corporate.turnover_band) || null;
+  const turnoverKey = canonicalizeTurnoverBand(corporate.turnover_band);
+  const turnover = TURNOVER_BANDS.find((item) => item.key === turnoverKey) || null;
 
   return {
     complete: getProfileMediaCompletion(meta),
@@ -1620,9 +1645,13 @@ async function formatCompanyProfile(corporate, meta, req) {
     },
     information: {
       businessType: formatLookup(businessType),
+      industryCategoryId: industry ? Number(industry.id) : null,
+      subIndustryCategoryId: subCategory ? Number(subCategory.id) : null,
+      industryCategory: formatLookup(industry),
+      subIndustryCategory: formatLookup(subCategory),
       industry: formatLookup(industry),
       subCategory: formatLookup(subCategory),
-      turnoverBand: corporate.turnover_band || null,
+      turnoverBand: turnoverKey,
       turnoverLabel: turnover?.label || null,
       description: corporate.description || null,
       establishedOn: corporate.established_on || null,
@@ -1645,8 +1674,10 @@ async function formatCompanyProfile(corporate, meta, req) {
       registeredOffice: {
         addressLine1: corporate.address_line_1 || null,
         addressLine2: corporate.address_line_2 || null,
-        state: corporate.state || null,
-        city: corporate.city || null,
+        stateId: state ? Number(state.id) : null,
+        cityId: city ? Number(city.id) : null,
+        state: state?.name || corporate.state || null,
+        city: city?.name || corporate.city || null,
         pinCode: corporate.pin_code || null,
       },
     },
@@ -1732,8 +1763,6 @@ async function saveCompanyProfile({ userId, payload, req, context }) {
     ['googleMapsUrl', 'google_maps_url'],
     ['addressLine1', 'address_line_1'],
     ['addressLine2', 'address_line_2'],
-    ['state', 'state'],
-    ['city', 'city'],
     ['pinCode', 'pin_code'],
     ['introVideoUrl', 'intro_video_url'],
     ['youtubeUrl', 'intro_video_url'],
@@ -1746,7 +1775,7 @@ async function saveCompanyProfile({ userId, payload, req, context }) {
   }
 
   if (payload.turnoverBand !== undefined) {
-    const band = String(payload.turnoverBand || '').trim();
+    const band = canonicalizeTurnoverBand(payload.turnoverBand);
     if (band && !TURNOVER_BANDS.some((item) => item.key === band)) {
       throw new AppError(
         `turnoverBand must be one of: ${TURNOVER_BANDS.map((item) => item.key).join(', ')}`,
@@ -1767,6 +1796,22 @@ async function saveCompanyProfile({ userId, payload, req, context }) {
     updates.established = payload.establishedYear ? String(payload.establishedYear).trim() : null;
   }
 
+  if (payload.addressLine1 === undefined && payload.registeredOffice?.addressLine1 !== undefined) {
+    updates.address_line_1 = payload.registeredOffice.addressLine1
+      ? String(payload.registeredOffice.addressLine1).trim()
+      : null;
+  }
+  if (payload.addressLine2 === undefined && payload.registeredOffice?.addressLine2 !== undefined) {
+    updates.address_line_2 = payload.registeredOffice.addressLine2
+      ? String(payload.registeredOffice.addressLine2).trim()
+      : null;
+  }
+  if (payload.pinCode === undefined && payload.registeredOffice?.pinCode !== undefined) {
+    updates.pin_code = payload.registeredOffice.pinCode
+      ? String(payload.registeredOffice.pinCode).trim()
+      : null;
+  }
+
   async function resolveFk(table, value, label) {
     if (!value) return null;
     const row = await db(table).where({ id: Number(value), status: 'active' }).whereNull('deleted_at').first();
@@ -1779,26 +1824,83 @@ async function saveCompanyProfile({ userId, payload, req, context }) {
   if (payload.businessTypeId !== undefined) {
     updates.business_type_id = await resolveFk('business_types', payload.businessTypeId, 'business type');
   }
-  if (payload.industryId !== undefined) {
-    updates.industry_id = await resolveFk('industries', payload.industryId, 'industry');
+  if (
+    payload.industryCategoryId !== undefined ||
+    payload.categoryId !== undefined ||
+    payload.industryId !== undefined
+  ) {
+    updates.category_id = await resolveFk(
+      'categories',
+      payload.industryCategoryId ?? payload.categoryId ?? payload.industryId,
+      'industry category'
+    );
   }
-  if (payload.subCategoryId !== undefined) {
-    const subId = payload.subCategoryId ? Number(payload.subCategoryId) : null;
+  if (
+    payload.subIndustryCategoryId !== undefined ||
+    payload.subcategoryId !== undefined ||
+    payload.subCategoryId !== undefined
+  ) {
+    const subId =
+      payload.subIndustryCategoryId ?? payload.subcategoryId ?? payload.subCategoryId
+        ? Number(payload.subIndustryCategoryId ?? payload.subcategoryId ?? payload.subCategoryId)
+        : null;
     if (subId) {
-      const sub = await db('sub_categories')
+      const sub = await db('subcategories')
         .where({ id: subId, status: 'active' })
         .whereNull('deleted_at')
         .first();
       if (!sub) {
         throw new AppError('Invalid sub industry category', 400);
       }
-      const industryId = updates.industry_id || corporate.industry_id;
-      if (industryId && Number(sub.industry_id) !== Number(industryId)) {
-        throw new AppError('Sub industry does not belong to the selected industry', 400);
+      const categoryId = updates.category_id || corporate.category_id;
+      if (categoryId && Number(sub.category_id) !== Number(categoryId)) {
+        throw new AppError('Sub industry category does not belong to the selected industry category', 400);
       }
-      updates.sub_category_id = subId;
+      updates.subcategory_id = subId;
     } else {
-      updates.sub_category_id = null;
+      updates.subcategory_id = null;
+    }
+  }
+
+  const stateIdValue =
+    payload.stateId ?? payload.registeredOffice?.stateId;
+  const cityIdValue =
+    payload.cityId ?? payload.registeredOffice?.cityId;
+
+  if (stateIdValue !== undefined) {
+    const stateId = await resolveFk('states', stateIdValue, 'state');
+    updates.state_id = stateId;
+    if (stateId) {
+      const state = await db('states').where({ id: stateId }).first();
+      updates.state = state?.name || null;
+    } else {
+      updates.state = null;
+    }
+  }
+
+  if (cityIdValue !== undefined) {
+    if (!cityIdValue) {
+      updates.city_id = null;
+      updates.city = null;
+    } else {
+      const city = await db('cities')
+        .where({ id: Number(cityIdValue), status: 'active' })
+        .whereNull('deleted_at')
+        .first();
+      if (!city) {
+        throw new AppError('Invalid city', 400);
+      }
+      const stateId = updates.state_id || corporate.state_id;
+      if (stateId && city.state_id && Number(city.state_id) !== Number(stateId)) {
+        throw new AppError('City does not belong to the selected state', 400);
+      }
+      updates.city_id = Number(city.id);
+      updates.city = city.name;
+      if (!updates.state_id && city.state_id) {
+        updates.state_id = Number(city.state_id);
+        const state = await db('states').where({ id: city.state_id }).first();
+        updates.state = state?.name || updates.state || null;
+      }
     }
   }
 

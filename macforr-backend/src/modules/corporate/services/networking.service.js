@@ -1,5 +1,24 @@
 const db = require('../../../config/db');
 const AppError = require('../../../shared/errors/AppError');
+const {
+  BUSINESS_TYPE_TARGETS,
+  CREATIVE_TYPES,
+  DEFAULT_DAILY_BUDGET,
+  DEFAULT_DURATION_DAYS,
+  DESCRIPTION_MAX_LENGTH,
+  DURATION_PRESETS,
+  GST_RATE,
+  PLATFORM_FEE,
+  REEL_REPORT_DESCRIPTION_MAX_LENGTH,
+  REEL_REPORT_REASONS,
+  REEL_REPORT_THANK_YOU,
+} = require('../constants/networkingCampaign');
+const {
+  buildNetworkingReelUrl,
+  pickNetworkingReelFile,
+  resolvePublicUploadUrl,
+  toStoredUploadPath,
+} = require('../../../shared/middlewares/upload.middleware');
 
 async function loadCorporateByUserId(userId) {
   const user = await db('users')
@@ -52,13 +71,274 @@ function locationFromCorporate(row) {
   return row.head_office || row.address || null;
 }
 
+function todayIsoDate() {
+  return new Date().toISOString().slice(0, 10);
+}
+
+function toIsoDate(value) {
+  if (!value) return null;
+  if (value instanceof Date && !Number.isNaN(value.getTime())) {
+    return value.toISOString().slice(0, 10);
+  }
+  const text = String(value).trim();
+  return text ? text.slice(0, 10) : null;
+}
+
+function addDaysIso(isoDate, days) {
+  const date = new Date(`${isoDate}T00:00:00.000Z`);
+  date.setUTCDate(date.getUTCDate() + Number(days));
+  return date.toISOString().slice(0, 10);
+}
+
+function money(value) {
+  return Number(Number(value || 0).toFixed(2));
+}
+
+function formatLookup(row) {
+  if (!row) return null;
+  return {
+    id: Number(row.id),
+    name: row.name,
+    slug: row.slug || null,
+  };
+}
+
+function creativeTypeFromMime(mime) {
+  const type = String(mime || '').toLowerCase();
+  if (type.startsWith('image/')) return 'image';
+  if (type.startsWith('video/')) return 'video';
+  return null;
+}
+
+function mapReelFeedItem(row, savedReelIds, reportedReelIds = new Set()) {
+  const mediaUri = resolvePublicUploadUrl(row.video_uri) || row.video_uri;
+  return {
+    id: String(row.id),
+    placement: 'reel',
+    videoUri: mediaUri,
+    mediaUri,
+    creativeType: row.creative_type || 'video',
+    sponsored: Boolean(row.sponsored),
+    rank: row.rank != null ? Number(row.rank) : null,
+    company: row.company_name,
+    logo: resolvePublicUploadUrl(row.logo_url) || row.logo_url,
+    postedAgo: formatPostedAgo(row.created_at),
+    location: locationFromCorporate(row),
+    category: row.sub_category_name || row.industry_name || null,
+    description: row.reel_description || row.description || null,
+    contact: row.phone || null,
+    email: row.email || null,
+    corporateId: String(row.corporate_id),
+    saved: savedReelIds.has(Number(row.id)),
+    reported: reportedReelIds.has(Number(row.id)),
+  };
+}
+
+function findReelReportReason(value) {
+  const text = String(value || '').trim().toLowerCase();
+  if (!text) return null;
+
+  return (
+    REEL_REPORT_REASONS.find(
+      (item) => item.key === text || item.label.toLowerCase() === text
+    ) || null
+  );
+}
+
+async function loadAudienceProfile(corporate) {
+  const businessType = corporate.business_type_id
+    ? await db('business_types').where({ id: corporate.business_type_id }).whereNull('deleted_at').first()
+    : null;
+
+  return {
+    businessTypeSlug: businessType?.slug || null,
+    industryId: corporate.category_id ? Number(corporate.category_id) : null,
+    subCategoryId: corporate.subcategory_id ? Number(corporate.subcategory_id) : null,
+    turnoverBand: corporate.turnover_band || null,
+  };
+}
+
+function applyActiveCampaignAudienceFilter(queryBuilder, audience) {
+  const today = todayIsoDate();
+
+  return queryBuilder.andWhere(function unmatchedOrMatchingCampaign() {
+    this.whereNull('camp.id').orWhere(function matchingCampaign() {
+      this.where('camp.status', 'active')
+        .andWhere('camp.payment_status', 'paid')
+        .andWhere(function openOrCurrent() {
+          this.whereNull('camp.ends_on').orWhere('camp.ends_on', '>=', today);
+        })
+        .andWhere(function businessTypeMatch() {
+          this.whereNull('camp.business_type')
+            .orWhere('camp.business_type', 'both')
+            .orWhere('camp.business_type', audience.businessTypeSlug || '');
+        })
+        .andWhere(function industryMatch() {
+          this.whereNull('camp.category_id');
+          if (audience.industryId) {
+            this.orWhere('camp.category_id', audience.industryId);
+          }
+        })
+        .andWhere(function subCategoryMatch() {
+          this.whereNull('camp.subcategory_id');
+          if (audience.subCategoryId) {
+            this.orWhere('camp.subcategory_id', audience.subCategoryId);
+          }
+        });
+    });
+  });
+}
+
+function parsePositiveInt(value, field, { min = 1 } = {}) {
+  const parsed = Number(value);
+  if (!Number.isInteger(parsed) || parsed < min) {
+    throw new AppError(`${field} is required`, 400);
+  }
+  return parsed;
+}
+
+function parseOptionalFk(value, field) {
+  if (value === undefined || value === null || value === '') return null;
+  const parsed = Number(value);
+  if (!Number.isInteger(parsed) || parsed <= 0) {
+    throw new AppError(`Valid ${field} is required`, 400);
+  }
+  return parsed;
+}
+
+function parseDailyBudget(value) {
+  const amount = Number(value);
+  if (!Number.isFinite(amount) || amount <= 0) {
+    throw new AppError('dailyBudget must be greater than 0', 400);
+  }
+  return money(amount);
+}
+
+function parseDurationDays(value) {
+  const days = Number(value || DEFAULT_DURATION_DAYS);
+  if (!Number.isInteger(days) || days < 1 || days > 90) {
+    throw new AppError('durationDays must be between 1 and 90', 400);
+  }
+  return days;
+}
+
+function parseDescription(value) {
+  const description = String(value || '').trim();
+  if (!description) {
+    throw new AppError('description is required', 400);
+  }
+  if (description.length > DESCRIPTION_MAX_LENGTH) {
+    throw new AppError(`description must be ${DESCRIPTION_MAX_LENGTH} characters or fewer`, 400);
+  }
+  return description;
+}
+
+function parseBusinessTypeTarget(value) {
+  const key = String(value || '').trim().toLowerCase();
+  if (!BUSINESS_TYPE_TARGETS.some((item) => item.key === key)) {
+    throw new AppError('businessType must be goods, services, or both', 400);
+  }
+  return key;
+}
+
+function buildPaymentSummary(sponsorshipAmount) {
+  const sponsorship = money(sponsorshipAmount);
+  const platformFee = money(PLATFORM_FEE);
+  const gstAmount = money((sponsorship + platformFee) * GST_RATE);
+  const payableAmount = money(sponsorship + platformFee + gstAmount);
+
+  return {
+    sponsorship,
+    platformFee,
+    gstRate: GST_RATE,
+    gstAmount,
+    totalPayable: payableAmount,
+    currency: 'INR',
+  };
+}
+
+function buildEstimate({ dailyBudget, durationDays }) {
+  const budget = parseDailyBudget(dailyBudget ?? DEFAULT_DAILY_BUDGET);
+  const days = parseDurationDays(durationDays);
+  const startsOn = todayIsoDate();
+  const endsOn = addDaysIso(startsOn, days - 1);
+  const totalAmount = money(budget * days);
+  const payment = buildPaymentSummary(totalAmount);
+
+  return {
+    dailyBudget: budget,
+    durationDays: days,
+    totalAmount,
+    currency: 'INR',
+    startsOn,
+    endsOn,
+    payment,
+    note: 'This is a cost estimate only. Payment ranking is not applied.',
+  };
+}
+
+async function storedRankForCampaign(campaignId, trx = db) {
+  const row = await trx('reel_campaigns').where({ id: campaignId }).first();
+  if (!row || row.rank == null) return null;
+  const bucket = row.rank <= 5 ? 5 : row.rank <= 10 ? 10 : Math.ceil(row.rank / 5) * 5;
+  return {
+    rank: Number(row.rank),
+    label: `Top ${bucket}`,
+    stored: true,
+    hint: 'Rank is based on the highest paid daily sponsorship among active campaigns.',
+  };
+}
+
+async function resolveTargetLookups({ industryId, subCategoryId, stateId, cityId }) {
+  let industry = null;
+  let subCategory = null;
+  let state = null;
+  let city = null;
+
+  if (industryId) {
+    industry = await db('categories').where({ id: industryId }).whereNull('deleted_at').first();
+    if (!industry) {
+      throw new AppError('Category not found', 400);
+    }
+  }
+
+  if (subCategoryId) {
+    subCategory = await db('subcategories').where({ id: subCategoryId }).whereNull('deleted_at').first();
+    if (!subCategory) {
+      throw new AppError('Subcategory not found', 400);
+    }
+    if (industryId && Number(subCategory.category_id) !== Number(industryId)) {
+      throw new AppError('Subcategory does not belong to the selected category', 400);
+    }
+  }
+
+  if (stateId) {
+    state = await db('states').where({ id: stateId }).whereNull('deleted_at').first();
+    if (!state) {
+      throw new AppError('State not found', 400);
+    }
+  }
+
+  if (cityId) {
+    city = await db('cities').where({ id: cityId }).whereNull('deleted_at').first();
+    if (!city) {
+      throw new AppError('City not found', 400);
+    }
+    if (stateId && city.state_id && Number(city.state_id) !== Number(stateId)) {
+      throw new AppError('City does not belong to the selected state', 400);
+    }
+  }
+
+  return { industry, subCategory, state, city };
+}
+
 async function listCoveragesForCorporateIds(corporateIds) {
   if (!corporateIds.length) {
     return new Map();
   }
 
-  const rows = await db('corporate_coverages as cc')
-    .innerJoin('coverages as cov', 'cov.id', 'cc.coverage_id')
+  const rows = await db('corporate_cities as cc')
+    .innerJoin('cities as cov', 'cov.id', 'cc.city_id')
     .whereIn('cc.corporate_id', corporateIds)
     .whereNull('cov.deleted_at')
     .select('cc.corporate_id', 'cov.name')
@@ -85,6 +365,14 @@ async function listSavedCorporateIds(saverCorporateId) {
   return new Set(rows.map((row) => Number(row.saved_corporate_id)));
 }
 
+async function listReportedReelIds(reporterCorporateId) {
+  const rows = await db('reel_reports')
+    .where({ reporter_corporate_id: reporterCorporateId })
+    .select('reel_id');
+
+  return new Set(rows.map((row) => Number(row.reel_id)));
+}
+
 async function listSavedReelIds(saverCorporateId) {
   const rows = await db('corporate_saves')
     .where({
@@ -102,15 +390,20 @@ async function listReels({ userId, query }) {
   const page = Math.max(Number(query.page || 1), 1);
   const limit = Math.max(Number(query.limit || 20), 1);
   const offset = (page - 1) * limit;
+  const audience = await loadAudienceProfile(corporate);
 
-  const baseQuery = db('reels as r')
+  let baseQuery = db('reels as r')
     .innerJoin('corporates as c', 'c.id', 'r.corporate_id')
-    .leftJoin('sub_categories as sc', 'sc.id', 'c.sub_category_id')
+    .leftJoin('reel_campaigns as camp', 'camp.reel_id', 'r.id')
+    .leftJoin('subcategories as sc', 'sc.id', 'c.subcategory_id')
+    .leftJoin('categories as ind', 'ind.id', 'c.category_id')
     .leftJoin('users as u', 'u.id', 'c.user_id')
     .whereNull('r.deleted_at')
     .whereNull('c.deleted_at')
     .where('r.status', 'active')
     .where('c.status', 'active');
+
+  baseQuery = applyActiveCampaignAudienceFilter(baseQuery, audience);
 
   const totalResult = await baseQuery.clone().count('* as count').first();
   const rows = await baseQuery
@@ -119,40 +412,32 @@ async function listReels({ userId, query }) {
       'r.id',
       'r.corporate_id',
       'r.video_uri',
+      'r.creative_type',
+      'r.description as reel_description',
       'r.sponsored',
       'r.created_at',
+      'camp.rank',
       'c.company_name',
       'c.logo_url',
       'c.description',
       'c.head_office',
       'c.address',
       'sc.name as sub_category_name',
+      'ind.name as industry_name',
       'u.email',
       'u.phone'
     )
-    .orderBy('r.sponsored', 'desc')
     .orderBy('r.id', 'desc')
     .limit(limit)
     .offset(offset);
 
-  const savedReelIds = await listSavedReelIds(corporate.id);
+  const [savedReelIds, reportedReelIds] = await Promise.all([
+    listSavedReelIds(corporate.id),
+    listReportedReelIds(corporate.id),
+  ]);
 
   return {
-    items: rows.map((row) => ({
-      id: String(row.id),
-      videoUri: row.video_uri,
-      sponsored: Boolean(row.sponsored),
-      company: row.company_name,
-      logo: row.logo_url,
-      postedAgo: formatPostedAgo(row.created_at),
-      location: locationFromCorporate(row),
-      category: row.sub_category_name || null,
-      description: row.description || null,
-      contact: row.phone || null,
-      email: row.email || null,
-      corporateId: String(row.corporate_id),
-      saved: savedReelIds.has(Number(row.id)),
-    })),
+    items: rows.map((row) => mapReelFeedItem(row, savedReelIds, reportedReelIds)),
     pagination: {
       page,
       limit,
@@ -170,8 +455,8 @@ async function listBusinesses({ userId, query }) {
 
   let baseQuery = db('corporates as c')
     .leftJoin('users as u', 'u.id', 'c.user_id')
-    .leftJoin('industries as ind', 'ind.id', 'c.industry_id')
-    .leftJoin('sub_categories as sc', 'sc.id', 'c.sub_category_id')
+    .leftJoin('categories as ind', 'ind.id', 'c.category_id')
+    .leftJoin('subcategories as sc', 'sc.id', 'c.subcategory_id')
     .whereNull('c.deleted_at')
     .whereNull('u.deleted_at')
     .where('c.status', 'active')
@@ -252,8 +537,8 @@ async function getBusinessDetails({ userId, businessId }) {
 
   const row = await db('corporates as c')
     .leftJoin('users as u', 'u.id', 'c.user_id')
-    .leftJoin('industries as ind', 'ind.id', 'c.industry_id')
-    .leftJoin('sub_categories as sc', 'sc.id', 'c.sub_category_id')
+    .leftJoin('categories as ind', 'ind.id', 'c.category_id')
+    .leftJoin('subcategories as sc', 'sc.id', 'c.subcategory_id')
     .leftJoin('business_types as bt', 'bt.id', 'c.business_type_id')
     .where('c.id', id)
     .whereNull('c.deleted_at')
@@ -326,8 +611,8 @@ async function listSaved({ userId, query }) {
   if (type === 'profile' || type === 'all') {
     const rows = await db('corporate_saves as cs')
       .innerJoin('corporates as c', 'c.id', 'cs.saved_corporate_id')
-      .leftJoin('industries as ind', 'ind.id', 'c.industry_id')
-      .leftJoin('sub_categories as sc', 'sc.id', 'c.sub_category_id')
+      .leftJoin('categories as ind', 'ind.id', 'c.category_id')
+      .leftJoin('subcategories as sc', 'sc.id', 'c.subcategory_id')
       .where('cs.saver_corporate_id', corporate.id)
       .where('cs.type', 'profile')
       .whereNull('c.deleted_at')
@@ -364,17 +649,20 @@ async function listSaved({ userId, query }) {
     const rows = await db('corporate_saves as cs')
       .innerJoin('reels as r', 'r.id', 'cs.reel_id')
       .innerJoin('corporates as c', 'c.id', 'r.corporate_id')
-      .leftJoin('sub_categories as sc', 'sc.id', 'c.sub_category_id')
+      .leftJoin('subcategories as sc', 'sc.id', 'c.subcategory_id')
       .leftJoin('users as u', 'u.id', 'c.user_id')
       .where('cs.saver_corporate_id', corporate.id)
       .where('cs.type', 'media')
       .whereNull('r.deleted_at')
       .whereNull('c.deleted_at')
       .where('r.status', 'active')
+      .leftJoin('categories as ind', 'ind.id', 'c.category_id')
       .select(
         'r.id',
         'r.corporate_id',
         'r.video_uri',
+        'r.creative_type',
+        'r.description as reel_description',
         'r.sponsored',
         'r.created_at',
         'c.company_name',
@@ -383,26 +671,16 @@ async function listSaved({ userId, query }) {
         'c.head_office',
         'c.address',
         'sc.name as sub_category_name',
+        'ind.name as industry_name',
         'u.email',
         'u.phone'
       )
       .orderBy('cs.id', 'desc');
 
-    result.savedMedia = rows.map((row) => ({
-      id: String(row.id),
-      videoUri: row.video_uri,
-      sponsored: Boolean(row.sponsored),
-      company: row.company_name,
-      logo: row.logo_url,
-      postedAgo: formatPostedAgo(row.created_at),
-      location: locationFromCorporate(row),
-      category: row.sub_category_name || null,
-      description: row.description || null,
-      contact: row.phone || null,
-      email: row.email || null,
-      corporateId: String(row.corporate_id),
-      saved: true,
-    }));
+    const reportedReelIds = await listReportedReelIds(corporate.id);
+    result.savedMedia = rows.map((row) =>
+      mapReelFeedItem(row, new Set([Number(row.id)]), reportedReelIds)
+    );
   }
 
   return result;
@@ -524,13 +802,576 @@ async function unsaveReel({ userId, reelId }) {
   return { saved: false, reelId: String(id) };
 }
 
+function getReelReportReasons() {
+  return {
+    reasons: REEL_REPORT_REASONS,
+    descriptionMaxLength: REEL_REPORT_DESCRIPTION_MAX_LENGTH,
+  };
+}
+
+async function reportReel({ userId, reelId, payload = {} }) {
+  const { user, corporate } = await loadCorporateByUserId(userId);
+  const id = Number(reelId);
+
+  if (!Number.isInteger(id) || id <= 0) {
+    throw new AppError('Valid reel id is required', 400);
+  }
+
+  const reason = findReelReportReason(payload.reason || payload.reasonKey);
+  if (!reason) {
+    throw new AppError(
+      `reason must be one of: ${REEL_REPORT_REASONS.map((item) => item.key).join(', ')}`,
+      400
+    );
+  }
+
+  const description = String(payload.description || payload.briefDescription || '').trim();
+  if (!description) {
+    throw new AppError('Brief description is required', 400);
+  }
+  if (description.length > REEL_REPORT_DESCRIPTION_MAX_LENGTH) {
+    throw new AppError(
+      `Brief description must be ${REEL_REPORT_DESCRIPTION_MAX_LENGTH} characters or fewer`,
+      400
+    );
+  }
+
+  const reel = await db('reels')
+    .where({ id })
+    .whereNull('deleted_at')
+    .where('status', 'active')
+    .first();
+
+  if (!reel) {
+    throw new AppError('Reel not found', 404);
+  }
+
+  if (Number(reel.corporate_id) === Number(corporate.id)) {
+    throw new AppError('You cannot report your own reel', 400);
+  }
+
+  const existing = await db('reel_reports')
+    .where({
+      reel_id: id,
+      reporter_corporate_id: corporate.id,
+    })
+    .first();
+
+  if (existing) {
+    throw new AppError('You have already reported this reel', 409);
+  }
+
+  const [inserted] = await db('reel_reports')
+    .insert({
+      reel_id: id,
+      reporter_corporate_id: corporate.id,
+      reporter_user_id: user.id,
+      reason: reason.key,
+      description,
+      status: 'pending',
+    })
+    .returning(['id']);
+
+  return {
+    reported: true,
+    reelId: String(id),
+    reportId: String(inserted.id),
+    reason: reason.key,
+    reasonLabel: reason.label,
+    ...REEL_REPORT_THANK_YOU,
+  };
+}
+
+async function getReelOptions() {
+  const [businessTypes, industries, subCategories, states, cities] = await Promise.all([
+    db('business_types').where({ status: 'active' }).whereNull('deleted_at').orderBy('display_order', 'asc').orderBy('id', 'asc'),
+    db('categories').where({ status: 'active' }).whereNull('deleted_at').orderBy('display_order', 'asc').orderBy('id', 'asc'),
+    db('subcategories').where({ status: 'active' }).whereNull('deleted_at').orderBy('display_order', 'asc').orderBy('id', 'asc'),
+    db('states').where({ status: 'active' }).whereNull('deleted_at').orderBy('display_order', 'asc').orderBy('id', 'asc'),
+    db('cities').where({ status: 'active' }).whereNull('deleted_at').orderBy('display_order', 'asc').orderBy('id', 'asc'),
+  ]);
+
+  return {
+    placement: 'reel',
+    creativeTypes: CREATIVE_TYPES,
+    descriptionMaxLength: DESCRIPTION_MAX_LENGTH,
+    recommendedCreative: {
+      aspectRatio: '9:16',
+      width: 1080,
+      height: 1920,
+      imageFormats: ['JPG', 'PNG', 'WEBP'],
+      videoFormats: ['MP4', 'MOV', 'WEBM'],
+    },
+    businessTypes: BUSINESS_TYPE_TARGETS,
+    categories: industries.map((industry) => ({
+      ...formatLookup(industry),
+      subcategories: subCategories
+        .filter((sub) => Number(sub.category_id) === Number(industry.id))
+        .map((sub) => formatLookup(sub)),
+    })),
+    industries: industries.map((industry) => ({
+      ...formatLookup(industry),
+      subCategories: subCategories
+        .filter((sub) => Number(sub.category_id) === Number(industry.id))
+        .map((sub) => formatLookup(sub)),
+    })),
+    states: states.map((state) => ({
+      ...formatLookup(state),
+      cities: cities
+        .filter((city) => Number(city.state_id) === Number(state.id))
+        .map((city) => formatLookup(city)),
+    })),
+    lookupBusinessTypes: businessTypes.map((row) => formatLookup(row)),
+    reportReasons: REEL_REPORT_REASONS,
+    campaign: {
+      currency: 'INR',
+      defaultDailyBudget: DEFAULT_DAILY_BUDGET,
+      defaultDurationDays: DEFAULT_DURATION_DAYS,
+      platformFee: PLATFORM_FEE,
+      gstRate: GST_RATE,
+      durationPresets: DURATION_PRESETS.map((days) => ({
+        days,
+        label: `${days} Day${days === 1 ? '' : 's'}`,
+        totalAmount: money(DEFAULT_DAILY_BUDGET * days),
+      })),
+    },
+  };
+}
+
+async function uploadReelCreative({ file, req }) {
+  if (!file) {
+    throw new AppError('Creative file is required', 400);
+  }
+
+  const creativeType = creativeTypeFromMime(file.mimetype);
+  if (!creativeType) {
+    throw new AppError('Creative must be an image or video', 400);
+  }
+
+  const storedPath = buildNetworkingReelUrl(req, file.filename);
+
+  return {
+    placement: 'reel',
+    creativeType,
+    mediaUri: resolvePublicUploadUrl(storedPath, req) || storedPath,
+    storedPath,
+    mimeType: file.mimetype,
+    originalName: file.originalname || null,
+    size: file.size || null,
+  };
+}
+
+async function previewReel({ userId, payload }) {
+  const { user, corporate } = await loadCorporateByUserId(userId);
+  const description =
+    payload?.description !== undefined ? parseDescription(payload.description) : corporate.description || null;
+  const mediaUri = payload?.mediaUri
+    ? resolvePublicUploadUrl(toStoredUploadPath(payload.mediaUri) || payload.mediaUri)
+    : null;
+  const creativeType = CREATIVE_TYPES.includes(String(payload?.creativeType || '').trim())
+    ? String(payload.creativeType).trim()
+    : mediaUri
+      ? 'video'
+      : null;
+
+  const [industry, subCategory] = await Promise.all([
+    corporate.category_id
+      ? db('categories').where({ id: corporate.category_id }).whereNull('deleted_at').first()
+      : null,
+    corporate.subcategory_id
+      ? db('subcategories').where({ id: corporate.subcategory_id }).whereNull('deleted_at').first()
+      : null,
+  ]);
+
+  return {
+    placement: 'reel',
+    step: 'preview',
+    creativeType,
+    mediaUri,
+    sponsored: true,
+    company: corporate.company_name,
+    logo: resolvePublicUploadUrl(corporate.logo_url) || corporate.logo_url,
+    category: subCategory?.name || industry?.name || null,
+    postedAgo: 'just now',
+    description,
+    location: locationFromCorporate(corporate),
+    contact: user.phone || null,
+    email: user.email || null,
+  };
+}
+
+async function estimateCampaign({ payload }) {
+  const estimate = buildEstimate({
+    dailyBudget: payload?.dailyBudget,
+    durationDays: payload?.durationDays,
+  });
+
+  return {
+    placement: 'reel',
+    ...estimate,
+    warning: 'Payment ranking is not applied. This is a cost estimate only.',
+  };
+}
+
+function mapCampaignRow(row, extras = {}) {
+  const mediaUri = resolvePublicUploadUrl(row.video_uri) || row.video_uri;
+  return {
+    id: String(row.campaign_id || row.id),
+    reelId: String(row.reel_id),
+    placement: 'reel',
+    status: row.campaign_status || row.status,
+    creativeType: row.creative_type || 'video',
+    mediaUri,
+    videoUri: mediaUri,
+    description: row.reel_description || row.description || null,
+    sponsored: true,
+    targeting: {
+      businessType: row.business_type || null,
+      categoryId: row.category_id ? Number(row.category_id) : null,
+      category: row.category_name || row.industry_name || null,
+      industryId: row.category_id ? Number(row.category_id) : null,
+      industry: row.category_name || row.industry_name || null,
+      subcategoryId: row.subcategory_id ? Number(row.subcategory_id) : null,
+      subcategory: row.subcategory_name || row.sub_category_name || null,
+      subCategoryId: row.subcategory_id ? Number(row.subcategory_id) : null,
+      subCategory: row.subcategory_name || row.sub_category_name || null,
+      stateId: row.state_id ? Number(row.state_id) : null,
+      state: row.state_name || null,
+      cityId: row.city_id ? Number(row.city_id) : null,
+      city: row.city_name || null,
+    },
+    campaign: {
+      dailyBudget: money(row.daily_budget),
+      durationDays: Number(row.duration_days),
+      totalAmount: money(row.total_amount),
+      currency: 'INR',
+      startsOn: toIsoDate(row.starts_on),
+      endsOn: toIsoDate(row.ends_on),
+    },
+    payment: {
+      status: row.payment_status || 'pending',
+      platformFee: money(row.platform_fee),
+      gstAmount: money(row.gst_amount),
+      totalPayable: money(row.payable_amount ?? row.total_amount),
+      paidAmount: money(row.paid_amount),
+      paidAt: row.paid_at || null,
+    },
+    rank: row.rank != null ? Number(row.rank) : null,
+    position:
+      row.rank != null
+        ? {
+            rank: Number(row.rank),
+            label: `Top ${
+              row.rank <= 5 ? 5 : row.rank <= 10 ? 10 : Math.ceil(row.rank / 5) * 5
+            }`,
+            stored: true,
+          }
+        : null,
+    createdAt: row.created_at,
+    ...extras,
+  };
+}
+
+async function createReelCampaign({ userId, payload, file, req }) {
+  const { corporate } = await loadCorporateByUserId(userId);
+
+  const uploadedFile = file || pickNetworkingReelFile(req);
+  let storedPath = null;
+  let creativeType = String(payload?.creativeType || '').trim();
+
+  if (uploadedFile) {
+    const uploaded = await uploadReelCreative({ file: uploadedFile, req });
+    storedPath = uploaded.storedPath;
+    creativeType = uploaded.creativeType;
+  } else {
+    const mediaUri = String(payload?.mediaUri || payload?.videoUri || payload?.mediaUrl || '').trim();
+    storedPath = toStoredUploadPath(mediaUri) || mediaUri || null;
+  }
+
+  if (!storedPath) {
+    throw new AppError('Upload a reel file in the form field named file', 400);
+  }
+
+  if (!CREATIVE_TYPES.includes(creativeType)) {
+    creativeType = creativeTypeFromMime(uploadedFile?.mimetype) || 'video';
+  }
+
+  const description = parseDescription(payload?.description);
+  const businessType = parseBusinessTypeTarget(payload?.businessType);
+  const industryId = parseOptionalFk(payload?.categoryId || payload?.industryId, 'categoryId');
+  const subCategoryId = parseOptionalFk(
+    payload?.subcategoryId || payload?.subCategoryId,
+    'subcategoryId'
+  );
+  const stateId = parseOptionalFk(payload?.stateId, 'stateId');
+  const cityId = parseOptionalFk(payload?.cityId || payload?.coverageId, 'cityId');
+
+  if (!industryId) {
+    throw new AppError('categoryId is required', 400);
+  }
+
+  if (!stateId) {
+    throw new AppError('stateId is required', 400);
+  }
+
+  await resolveTargetLookups({ industryId, subCategoryId, stateId, cityId });
+
+  const estimate = buildEstimate({
+    dailyBudget: payload?.dailyBudget,
+    durationDays: payload?.durationDays,
+  });
+
+  const created = await db.transaction(async (trx) => {
+    const [reel] = await trx('reels')
+      .insert({
+        corporate_id: corporate.id,
+        video_uri: storedPath,
+        creative_type: creativeType,
+        description,
+        source: 'corporate',
+        sponsored: true,
+        status: 'active',
+        created_by: userId,
+        updated_by: userId,
+      })
+      .returning(['id']);
+
+    const [campaign] = await trx('reel_campaigns')
+      .insert({
+        reel_id: reel.id,
+        corporate_id: corporate.id,
+        business_type: businessType,
+        category_id: industryId,
+        subcategory_id: subCategoryId,
+        state_id: stateId,
+        city_id: cityId,
+        daily_budget: estimate.dailyBudget,
+        duration_days: estimate.durationDays,
+        starts_on: estimate.startsOn,
+        ends_on: estimate.endsOn,
+        total_amount: estimate.totalAmount,
+        platform_fee: estimate.payment.platformFee,
+        gst_amount: estimate.payment.gstAmount,
+        payable_amount: estimate.payment.totalPayable,
+        paid_amount: estimate.payment.totalPayable,
+        payment_status: 'paid',
+        paid_at: trx.fn.now(),
+        status: 'active',
+      })
+      .returning(['id']);
+
+    return { reelId: reel.id, campaignId: campaign.id };
+  });
+
+  const details = await getMyReelCampaign({
+    userId,
+    campaignId: created.campaignId,
+  });
+
+  return {
+    ...details,
+    message: 'Campaign activated successfully',
+  };
+}
+
+async function updateCampaignBid({ userId, campaignId, payload }) {
+  const { corporate } = await loadCorporateByUserId(userId);
+  const id = parsePositiveInt(campaignId, 'campaign id');
+  const existing = await db('reel_campaigns')
+    .where({ id, corporate_id: corporate.id })
+    .first();
+
+  if (!existing) {
+    throw new AppError('Reel campaign not found', 404);
+  }
+
+  if (existing.payment_status !== 'paid' || existing.status !== 'active') {
+    throw new AppError('Only an active paid campaign can update its bid', 400);
+  }
+
+  const nextBudget = parseDailyBudget(payload?.dailyBudget);
+  const currentBudget = money(existing.daily_budget);
+  if (nextBudget <= currentBudget) {
+    throw new AppError('New daily budget must be higher than the current bid', 400);
+  }
+
+  const nextDuration = payload?.durationDays
+    ? parseDurationDays(payload.durationDays)
+    : Number(existing.duration_days);
+  if (nextDuration < Number(existing.duration_days)) {
+    throw new AppError('Duration cannot be reduced on a bid update', 400);
+  }
+
+  const estimate = buildEstimate({
+    dailyBudget: nextBudget,
+    durationDays: nextDuration,
+  });
+  const alreadyPaid = money(existing.paid_amount);
+  const amountDue = money(Math.max(0, estimate.payment.totalPayable - alreadyPaid));
+
+  await db.transaction(async (trx) => {
+    await trx('reel_campaigns')
+      .where({ id })
+      .update({
+        daily_budget: estimate.dailyBudget,
+        duration_days: estimate.durationDays,
+        starts_on: existing.starts_on || estimate.startsOn,
+        ends_on: estimate.endsOn,
+        total_amount: estimate.totalAmount,
+        platform_fee: estimate.payment.platformFee,
+        gst_amount: estimate.payment.gstAmount,
+        payable_amount: estimate.payment.totalPayable,
+        paid_amount: money(alreadyPaid + amountDue),
+        payment_status: 'paid',
+        paid_at: trx.fn.now(),
+        updated_at: trx.fn.now(),
+      });
+  });
+
+  const details = await getMyReelCampaign({ userId, campaignId: id });
+  return {
+    ...details,
+    amountDue,
+    message: 'Bid updated successfully',
+  };
+}
+
+function myCampaignsBaseQuery(corporateId) {
+  return db('reel_campaigns as camp')
+    .innerJoin('reels as r', 'r.id', 'camp.reel_id')
+    .leftJoin('categories as ind', 'ind.id', 'camp.category_id')
+    .leftJoin('subcategories as sc', 'sc.id', 'camp.subcategory_id')
+    .leftJoin('states as st', 'st.id', 'camp.state_id')
+    .leftJoin('cities as city', 'city.id', 'camp.city_id')
+    .where('camp.corporate_id', corporateId)
+    .whereNull('r.deleted_at')
+    .select(
+      'camp.id as campaign_id',
+      'camp.reel_id',
+      'camp.status as campaign_status',
+      'camp.business_type',
+      'camp.category_id',
+      'camp.subcategory_id',
+      'camp.state_id',
+      'camp.city_id',
+      'camp.daily_budget',
+      'camp.duration_days',
+      'camp.starts_on',
+      'camp.ends_on',
+      'camp.total_amount',
+      'camp.rank',
+      'camp.platform_fee',
+      'camp.gst_amount',
+      'camp.payable_amount',
+      'camp.paid_amount',
+      'camp.payment_status',
+      'camp.paid_at',
+      'camp.created_at',
+      'r.video_uri',
+      'r.creative_type',
+      'r.description as reel_description',
+      'ind.name as category_name',
+      'ind.name as industry_name',
+      'sc.name as subcategory_name',
+      'sc.name as sub_category_name',
+      'st.name as state_name',
+      'city.name as city_name'
+    );
+}
+
+async function listMyReels({ userId, query }) {
+  const { corporate } = await loadCorporateByUserId(userId);
+  const page = Math.max(Number(query.page || 1), 1);
+  const limit = Math.max(Number(query.limit || 20), 1);
+  const offset = (page - 1) * limit;
+
+  const totalResult = await db('reel_campaigns as camp')
+    .innerJoin('reels as r', 'r.id', 'camp.reel_id')
+    .where('camp.corporate_id', corporate.id)
+    .whereNull('r.deleted_at')
+    .count('* as count')
+    .first();
+  const rows = await myCampaignsBaseQuery(corporate.id).orderBy('camp.id', 'desc').limit(limit).offset(offset);
+
+  return {
+    items: rows.map((row) => mapCampaignRow(row)),
+    pagination: {
+      page,
+      limit,
+      total: Number(totalResult.count || 0),
+    },
+  };
+}
+
+async function getMyReelCampaign({ userId, campaignId }) {
+  const { corporate } = await loadCorporateByUserId(userId);
+  const id = parsePositiveInt(campaignId, 'campaign id');
+  const row = await myCampaignsBaseQuery(corporate.id).where('camp.id', id).first();
+
+  if (!row) {
+    throw new AppError('Reel campaign not found', 404);
+  }
+
+  return mapCampaignRow(row);
+}
+
+async function getReelPerformance({ userId, campaignId }) {
+  const campaign = await getMyReelCampaign({ userId, campaignId });
+  const today = todayIsoDate();
+  const startsOn = campaign.campaign.startsOn;
+  const endsOn = campaign.campaign.endsOn;
+  const elapsedDays = Math.max(
+    1,
+    Math.min(
+      campaign.campaign.durationDays,
+      Math.floor((new Date(`${today}T00:00:00.000Z`) - new Date(`${startsOn}T00:00:00.000Z`)) / 86400000) + 1
+    )
+  );
+  const remainingDays = Math.max(
+    0,
+    Math.floor((new Date(`${endsOn}T00:00:00.000Z`) - new Date(`${today}T00:00:00.000Z`)) / 86400000)
+  );
+
+  const saves = await db('corporate_saves')
+    .where({
+      type: 'media',
+      reel_id: Number(campaign.reelId),
+    })
+    .count('* as count')
+    .first();
+
+  const position = campaign.position || (await storedRankForCampaign(campaignId));
+
+  return {
+    ...campaign,
+    performance: {
+      saves: Number(saves?.count || 0),
+      daysElapsed: elapsedDays,
+      daysRemaining: remainingDays,
+      spendToDate: money(campaign.campaign.dailyBudget * Math.min(elapsedDays, campaign.campaign.durationDays)),
+      position,
+    },
+  };
+}
+
 module.exports = {
+  createReelCampaign,
+  estimateCampaign,
   getBusinessDetails,
+  getMyReelCampaign,
+  getReelOptions,
+  getReelPerformance,
+  getReelReportReasons,
+  reportReel,
   listBusinesses,
+  listMyReels,
   listReels,
   listSaved,
+  previewReel,
   saveBusiness,
   saveReel,
   unsaveBusiness,
   unsaveReel,
+  updateCampaignBid,
+  uploadReelCreative,
 };

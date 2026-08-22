@@ -9,16 +9,19 @@ import type {
 } from '@/types/masters'
 
 export type LookupMasterResource =
-  | 'industries'
-  | 'sub-categories'
+  | 'categories'
+  | 'subcategories'
   | 'business-types'
-  | 'coverages'
+  | 'cities'
+  | 'states'
 
 type ListParams = {
   search?: string
   status?: string
   page?: number
   industryId?: number | string
+  categoryId?: number | string
+  stateId?: number | string
 }
 
 function toQueryString(params: ListParams) {
@@ -28,6 +31,12 @@ function toQueryString(params: ListParams) {
   if (params.page !== undefined) searchParams.set('page', String(params.page))
   if (params.industryId !== undefined) {
     searchParams.set('industryId', String(params.industryId))
+  }
+  if (params.categoryId !== undefined) {
+    searchParams.set('categoryId', String(params.categoryId))
+  }
+  if (params.stateId !== undefined) {
+    searchParams.set('stateId', String(params.stateId))
   }
   return searchParams.toString()
 }
@@ -45,7 +54,7 @@ export function listLookupMasters(
 
 export function listLookupMasterOptions(
   resource: LookupMasterResource,
-  params: Pick<ListParams, 'industryId'> = {}
+  params: Pick<ListParams, 'industryId' | 'categoryId' | 'stateId'> = {}
 ) {
   const query = toQueryString(params)
   return requestJson<LookupMasterOptionsResponse>(

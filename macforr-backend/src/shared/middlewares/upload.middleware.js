@@ -16,6 +16,7 @@ const ONBOARDING_DEBT_DIR = path.join(UPLOAD_ROOT, 'onboarding-debt');
 const LOANS_DIR = path.join(UPLOAD_ROOT, 'loans');
 const CORPORATES_DIR = path.join(UPLOAD_ROOT, 'corporates');
 const INVESTORS_DIR = path.join(UPLOAD_ROOT, 'investors');
+const NETWORKING_REELS_DIR = path.join(UPLOAD_ROOT, 'networking-reels');
 
 /** Shared logo / profile image limits (loans, corporates, investors) */
 const LOAN_LOGO_MAX_BYTES = 2 * 1024 * 1024; // 2MB
@@ -43,6 +44,7 @@ function ensureUploadDirs() {
     LOANS_DIR,
     CORPORATES_DIR,
     INVESTORS_DIR,
+    NETWORKING_REELS_DIR,
   ].forEach((dir) => {
     if (!fs.existsSync(dir)) {
       fs.mkdirSync(dir, { recursive: true });
@@ -828,6 +830,65 @@ function deleteLocalInvestorLogo(fileUrl) {
   return deleteLocalUpload(fileUrl, '/uploads/investors/', INVESTORS_DIR);
 }
 
+const NETWORKING_REEL_MIME_TYPES = new Set([
+  'image/jpeg',
+  'image/jpg',
+  'image/png',
+  'image/webp',
+  'video/mp4',
+  'video/quicktime',
+  'video/webm',
+]);
+
+const networkingReelStorage = multer.diskStorage({
+  destination(_req, _file, cb) {
+    ensureUploadDirs();
+    cb(null, NETWORKING_REELS_DIR);
+  },
+  filename(_req, file, cb) {
+    const ext = path.extname(file.originalname || '').toLowerCase() || '.bin';
+    const safeExt = /^\.(jpe?g|png|webp|mp4|mov|webm)$/i.test(ext) ? ext : '.bin';
+    const unique = `${Date.now()}-${Math.round(Math.random() * 1e9)}`;
+    cb(null, `${unique}${safeExt}`);
+  },
+});
+
+function networkingReelFileFilter(_req, file, cb) {
+  if (!NETWORKING_REEL_MIME_TYPES.has(file.mimetype)) {
+    cb(new AppError('Reel creative must be JPG, PNG, WEBP, MP4, MOV, or WEBM.', 400));
+    return;
+  }
+  cb(null, true);
+}
+
+const uploadNetworkingReelCreative = multer({
+  storage: networkingReelStorage,
+  fileFilter: networkingReelFileFilter,
+  limits: {
+    fileSize: 50 * 1024 * 1024,
+  },
+}).fields([
+  { name: 'file', maxCount: 1 },
+  { name: 'media', maxCount: 1 },
+  { name: 'creative', maxCount: 1 },
+]);
+
+function pickNetworkingReelFile(req) {
+  if (req?.file) return req.file;
+  const files = req?.files;
+  if (!files) return null;
+  if (Array.isArray(files)) return files[0] || null;
+  return files.file?.[0] || files.media?.[0] || files.creative?.[0] || null;
+}
+
+function buildNetworkingReelUrl(_req, filename) {
+  return `/uploads/networking-reels/${filename}`;
+}
+
+function deleteLocalNetworkingReel(fileUrl) {
+  return deleteLocalUpload(fileUrl, '/uploads/networking-reels/', NETWORKING_REELS_DIR);
+}
+
 module.exports = {
   UPLOAD_ROOT,
   LOANS_DIR,
@@ -856,6 +917,8 @@ module.exports = {
   uploadLoanLogoImage,
   uploadCorporateLogoImage,
   uploadInvestorLogoImage,
+  uploadNetworkingReelCreative,
+  pickNetworkingReelFile,
   buildUploadedFileUrl,
   buildCorporateProfileDocUrl,
   buildOnboardingSignatureUrl,
@@ -871,6 +934,7 @@ module.exports = {
   deleteLocalOnboardingDebt,
   buildCorporateLogoUrl,
   buildInvestorLogoUrl,
+  buildNetworkingReelUrl,
   toStoredUploadPath,
   toApiUploadsPath,
   resolvePublicUploadUrl,
@@ -879,6 +943,7 @@ module.exports = {
   deleteLocalLoanLogo,
   deleteLocalCorporateLogo,
   deleteLocalInvestorLogo,
+  deleteLocalNetworkingReel,
   extractLoanLogoFilename,
   getPublicBaseUrl,
   ensureUploadDirs,

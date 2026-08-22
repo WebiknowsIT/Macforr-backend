@@ -11,6 +11,7 @@ import {
   Layers,
   Gift,
   Headphones,
+  Landmark,
   LayoutDashboard,
   Megaphone,
   Settings,
@@ -61,14 +62,14 @@ const allAdminMenus: SidebarItem[] = [
   },
   {
     id: 'corporate-masters',
-    label: 'Corporate Masters',
+    label: 'Masters',
     icon: Tags,
     children: [
-      { id: 'industries', path: '/masters/industries', label: 'Industries', icon: Factory },
+      { id: 'categories', path: '/masters/categories', label: 'Industry Categories', icon: Factory },
       {
-        id: 'sub-categories',
-        path: '/masters/sub-categories',
-        label: 'Sub Categories',
+        id: 'subcategories',
+        path: '/masters/subcategories',
+        label: 'Sub Industry Categories',
         icon: Layers,
       },
       {
@@ -77,7 +78,8 @@ const allAdminMenus: SidebarItem[] = [
         label: 'Business Types',
         icon: Boxes,
       },
-      { id: 'coverages', path: '/masters/coverages', label: 'Coverages', icon: MapPinned },
+      { id: 'states', path: '/masters/states', label: 'States', icon: MapPinned },
+      { id: 'cities', path: '/masters/cities', label: 'Cities', icon: Landmark },
     ],
   },
   { id: 'investments', path: '/investments', label: 'Investments', icon: Banknote },

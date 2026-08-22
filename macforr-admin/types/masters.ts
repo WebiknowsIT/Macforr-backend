@@ -158,6 +158,10 @@ export type LookupMaster = {
   updated_at?: string
   industry_id?: number | null
   industry_name?: string | null
+  category_id?: number | null
+  category_name?: string | null
+  state_id?: number | null
+  state_name?: string | null
 }
 
 export type LookupMasterOption = {
@@ -165,6 +169,8 @@ export type LookupMasterOption = {
   name: string
   slug: string
   industry_id?: number | null
+  category_id?: number | null
+  state_id?: number | null
 }
 
 export type LookupMasterMutationPayload = {
@@ -174,6 +180,8 @@ export type LookupMasterMutationPayload = {
   displayOrder?: number
   status?: MasterStatus
   industryId?: number | null
+  categoryId?: number | null
+  stateId?: number | null
 }
 
 export type LookupMasterDetailsResponse = {
@@ -250,8 +258,12 @@ export type AdminCorporate = {
   boost_discount_percent?: number | null
   industry_id: number | null
   industry_name: string | null
+  category_id?: number | null
+  category_name?: string | null
   sub_category_id: number | null
   sub_category_name: string | null
+  subcategory_id?: number | null
+  subcategory_name?: string | null
   business_type_id: number | null
   business_type_name: string | null
   coverages: CorporateCoverage[]

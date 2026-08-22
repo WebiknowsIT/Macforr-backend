@@ -106,7 +106,9 @@ export default function CorporateEditForm({ corporateId }: CorporateEditFormProp
   const filteredSubCategories = useMemo(() => {
     if (!selectedIndustryId) return subCategories
     return subCategories.filter(
-      (item) => !item.industry_id || String(item.industry_id) === selectedIndustryId
+      (item) =>
+        !(item.category_id || item.industry_id) ||
+        String(item.category_id || item.industry_id) === selectedIndustryId
     )
   }, [selectedIndustryId, subCategories])
 
@@ -131,10 +133,10 @@ export default function CorporateEditForm({ corporateId }: CorporateEditFormProp
       try {
         const [industryRes, subCategoryRes, businessTypeRes, coverageRes] =
           await Promise.all([
-            listLookupMasterOptions('industries'),
-            listLookupMasterOptions('sub-categories'),
+            listLookupMasterOptions('categories'),
+            listLookupMasterOptions('subcategories'),
             listLookupMasterOptions('business-types'),
-            listLookupMasterOptions('coverages'),
+            listLookupMasterOptions('cities'),
           ])
         setIndustries(industryRes.data)
         setSubCategories(subCategoryRes.data)
@@ -188,9 +190,11 @@ export default function CorporateEditForm({ corporateId }: CorporateEditFormProp
           status: (corporate.corporate_status ||
             corporate.status ||
             'active') as CorporateFormValues['status'],
-          industryId: corporate.industry_id ? String(corporate.industry_id) : '',
-          subCategoryId: corporate.sub_category_id
-            ? String(corporate.sub_category_id)
+          industryId: (corporate.category_id || corporate.industry_id)
+            ? String(corporate.category_id || corporate.industry_id)
+            : '',
+          subCategoryId: (corporate.subcategory_id || corporate.sub_category_id)
+            ? String(corporate.subcategory_id || corporate.sub_category_id)
             : '',
           businessTypeId: corporate.business_type_id
             ? String(corporate.business_type_id)
@@ -589,7 +593,7 @@ export default function CorporateEditForm({ corporateId }: CorporateEditFormProp
                     name="industryId"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Industry</FormLabel>
+                        <FormLabel>Industry Category</FormLabel>
                         <Select
                           onValueChange={(value) =>
                             field.onChange(value === NONE_VALUE ? '' : value)
@@ -598,7 +602,7 @@ export default function CorporateEditForm({ corporateId }: CorporateEditFormProp
                         >
                           <FormControl>
                             <SelectTrigger>
-                              <SelectValue placeholder="Select industry" />
+                              <SelectValue placeholder="Select industry category" />
                             </SelectTrigger>
                           </FormControl>
                           <SelectContent>
@@ -619,7 +623,7 @@ export default function CorporateEditForm({ corporateId }: CorporateEditFormProp
                     name="subCategoryId"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Sub category</FormLabel>
+                        <FormLabel>Sub Industry Category</FormLabel>
                         <Select
                           onValueChange={(value) =>
                             field.onChange(value === NONE_VALUE ? '' : value)
@@ -628,7 +632,7 @@ export default function CorporateEditForm({ corporateId }: CorporateEditFormProp
                         >
                           <FormControl>
                             <SelectTrigger>
-                              <SelectValue placeholder="Select sub category" />
+                              <SelectValue placeholder="Select sub industry category" />
                             </SelectTrigger>
                           </FormControl>
                           <SelectContent>
@@ -790,7 +794,7 @@ export default function CorporateEditForm({ corporateId }: CorporateEditFormProp
                     name="coverageIds"
                     render={() => (
                       <FormItem className="md:col-span-2">
-                        <FormLabel>Coverage</FormLabel>
+                        <FormLabel>Cities</FormLabel>
                         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                           {coverages.map((coverage) => (
                             <FormField

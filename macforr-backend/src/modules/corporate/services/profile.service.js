@@ -75,8 +75,8 @@ function formatDocument(row, source = 'corporate') {
 }
 
 async function listCoverages(corporateId) {
-  return db('corporate_coverages as cc')
-    .innerJoin('coverages as cov', 'cov.id', 'cc.coverage_id')
+  return db('corporate_cities as cc')
+    .innerJoin('cities as cov', 'cov.id', 'cc.city_id')
     .where('cc.corporate_id', corporateId)
     .whereNull('cov.deleted_at')
     .select('cov.id', 'cov.name')
@@ -240,12 +240,12 @@ async function getCompany({ userId }) {
   const { corporate } = await loadCorporateByUserId(userId);
 
   const [industry, subCategory, businessType, coverages] = await Promise.all([
-    corporate.industry_id
-      ? db('industries').where({ id: corporate.industry_id }).whereNull('deleted_at').first()
+    corporate.category_id
+      ? db('categories').where({ id: corporate.category_id }).whereNull('deleted_at').first()
       : null,
-    corporate.sub_category_id
-      ? db('sub_categories')
-          .where({ id: corporate.sub_category_id })
+    corporate.subcategory_id
+      ? db('subcategories')
+          .where({ id: corporate.subcategory_id })
           .whereNull('deleted_at')
           .first()
       : null,
@@ -271,9 +271,13 @@ async function getCompany({ userId }) {
     logoUrl: resolvePublicUploadUrl(corporate.logo_url) || corporate.logo_url || null,
     coverImage: resolvePublicUploadUrl(corporate.cover_image) || corporate.cover_image || null,
     mapImage: resolvePublicUploadUrl(corporate.map_image) || corporate.map_image || null,
-    industryId: corporate.industry_id ? Number(corporate.industry_id) : null,
+    categoryId: corporate.category_id ? Number(corporate.category_id) : null,
+    categoryName: industry?.name || null,
+    industryId: corporate.category_id ? Number(corporate.category_id) : null,
     industryName: industry?.name || null,
-    subCategoryId: corporate.sub_category_id ? Number(corporate.sub_category_id) : null,
+    subcategoryId: corporate.subcategory_id ? Number(corporate.subcategory_id) : null,
+    subcategoryName: subCategory?.name || null,
+    subCategoryId: corporate.subcategory_id ? Number(corporate.subcategory_id) : null,
     subCategoryName: subCategory?.name || null,
     businessTypeId: corporate.business_type_id ? Number(corporate.business_type_id) : null,
     businessTypeName: businessType?.name || null,
@@ -315,11 +319,15 @@ async function updateCompany({ userId, payload, context }) {
     }
   }
 
-  if (payload.industryId !== undefined) {
-    updates.industry_id = payload.industryId ? Number(payload.industryId) : null;
+  if (payload.categoryId !== undefined || payload.industryId !== undefined) {
+    updates.category_id = payload.categoryId ?? payload.industryId
+      ? Number(payload.categoryId ?? payload.industryId)
+      : null;
   }
-  if (payload.subCategoryId !== undefined) {
-    updates.sub_category_id = payload.subCategoryId ? Number(payload.subCategoryId) : null;
+  if (payload.subcategoryId !== undefined || payload.subCategoryId !== undefined) {
+    updates.subcategory_id = payload.subcategoryId ?? payload.subCategoryId
+      ? Number(payload.subcategoryId ?? payload.subCategoryId)
+      : null;
   }
   if (payload.businessTypeId !== undefined) {
     updates.business_type_id = payload.businessTypeId ? Number(payload.businessTypeId) : null;
@@ -327,20 +335,22 @@ async function updateCompany({ userId, payload, context }) {
 
   await db('corporates').where({ id: corporate.id }).update(updates);
 
-  if (Array.isArray(payload.coverageIds)) {
+  if (Array.isArray(payload.cityIds || payload.coverageIds)) {
     const uniqueIds = [
       ...new Set(
-        payload.coverageIds.map((id) => Number(id)).filter((id) => Number.isInteger(id) && id > 0)
+        (payload.cityIds || payload.coverageIds)
+          .map((id) => Number(id))
+          .filter((id) => Number.isInteger(id) && id > 0)
       ),
     ];
 
     await db.transaction(async (trx) => {
-      await trx('corporate_coverages').where({ corporate_id: corporate.id }).del();
+      await trx('corporate_cities').where({ corporate_id: corporate.id }).del();
       if (uniqueIds.length) {
-        await trx('corporate_coverages').insert(
-          uniqueIds.map((coverageId) => ({
+        await trx('corporate_cities').insert(
+          uniqueIds.map((cityId) => ({
             corporate_id: corporate.id,
-            coverage_id: coverageId,
+            city_id: cityId,
           }))
         );
       }

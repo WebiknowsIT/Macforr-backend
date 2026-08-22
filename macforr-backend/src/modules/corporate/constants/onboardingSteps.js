@@ -44,10 +44,21 @@ const ORGANIZATION_DOCUMENT_TYPES = [
 
 const TURNOVER_BANDS = [
   { key: 'below_5cr', label: 'Below 5cr' },
-  { key: '5cr_to_25cr', label: '5cr to 25cr' },
-  { key: '25cr_to_50cr', label: '25cr to 50cr' },
+  { key: '5cr_to_20cr', label: '5cr to 20cr' },
+  { key: '20cr_to_50cr', label: '20cr to 50cr' },
   { key: '50cr_above', label: '50cr to Above' },
 ];
+
+const TURNOVER_BAND_ALIASES = {
+  '5cr_to_25cr': '5cr_to_20cr',
+  '25cr_to_50cr': '20cr_to_50cr',
+};
+
+function canonicalizeTurnoverBand(value) {
+  const key = String(value || '').trim();
+  if (!key) return null;
+  return TURNOVER_BAND_ALIASES[key] || key;
+}
 
 const PROFILE_MEDIA_KINDS = ['logo', 'cover', 'video', 'presentation'];
 
@@ -164,6 +175,7 @@ module.exports = {
   SIGNATURE_SOURCES,
   ORGANIZATION_DOCUMENT_TYPES,
   TURNOVER_BANDS,
+  canonicalizeTurnoverBand,
   PROFILE_MEDIA_KINDS,
   CAPITAL_CURRENCIES,
   CAPITAL_SUB_STEPS,

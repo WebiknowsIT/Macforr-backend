@@ -10,7 +10,7 @@ export async function GET(request: NextRequest) {
   return proxyAdminJson(
     () =>
       adminBackendRequest<LookupMasterOptionsResponse>(
-        '/admin/sub-categories/options',
+        '/admin/subcategories/options',
         { method: 'GET' },
         getSearchParams(request, ['industryId'])
       ),
