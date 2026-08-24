@@ -74,8 +74,8 @@ async function upsertCorporate(knex, corporate) {
     head_office,
     map_image,
     logo_url,
-    industry_id,
-    sub_category_id,
+    category_id,
+    subcategory_id,
     business_type_id,
   } = corporate;
 
@@ -103,8 +103,8 @@ async function upsertCorporate(knex, corporate) {
         head_office,
         map_image,
         logo_url,
-        industry_id,
-        sub_category_id,
+        category_id,
+        subcategory_id,
         business_type_id,
         updated_at: knex.fn.now(),
       });
@@ -130,8 +130,8 @@ async function upsertCorporate(knex, corporate) {
       head_office,
       map_image,
       logo_url,
-      industry_id,
-      sub_category_id,
+      category_id,
+      subcategory_id,
       business_type_id,
       created_at: knex.fn.now(),
       updated_at: knex.fn.now(),
@@ -141,17 +141,16 @@ async function upsertCorporate(knex, corporate) {
   return inserted.id;
 }
 
-async function upsertCorporateCoverages(knex, { corporateId, coverageIds }) {
-  // Keep idempotent: insert missing pairs only.
-  for (const coverageId of coverageIds) {
-    const existing = await knex('corporate_coverages')
-      .where({ corporate_id: corporateId, coverage_id: coverageId })
+async function upsertCorporateCities(knex, { corporateId, cityIds }) {
+  for (const cityId of cityIds) {
+    const existing = await knex('corporate_cities')
+      .where({ corporate_id: corporateId, city_id: cityId })
       .first();
 
     if (!existing) {
-      await knex('corporate_coverages').insert({
+      await knex('corporate_cities').insert({
         corporate_id: corporateId,
-        coverage_id: coverageId,
+        city_id: cityId,
         created_at: knex.fn.now(),
         updated_at: knex.fn.now(),
       });
@@ -225,7 +224,7 @@ exports.seed = async function (knex) {
 
         industry_slug: 'biotechnology',
         sub_category_slug: 'agritech',
-        business_type_slug: 'product-services',
+        business_type_slug: 'both',
         coverage_slugs: ['bengaluru', 'hyderabad', 'india'],
       },
       reel: {
@@ -340,7 +339,7 @@ exports.seed = async function (knex) {
 
         industry_slug: 'agriculture',
         sub_category_slug: 'precision-farming',
-        business_type_slug: 'product-services',
+        business_type_slug: 'both',
         coverage_slugs: ['chennai', 'hyderabad', 'india'],
       },
       reel: {
@@ -355,12 +354,12 @@ exports.seed = async function (knex) {
 
     const industryId = await getIdBySlug(
       knex,
-      'industries',
+      'categories',
       item.corporate.industry_slug,
     );
     const subCategoryId = await getIdBySlug(
       knex,
-      'sub_categories',
+      'subcategories',
       item.corporate.sub_category_slug,
     );
     const businessTypeId = await getIdBySlug(
@@ -369,8 +368,8 @@ exports.seed = async function (knex) {
       item.corporate.business_type_slug,
     );
 
-    const coverageIds = await Promise.all(
-      item.corporate.coverage_slugs.map((slug) => getIdBySlug(knex, 'coverages', slug)),
+    const cityIds = await Promise.all(
+      item.corporate.coverage_slugs.map((slug) => getIdBySlug(knex, 'cities', slug)),
     );
 
     const corporateId = await upsertCorporate(knex, {
@@ -390,14 +389,14 @@ exports.seed = async function (knex) {
       head_office: item.corporate.head_office,
       map_image: item.corporate.map_image,
       logo_url: item.corporate.logo_url,
-      industry_id: industryId,
-      sub_category_id: subCategoryId,
+      category_id: industryId,
+      subcategory_id: subCategoryId,
       business_type_id: businessTypeId,
     });
 
-    await upsertCorporateCoverages(knex, {
+    await upsertCorporateCities(knex, {
       corporateId,
-      coverageIds,
+      cityIds,
     });
 
     await upsertReel(knex, {

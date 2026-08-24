@@ -37,11 +37,6 @@ const corporateFilterSections: TableFilterSection[] = [
   },
 ]
 
-function coverageLabel(row: AdminCorporate) {
-  if (!row.coverages?.length) return '—'
-  return row.coverages.map((item) => item.name).join(', ')
-}
-
 export default function Corporates() {
   const router = useRouter()
   const [corporates, setCorporates] = useState<AdminCorporate[]>([])
@@ -91,10 +86,9 @@ export default function Corporates() {
       'Corporate Name': corporate.company_name,
       Email: corporate.email || '',
       'Registration Number': corporate.registration_number || '',
-      Industry: corporate.industry_name || '',
-      'Sub Category': corporate.sub_category_name || '',
-      'Business Type': corporate.business_type_name || '',
-      Coverage: coverageLabel(corporate),
+      'Industry Category': corporate.category_name || corporate.industry_name || '',
+      'Sub Industry Category':
+        corporate.subcategory_name || corporate.sub_category_name || '',
       Status: corporate.status,
       'KYC Status': corporate.kyc_status,
       Created: new Date(corporate.created_at).toLocaleDateString('en-IN'),
@@ -105,10 +99,8 @@ export default function Corporates() {
         'Corporate Name': '',
         Email: '',
         'Registration Number': '',
-        Industry: '',
-        'Sub Category': '',
-        'Business Type': '',
-        Coverage: '',
+        'Industry Category': '',
+        'Sub Industry Category': '',
         Status: '',
         'KYC Status': '',
         Created: '',
@@ -176,28 +168,14 @@ export default function Corporates() {
       render: (row) => row.registration_number || '—',
     },
     {
-      key: 'industry_name',
-      header: 'Industry',
-      render: (row) => row.industry_name || '—',
+      key: 'category_name',
+      header: 'Industry Category',
+      render: (row) => row.category_name || row.industry_name || '—',
     },
     {
-      key: 'sub_category_name',
-      header: 'Sub Category',
-      render: (row) => row.sub_category_name || '—',
-    },
-    {
-      key: 'business_type_name',
-      header: 'Business Type',
-      render: (row) => row.business_type_name || '—',
-    },
-    {
-      key: 'coverages',
-      header: 'Coverage',
-      sortable: false,
-      searchable: false,
-      render: (row) => (
-        <span className="text-sm text-gray-700">{coverageLabel(row)}</span>
-      ),
+      key: 'subcategory_name',
+      header: 'Sub Industry Category',
+      render: (row) => row.subcategory_name || row.sub_category_name || '—',
     },
     {
       key: 'status',
@@ -268,9 +246,9 @@ export default function Corporates() {
         </Card>
         <Card>
           <CardContent className="p-4">
-            <p className="text-sm text-gray-600">With Industry</p>
+            <p className="text-sm text-gray-600">With Industry Category</p>
             <p className="mt-1 text-2xl font-semibold text-gray-900">
-              {corporates.filter((c) => c.industry_id).length}
+              {corporates.filter((c) => c.category_id || c.industry_id).length}
             </p>
           </CardContent>
         </Card>

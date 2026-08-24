@@ -10,10 +10,10 @@ export async function GET(request: NextRequest) {
   return proxyAdminJson(
     () =>
       adminBackendRequest<LookupMasterOptionsResponse>(
-        '/admin/coverages/options',
+        '/admin/cities/options',
         { method: 'GET' },
-        getSearchParams(request, ['industryId'])
+        getSearchParams(request, ['stateId'])
       ),
-    'Unable to fetch coverage options.'
+    'Unable to fetch city options.'
   )
 }

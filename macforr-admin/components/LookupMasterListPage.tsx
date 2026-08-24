@@ -32,6 +32,8 @@ export type LookupMasterConfig = {
   singular: string
   listPath: string
   showIndustry?: boolean
+  showCategory?: boolean
+  showState?: boolean
 }
 
 type LookupMasterListPageProps = {
@@ -99,13 +101,26 @@ export default function LookupMasterListPage({ config }: LookupMasterListPagePro
         </div>
       ),
     },
-    ...(config.showIndustry
+    ...(config.showCategory || config.showIndustry
       ? [
           {
-            key: 'industry_name',
-            header: 'Industry',
+            key: 'category_name',
+            header: 'Industry Category',
             render: (row: LookupMaster) => (
-              <span className="text-sm text-slate-600">{row.industry_name || '—'}</span>
+              <span className="text-sm text-slate-600">
+                {row.category_name || row.industry_name || '—'}
+              </span>
+            ),
+          } as Column<LookupMaster>,
+        ]
+      : []),
+    ...(config.showState
+      ? [
+          {
+            key: 'state_name',
+            header: 'State',
+            render: (row: LookupMaster) => (
+              <span className="text-sm text-slate-600">{row.state_name || '—'}</span>
             ),
           } as Column<LookupMaster>,
         ]

@@ -20,6 +20,10 @@ function resolveCorporateMediaFields(row) {
     map_image: resolvePublicUploadUrl(row.map_image) || row.map_image || null,
     logo_url: resolvePublicUploadUrl(row.logo_url) || row.logo_url || null,
     logoUrl: row.logoUrl != null ? resolvePublicUploadUrl(row.logoUrl) || row.logoUrl : row.logoUrl,
+    industry_id: row.category_id ?? row.industry_id ?? null,
+    industry_name: row.category_name ?? row.industry_name ?? null,
+    sub_category_id: row.subcategory_id ?? row.sub_category_id ?? null,
+    sub_category_name: row.subcategory_name ?? row.sub_category_name ?? null,
   };
 }
 
@@ -28,8 +32,8 @@ async function listCoveragesForCorporateIds(corporateIds) {
     return new Map();
   }
 
-  const rows = await db('corporate_coverages as cc')
-    .innerJoin('coverages as cov', 'cov.id', 'cc.coverage_id')
+  const rows = await db('corporate_cities as cc')
+    .innerJoin('cities as cov', 'cov.id', 'cc.city_id')
     .whereIn('cc.corporate_id', corporateIds)
     .whereNull('cov.deleted_at')
     .select('cc.corporate_id', 'cov.id', 'cov.name')
@@ -49,7 +53,7 @@ async function listCoveragesForCorporateIds(corporateIds) {
 async function listCorporateOptions() {
   const rows = await db('corporates as c')
     .leftJoin('users as u', 'u.id', 'c.user_id')
-    .leftJoin('sub_categories as sc', 'sc.id', 'c.sub_category_id')
+    .leftJoin('subcategories as sc', 'sc.id', 'c.subcategory_id')
     .whereNull('c.deleted_at')
     .whereNull('u.deleted_at')
     .where('c.status', 'active')
@@ -77,8 +81,8 @@ async function listCorporates({ query }) {
 
   let baseQuery = db('corporates as c')
     .leftJoin('users as u', 'u.id', 'c.user_id')
-    .leftJoin('industries as ind', 'ind.id', 'c.industry_id')
-    .leftJoin('sub_categories as sc', 'sc.id', 'c.sub_category_id')
+    .leftJoin('categories as ind', 'ind.id', 'c.category_id')
+    .leftJoin('subcategories as sc', 'sc.id', 'c.subcategory_id')
     .leftJoin('business_types as bt', 'bt.id', 'c.business_type_id')
     .whereNull('c.deleted_at')
     .whereNull('u.deleted_at');
@@ -111,10 +115,10 @@ async function listCorporates({ query }) {
       'c.logo_url',
       'c.established',
       'c.website',
-      'c.industry_id',
-      'ind.name as industry_name',
-      'c.sub_category_id',
-      'sc.name as sub_category_name',
+      'c.category_id',
+      'ind.name as category_name',
+      'c.subcategory_id',
+      'sc.name as subcategory_name',
       'c.business_type_id',
       'bt.name as business_type_name',
       'u.id as user_id',
@@ -145,8 +149,8 @@ async function listCorporates({ query }) {
 async function getCorporateDetails(corporateId) {
   const corporate = await db('corporates as c')
     .leftJoin('users as u', 'u.id', 'c.user_id')
-    .leftJoin('industries as ind', 'ind.id', 'c.industry_id')
-    .leftJoin('sub_categories as sc', 'sc.id', 'c.sub_category_id')
+    .leftJoin('categories as ind', 'ind.id', 'c.category_id')
+    .leftJoin('subcategories as sc', 'sc.id', 'c.subcategory_id')
     .leftJoin('business_types as bt', 'bt.id', 'c.business_type_id')
     .select(
       'c.id',
@@ -173,10 +177,10 @@ async function getCorporateDetails(corporateId) {
       'c.boost_enabled',
       'c.boost_message',
       'c.boost_discount_percent',
-      'c.industry_id',
-      'ind.name as industry_name',
-      'c.sub_category_id',
-      'sc.name as sub_category_name',
+      'c.category_id',
+      'ind.name as category_name',
+      'c.subcategory_id',
+      'sc.name as subcategory_name',
       'c.business_type_id',
       'bt.name as business_type_name',
       'c.created_at',
@@ -447,33 +451,33 @@ async function syncHoldings(trx, corporateId, holdings) {
   await trx('corporate_portfolio_holdings').insert(rows);
 }
 
-async function syncCorporateCoverages(trx, corporateId, coverageIds) {
-  await trx('corporate_coverages').where({ corporate_id: corporateId }).del();
+async function syncCorporateCities(trx, corporateId, cityIds) {
+  await trx('corporate_cities').where({ corporate_id: corporateId }).del();
 
-  if (!coverageIds.length) {
+  if (!cityIds.length) {
     return;
   }
 
-  await trx('corporate_coverages').insert(
-    coverageIds.map((coverageId) => ({
+  await trx('corporate_cities').insert(
+    cityIds.map((cityId) => ({
       corporate_id: corporateId,
-      coverage_id: coverageId,
+      city_id: cityId,
     }))
   );
 }
 
-async function resolveCoverageIds(coverageIds) {
-  if (coverageIds === undefined) {
+async function resolveCityIds(cityIds) {
+  if (cityIds === undefined) {
     return undefined;
   }
 
-  if (!Array.isArray(coverageIds)) {
-    throw new AppError('coverageIds must be an array', 400);
+  if (!Array.isArray(cityIds)) {
+    throw new AppError('cityIds must be an array', 400);
   }
 
   const uniqueIds = [
     ...new Set(
-      coverageIds
+      cityIds
         .map((id) => Number(id))
         .filter((id) => Number.isInteger(id) && id > 0)
     ),
@@ -483,14 +487,14 @@ async function resolveCoverageIds(coverageIds) {
     return [];
   }
 
-  const rows = await db('coverages')
+  const rows = await db('cities')
     .whereIn('id', uniqueIds)
     .whereNull('deleted_at')
     .where('status', 'active')
     .select('id');
 
   if (rows.length !== uniqueIds.length) {
-    throw new AppError('One or more coverages are invalid or inactive', 400);
+    throw new AppError('One or more cities are invalid or inactive', 400);
   }
 
   return uniqueIds;
@@ -583,19 +587,19 @@ async function updateCorporate({ corporateId, payload, actor, context }) {
     updates.status = payload.status;
   }
 
-  if (payload.industryId !== undefined) {
-    updates.industry_id = await resolveOptionalFk(
-      'industries',
-      payload.industryId,
-      'industry'
+  if (payload.categoryId !== undefined || payload.industryId !== undefined) {
+    updates.category_id = await resolveOptionalFk(
+      'categories',
+      payload.categoryId ?? payload.industryId,
+      'category'
     );
   }
 
-  if (payload.subCategoryId !== undefined) {
-    updates.sub_category_id = await resolveOptionalFk(
-      'sub_categories',
-      payload.subCategoryId,
-      'sub category'
+  if (payload.subcategoryId !== undefined || payload.subCategoryId !== undefined) {
+    updates.subcategory_id = await resolveOptionalFk(
+      'subcategories',
+      payload.subcategoryId ?? payload.subCategoryId,
+      'subcategory'
     );
   }
 
@@ -607,7 +611,7 @@ async function updateCorporate({ corporateId, payload, actor, context }) {
     );
   }
 
-  const coverageIds = await resolveCoverageIds(payload.coverageIds);
+  const coverageIds = await resolveCityIds(payload.cityIds || payload.coverageIds);
   const shouldSyncHoldings = payload.holdings !== undefined;
 
   if (shouldSyncHoldings && !Array.isArray(payload.holdings)) {
@@ -627,7 +631,7 @@ async function updateCorporate({ corporateId, payload, actor, context }) {
     }
 
     if (coverageIds !== undefined) {
-      await syncCorporateCoverages(trx, corporateId, coverageIds);
+      await syncCorporateCities(trx, corporateId, coverageIds);
     }
 
     if (shouldSyncHoldings) {
@@ -652,8 +656,8 @@ async function updateCorporate({ corporateId, payload, actor, context }) {
     referenceId: corporateId,
     referenceType: 'corporate',
     oldData: {
-      industry_id: existing.industry_id,
-      sub_category_id: existing.sub_category_id,
+      category_id: existing.category_id ?? existing.industry_id,
+      subcategory_id: existing.subcategory_id ?? existing.sub_category_id,
       business_type_id: existing.business_type_id,
       coverages: existing.coverages,
     },

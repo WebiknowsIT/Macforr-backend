@@ -1,5 +1,6 @@
 const asyncHandler = require('../../../shared/utils/asyncHandler');
 const networkingService = require('../services/networking.service');
+const { pickNetworkingReelFile } = require('../../../shared/middlewares/upload.middleware');
 
 const listReels = asyncHandler(async (req, res) => {
   const data = await networkingService.listReels({
@@ -10,6 +11,122 @@ const listReels = asyncHandler(async (req, res) => {
   res.json({
     success: true,
     message: 'Reels fetched successfully',
+    data,
+  });
+});
+
+const getReelOptions = asyncHandler(async (req, res) => {
+  const data = await networkingService.getReelOptions();
+
+  res.json({
+    success: true,
+    message: 'Reel campaign options fetched successfully',
+    data,
+  });
+});
+
+const uploadReelCreative = asyncHandler(async (req, res) => {
+  const data = await networkingService.uploadReelCreative({
+    file: req.file,
+    req,
+  });
+
+  res.json({
+    success: true,
+    message: 'Reel creative uploaded successfully',
+    data,
+  });
+});
+
+const previewReel = asyncHandler(async (req, res) => {
+  const data = await networkingService.previewReel({
+    userId: req.user.id,
+    payload: req.body,
+  });
+
+  res.json({
+    success: true,
+    message: 'Reel preview fetched successfully',
+    data,
+  });
+});
+
+const estimateCampaign = asyncHandler(async (req, res) => {
+  const data = await networkingService.estimateCampaign({
+    payload: req.body,
+  });
+
+  res.json({
+    success: true,
+    message: 'Campaign estimate fetched successfully',
+    data,
+  });
+});
+
+const createReelCampaign = asyncHandler(async (req, res) => {
+  const data = await networkingService.createReelCampaign({
+    userId: req.user.id,
+    payload: req.body,
+    file: pickNetworkingReelFile(req) || req.file,
+    req,
+  });
+
+  res.status(201).json({
+    success: true,
+    message: data.message || 'Campaign activated successfully',
+    data,
+  });
+});
+
+const updateCampaignBid = asyncHandler(async (req, res) => {
+  const data = await networkingService.updateCampaignBid({
+    userId: req.user.id,
+    campaignId: req.params.id,
+    payload: req.body,
+  });
+
+  res.json({
+    success: true,
+    message: data.message || 'Bid updated successfully',
+    data,
+  });
+});
+
+const listMyReels = asyncHandler(async (req, res) => {
+  const data = await networkingService.listMyReels({
+    userId: req.user.id,
+    query: req.query,
+  });
+
+  res.json({
+    success: true,
+    message: 'Your reel campaigns fetched successfully',
+    data,
+  });
+});
+
+const getMyReelCampaign = asyncHandler(async (req, res) => {
+  const data = await networkingService.getMyReelCampaign({
+    userId: req.user.id,
+    campaignId: req.params.id,
+  });
+
+  res.json({
+    success: true,
+    message: 'Reel campaign fetched successfully',
+    data,
+  });
+});
+
+const getReelPerformance = asyncHandler(async (req, res) => {
+  const data = await networkingService.getReelPerformance({
+    userId: req.user.id,
+    campaignId: req.params.id,
+  });
+
+  res.json({
+    success: true,
+    message: 'Reel campaign performance fetched successfully',
     data,
   });
 });
@@ -105,13 +222,48 @@ const unsaveReel = asyncHandler(async (req, res) => {
   });
 });
 
+const getReelReportReasons = asyncHandler(async (req, res) => {
+  const data = networkingService.getReelReportReasons();
+
+  res.json({
+    success: true,
+    message: 'Reel report reasons fetched successfully',
+    data,
+  });
+});
+
+const reportReel = asyncHandler(async (req, res) => {
+  const data = await networkingService.reportReel({
+    userId: req.user.id,
+    reelId: req.params.id,
+    payload: req.body,
+  });
+
+  res.status(201).json({
+    success: true,
+    message: data.title || 'Thank you for letting us know',
+    data,
+  });
+});
+
 module.exports = {
+  createReelCampaign,
+  estimateCampaign,
   getBusinessDetails,
+  getMyReelCampaign,
+  getReelOptions,
+  getReelPerformance,
+  getReelReportReasons,
   listBusinesses,
+  listMyReels,
   listReels,
   listSaved,
+  previewReel,
+  reportReel,
   saveBusiness,
   saveReel,
   unsaveBusiness,
   unsaveReel,
+  updateCampaignBid,
+  uploadReelCreative,
 };

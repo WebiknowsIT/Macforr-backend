@@ -7,10 +7,11 @@ const systemUsersController = require('./controllers/systemUsersController');
 const corporatesController = require('./controllers/corporatesController');
 const investorsController = require('./controllers/investorsController');
 const sectorsController = require('./controllers/sectorsController');
-const industriesController = require('./controllers/industriesController');
+const categoriesController = require('./controllers/categoriesController');
 const subCategoriesController = require('./controllers/subCategoriesController');
 const businessTypesController = require('./controllers/businessTypesController');
-const coveragesController = require('./controllers/coveragesController');
+const citiesController = require('./controllers/citiesController');
+const statesController = require('./controllers/statesController');
 const companiesController = require('./controllers/companiesController');
 const companyPriceHistoryController = require('./controllers/companyPriceHistoryController');
 const unlistedSharesController = require('./controllers/unlistedSharesController');
@@ -115,12 +116,26 @@ router.post('/sectors', ...adminAccess, sectorsController.store);
 router.put('/sectors/:id', ...adminAccess, sectorsController.update);
 router.delete('/sectors/:id', ...adminAccess, sectorsController.destroy);
 
-router.get('/industries/options', ...adminAccess, industriesController.options);
-router.get('/industries', ...adminAccess, industriesController.index);
-router.get('/industries/:id', ...adminAccess, industriesController.show);
-router.post('/industries', ...adminAccess, industriesController.store);
-router.put('/industries/:id', ...adminAccess, industriesController.update);
-router.delete('/industries/:id', ...adminAccess, industriesController.destroy);
+router.get('/categories/options', ...adminAccess, categoriesController.options);
+router.get('/categories', ...adminAccess, categoriesController.index);
+router.get('/categories/:id', ...adminAccess, categoriesController.show);
+router.post('/categories', ...adminAccess, categoriesController.store);
+router.put('/categories/:id', ...adminAccess, categoriesController.update);
+router.delete('/categories/:id', ...adminAccess, categoriesController.destroy);
+
+router.get('/subcategories/options', ...adminAccess, subCategoriesController.options);
+router.get('/subcategories', ...adminAccess, subCategoriesController.index);
+router.get('/subcategories/:id', ...adminAccess, subCategoriesController.show);
+router.post('/subcategories', ...adminAccess, subCategoriesController.store);
+router.put('/subcategories/:id', ...adminAccess, subCategoriesController.update);
+router.delete('/subcategories/:id', ...adminAccess, subCategoriesController.destroy);
+
+router.get('/industries/options', ...adminAccess, categoriesController.options);
+router.get('/industries', ...adminAccess, categoriesController.index);
+router.get('/industries/:id', ...adminAccess, categoriesController.show);
+router.post('/industries', ...adminAccess, categoriesController.store);
+router.put('/industries/:id', ...adminAccess, categoriesController.update);
+router.delete('/industries/:id', ...adminAccess, categoriesController.destroy);
 
 router.get('/sub-categories/options', ...adminAccess, subCategoriesController.options);
 router.get('/sub-categories', ...adminAccess, subCategoriesController.index);
@@ -136,12 +151,19 @@ router.post('/business-types', ...adminAccess, businessTypesController.store);
 router.put('/business-types/:id', ...adminAccess, businessTypesController.update);
 router.delete('/business-types/:id', ...adminAccess, businessTypesController.destroy);
 
-router.get('/coverages/options', ...adminAccess, coveragesController.options);
-router.get('/coverages', ...adminAccess, coveragesController.index);
-router.get('/coverages/:id', ...adminAccess, coveragesController.show);
-router.post('/coverages', ...adminAccess, coveragesController.store);
-router.put('/coverages/:id', ...adminAccess, coveragesController.update);
-router.delete('/coverages/:id', ...adminAccess, coveragesController.destroy);
+router.get('/states/options', ...adminAccess, statesController.options);
+router.get('/states', ...adminAccess, statesController.index);
+router.get('/states/:id', ...adminAccess, statesController.show);
+router.post('/states', ...adminAccess, statesController.store);
+router.put('/states/:id', ...adminAccess, statesController.update);
+router.delete('/states/:id', ...adminAccess, statesController.destroy);
+
+router.get('/cities/options', ...adminAccess, citiesController.options);
+router.get('/cities', ...adminAccess, citiesController.index);
+router.get('/cities/:id', ...adminAccess, citiesController.show);
+router.post('/cities', ...adminAccess, citiesController.store);
+router.put('/cities/:id', ...adminAccess, citiesController.update);
+router.delete('/cities/:id', ...adminAccess, citiesController.destroy);
 
 router.get('/companies/options', ...adminAccess, companiesController.options);
 router.get('/companies', ...adminAccess, companiesController.index);

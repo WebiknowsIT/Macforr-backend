@@ -25,6 +25,7 @@ const {
   uploadOnboardingShareholderCsv,
   uploadOnboardingFinancialDocument,
   uploadOnboardingDebtDocument,
+  uploadNetworkingReelCreative,
   handleMulterUpload,
 } = require('../../shared/middlewares/upload.middleware');
 const {
@@ -46,6 +47,18 @@ function optionalOnboardingDocument(req, res, next) {
   return handleMulterUpload(
     uploadOnboardingOrganizationDocument,
     'Capital document must be 10MB or smaller.'
+  )(req, res, next);
+}
+
+function optionalNetworkingReelFile(req, res, next) {
+  const contentType = String(req.headers['content-type'] || '');
+  if (!contentType.includes('multipart/form-data')) {
+    return next();
+  }
+
+  return handleMulterUpload(
+    uploadNetworkingReelCreative,
+    'Reel creative must be 50MB or smaller.'
   )(req, res, next);
 }
 
@@ -346,9 +359,25 @@ router.get('/corporate-cards/:id', ...corporateAccess, corporateCardsController.
 router.post('/corporate-cards/:id/apply', ...corporateAccess, corporateCardsController.applyForCard);
 
 
+router.get('/networking/reels/options', ...corporateAccess, networkingController.getReelOptions);
+router.get('/networking/reels/report-reasons', ...corporateAccess, networkingController.getReelReportReasons);
+router.post('/networking/reels/preview', ...corporateAccess, networkingController.previewReel);
+router.post('/networking/reels/estimate', ...corporateAccess, networkingController.estimateCampaign);
+router.get('/networking/reels/mine', ...corporateAccess, networkingController.listMyReels);
+router.get('/networking/reels/campaigns/:id/performance', ...corporateAccess, networkingController.getReelPerformance);
+router.put('/networking/reels/campaigns/:id/bid', ...corporateAccess, networkingController.updateCampaignBid);
+router.get('/networking/reels/campaigns/:id', ...corporateAccess, networkingController.getMyReelCampaign);
+router.post(
+  '/networking/reels',
+  ...corporateAccess,
+  handleMulterUpload(uploadNetworkingReelCreative, 'Reel creative must be 50MB or smaller.'),
+  networkingController.createReelCampaign
+);
+
 router.get('/networking/reels', ...corporateAccess, networkingController.listReels);
 router.post('/networking/reels/:id/save', ...corporateAccess, networkingController.saveReel);
 router.delete('/networking/reels/:id/save', ...corporateAccess, networkingController.unsaveReel);
+router.post('/networking/reels/:id/report', ...corporateAccess, networkingController.reportReel);
 
 router.get('/networking/businesses', ...corporateAccess, networkingController.listBusinesses);
 router.get('/networking/businesses/:id', ...corporateAccess, networkingController.getBusinessDetails);

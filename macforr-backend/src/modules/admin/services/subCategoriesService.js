@@ -1,23 +1,24 @@
 const { AppError, db } = require('./shared');
 const { createLookupMasterService, resolveOptionalFk } = require('./lookupMasterService');
 
-async function resolveIndustryId(payload) {
-  if (payload.industryId === undefined) {
+async function resolveCategoryId(payload) {
+  const categoryId = payload.categoryId ?? payload.industryId;
+  if (categoryId === undefined) {
     return {};
   }
 
   return {
-    industry_id: await resolveOptionalFk('industries', payload.industryId, 'industry'),
+    category_id: await resolveOptionalFk('categories', categoryId, 'category'),
   };
 }
 
 const base = createLookupMasterService({
-  table: 'sub_categories',
-  label: 'Sub category',
-  referenceType: 'sub_category',
+  table: 'subcategories',
+  label: 'Subcategory',
+  referenceType: 'subcategory',
   selectFields: [
     'id',
-    'industry_id',
+    'category_id',
     'name',
     'slug',
     'description',
@@ -26,38 +27,53 @@ const base = createLookupMasterService({
     'created_at',
     'updated_at',
   ],
-  optionsSelect: ['id', 'industry_id', 'name', 'slug'],
+  optionsSelect: ['id', 'category_id', 'name', 'slug'],
   optionsFilter: (queryBuilder, query) => {
-    const industryId = query.industryId || query.industry_id;
+    const categoryId = query.categoryId || query.category_id || query.industryId || query.industry_id;
 
-    if (industryId) {
-      return queryBuilder.andWhere('industry_id', Number(industryId));
+    if (categoryId) {
+      return queryBuilder.andWhere('category_id', Number(categoryId));
     }
 
     return queryBuilder;
   },
-  extraCreateFields: resolveIndustryId,
-  extraUpdateFields: resolveIndustryId,
+  extraCreateFields: resolveCategoryId,
+  extraUpdateFields: resolveCategoryId,
   linkedChecks: [
     {
       table: 'corporates',
-      column: 'sub_category_id',
+      column: 'subcategory_id',
       whereNull: 'deleted_at',
-      message: 'Cannot delete sub category linked to corporates',
+      message: 'Cannot delete subcategory linked to corporates',
+    },
+    {
+      table: 'reel_campaigns',
+      column: 'subcategory_id',
+      message: 'Cannot delete subcategory linked to reel campaigns',
     },
   ],
 });
+
+function mapSubcategory(item) {
+  if (!item) return item;
+  return {
+    ...item,
+    industry_id: item.category_id,
+    industry_name: item.category_name,
+  };
+}
 
 async function listItems({ query }) {
   const page = Math.max(Number(query.page || 1), 1);
   const limit = Math.max(Number(query.limit || 10), 1);
   const search = String(query.search || '').trim().toLowerCase();
   const status = String(query.status || '').trim();
-  const industryId = query.industryId || query.industry_id;
+  const categoryId =
+    query.categoryId || query.category_id || query.industryId || query.industry_id;
   const offset = (page - 1) * limit;
 
-  let baseQuery = db('sub_categories as sc')
-    .leftJoin('industries as i', 'i.id', 'sc.industry_id')
+  let baseQuery = db('subcategories as sc')
+    .leftJoin('categories as c', 'c.id', 'sc.category_id')
     .whereNull('sc.deleted_at');
 
   if (search) {
@@ -76,8 +92,8 @@ async function listItems({ query }) {
     baseQuery = baseQuery.andWhere('sc.status', status);
   }
 
-  if (industryId) {
-    baseQuery = baseQuery.andWhere('sc.industry_id', Number(industryId));
+  if (categoryId) {
+    baseQuery = baseQuery.andWhere('sc.category_id', Number(categoryId));
   }
 
   const totalResult = await baseQuery.clone().count('* as count').first();
@@ -85,8 +101,8 @@ async function listItems({ query }) {
     .clone()
     .select(
       'sc.id',
-      'sc.industry_id',
-      'i.name as industry_name',
+      'sc.category_id',
+      'c.name as category_name',
       'sc.name',
       'sc.slug',
       'sc.description',
@@ -101,7 +117,7 @@ async function listItems({ query }) {
     .offset(offset);
 
   return {
-    items,
+    items: items.map(mapSubcategory),
     pagination: {
       page,
       limit,
@@ -111,12 +127,12 @@ async function listItems({ query }) {
 }
 
 async function getById(id) {
-  const item = await db('sub_categories as sc')
-    .leftJoin('industries as i', 'i.id', 'sc.industry_id')
+  const item = await db('subcategories as sc')
+    .leftJoin('categories as c', 'c.id', 'sc.category_id')
     .select(
       'sc.id',
-      'sc.industry_id',
-      'i.name as industry_name',
+      'sc.category_id',
+      'c.name as category_name',
       'sc.name',
       'sc.slug',
       'sc.description',
@@ -130,14 +146,23 @@ async function getById(id) {
     .first();
 
   if (!item) {
-    throw new AppError('Sub category not found', 404);
+    throw new AppError('Subcategory not found', 404);
   }
 
-  return item;
+  return mapSubcategory(item);
+}
+
+async function listActiveOptions(query = {}) {
+  const rows = await base.listActiveOptions(query);
+  return rows.map((row) => ({
+    ...row,
+    industry_id: row.category_id,
+  }));
 }
 
 module.exports = {
   ...base,
   listItems,
   getById,
+  listActiveOptions,
 };

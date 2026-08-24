@@ -32,14 +32,18 @@ function mapReelRow(row) {
   return {
     id: row.id,
     corporateId: row.corporate_id,
-    videoUri: row.video_uri,
+    videoUri: resolvePublicUploadUrl(row.video_uri) || row.video_uri,
+    mediaUri: resolvePublicUploadUrl(row.video_uri) || row.video_uri,
+    creativeType: row.creative_type || 'video',
+    placement: 'reel',
+    source: row.source || 'admin',
     sponsored: Boolean(row.sponsored),
     company: row.company_name,
     logo: resolvePublicUploadUrl(row.logo_url) || row.logo_url,
     postedAgo: formatPostedAgo(row.created_at),
     location: row.head_office || row.address || null,
     category: row.sub_category_name || null,
-    description: row.corporate_description || null,
+    description: row.reel_description || row.corporate_description || null,
     contact: row.phone,
     email: row.email,
     status: row.status,
@@ -53,6 +57,9 @@ function reelSelect() {
     'r.id',
     'r.corporate_id',
     'r.video_uri',
+    'r.creative_type',
+    'r.description as reel_description',
+    'r.source',
     'r.sponsored',
     'r.status',
     'r.created_at',
@@ -90,7 +97,7 @@ async function resolveCorporateId(corporateId) {
 function applyReelJoins(queryBuilder) {
   return queryBuilder
     .innerJoin('corporates as c', 'c.id', 'r.corporate_id')
-    .leftJoin('sub_categories as sc', 'sc.id', 'c.sub_category_id')
+    .leftJoin('subcategories as sc', 'sc.id', 'c.subcategory_id')
     .leftJoin('users as u', 'u.id', 'c.user_id')
     .whereNull('r.deleted_at')
     .whereNull('c.deleted_at');

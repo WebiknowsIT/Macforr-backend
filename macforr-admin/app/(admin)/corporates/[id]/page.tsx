@@ -320,8 +320,14 @@ export default function CorporateDetailsPage() {
                 <Field label="Tagline" value={corporate.tagline} />
                 <Field label="Website" value={corporate.website} />
                 <Field label="Established" value={corporate.established} />
-                <Field label="Industry" value={corporate.industry_name} />
-                <Field label="Sub Category" value={corporate.sub_category_name} />
+                <Field
+                  label="Industry Category"
+                  value={corporate.category_name || corporate.industry_name}
+                />
+                <Field
+                  label="Sub Industry Category"
+                  value={corporate.subcategory_name || corporate.sub_category_name}
+                />
                 <Field label="Business Type" value={corporate.business_type_name} />
                 <Field label="Coverage" value={coverageText} />
                 <Field label="Status" value={<StatusBadge status={status} />} />

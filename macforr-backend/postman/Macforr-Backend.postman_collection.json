@@ -3369,7 +3369,7 @@
                     "method": "GET",
                     "header": [],
                     "url": "{{baseUrl}}/api/corporate/onboarding/masters",
-                    "description": "businessTypes (Goods/Services), industries + subCategories, operatingGeographies, turnoverBands."
+                    "description": "Figma company profile masters: businessTypes (Goods/Services/Both), industryCategories + nested subIndustryCategories, states + nested cities, turnoverBands."
                   }
                 },
                 {
@@ -3412,7 +3412,7 @@
                     ],
                     "body": {
                       "mode": "raw",
-                      "raw": "{\n  \"companyName\": \"Zepto Limited\",\n  \"businessTypeId\": 1,\n  \"industryId\": 1,\n  \"subCategoryId\": 1,\n  \"turnoverBand\": \"below_5cr\",\n  \"description\": \"Describe your company, mission, products, and business operations.\",\n  \"establishedOn\": \"2015-03-14\",\n  \"contactPhone\": \"7777091021\",\n  \"businessEmail\": \"cosec@zeptonow.com\",\n  \"website\": \"https://zeptonow.com\",\n  \"linkedin\": \"https://linkedin.com/company/zepto\",\n  \"operatingGeographyIds\": [1, 2],\n  \"geographyOther\": \"\",\n  \"addressLine1\": \"Andheri East\",\n  \"state\": \"Maharashtra\",\n  \"city\": \"Mumbai\",\n  \"pinCode\": \"400059\",\n  \"youtubeUrl\": \"https://youtube.com/watch?v=example\"\n}"
+                      "raw": "{\n  \"companyName\": \"Zepto Limited\",\n  \"businessTypeId\": 1,\n  \"industryCategoryId\": 1,\n  \"subIndustryCategoryId\": 1,\n  \"turnoverBand\": \"below_5cr\",\n  \"description\": \"Describe your company, mission, products, and business operations.\",\n  \"establishedOn\": \"2015-03-14\",\n  \"contactPhone\": \"7777091021\",\n  \"businessEmail\": \"cosec@zeptonow.com\",\n  \"website\": \"https://zeptonow.com\",\n  \"linkedin\": \"https://linkedin.com/company/zepto\",\n  \"googleMapsUrl\": \"https://maps.google.com/?q=Mumbai\",\n  \"addressLine1\": \"Andheri East\",\n  \"stateId\": 1,\n  \"cityId\": 1,\n  \"pinCode\": \"400059\"\n}"
                     },
                     "url": "{{baseUrl}}/api/corporate/onboarding/profile"
                   }
@@ -4847,223 +4847,512 @@
         },
         {
           "name": "Networking",
-          "description": "Discover businesses, reels feed, and saved profiles/media. Requires completed signup and corporateAccessToken.",
+          "description": "Corporate networking: Reels and Discover Business. Requires completed signup and corporateAccessToken.",
           "item": [
             {
-              "name": "Reels feed",
-              "request": {
-                "auth": {
-                  "type": "bearer",
-                  "bearer": [
-                    {
-                      "key": "token",
-                      "value": "{{corporateAccessToken}}",
-                      "type": "string"
-                    }
-                  ]
-                },
-                "method": "GET",
-                "header": [],
-                "url": {
-                  "raw": "{{baseUrl}}/api/corporate/networking/reels?page=1&limit=20",
-                  "host": [
-                    "{{baseUrl}}"
-                  ],
-                  "path": [
-                    "api",
-                    "corporate",
-                    "networking",
-                    "reels"
-                  ],
-                  "query": [
-                    {
-                      "key": "page",
-                      "value": "1"
+              "name": "Reel",
+              "description": "Reels feed, add reel, estimate, pay/submit, save media, report reel. Payment ranking is skipped.",
+              "item": [
+                {
+                  "name": "Reels feed",
+                  "request": {
+                    "auth": {
+                      "type": "bearer",
+                      "bearer": [
+                        {
+                          "key": "token",
+                          "value": "{{corporateAccessToken}}",
+                          "type": "string"
+                        }
+                      ]
                     },
-                    {
-                      "key": "limit",
-                      "value": "20"
-                    }
-                  ]
-                },
-                "description": "For You reels feed. Company/logo/location/category/description/contact/email come from corporate + user."
-              }
-            },
-            {
-              "name": "Save reel",
-              "request": {
-                "auth": {
-                  "type": "bearer",
-                  "bearer": [
-                    {
-                      "key": "token",
-                      "value": "{{corporateAccessToken}}",
-                      "type": "string"
-                    }
-                  ]
-                },
-                "method": "POST",
-                "header": [],
-                "url": "{{baseUrl}}/api/corporate/networking/reels/1/save",
-                "description": "Save reel media for current corporate."
-              }
-            },
-            {
-              "name": "Unsave reel",
-              "request": {
-                "auth": {
-                  "type": "bearer",
-                  "bearer": [
-                    {
-                      "key": "token",
-                      "value": "{{corporateAccessToken}}",
-                      "type": "string"
-                    }
-                  ]
-                },
-                "method": "DELETE",
-                "header": [],
-                "url": "{{baseUrl}}/api/corporate/networking/reels/1/save",
-                "description": "Remove saved reel."
-              }
-            },
-            {
-              "name": "Discover businesses",
-              "request": {
-                "auth": {
-                  "type": "bearer",
-                  "bearer": [
-                    {
-                      "key": "token",
-                      "value": "{{corporateAccessToken}}",
-                      "type": "string"
-                    }
-                  ]
-                },
-                "method": "GET",
-                "header": [],
-                "url": {
-                  "raw": "{{baseUrl}}/api/corporate/networking/businesses?page=1&limit=20&search=",
-                  "host": [
-                    "{{baseUrl}}"
-                  ],
-                  "path": [
-                    "api",
-                    "corporate",
-                    "networking",
-                    "businesses"
-                  ],
-                  "query": [
-                    {
-                      "key": "page",
-                      "value": "1"
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/api/corporate/networking/reels?page=1&limit=20",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "api",
+                        "corporate",
+                        "networking",
+                        "reels"
+                      ],
+                      "query": [
+                        {
+                          "key": "page",
+                          "value": "1"
+                        },
+                        {
+                          "key": "limit",
+                          "value": "20"
+                        }
+                      ]
                     },
-                    {
-                      "key": "limit",
-                      "value": "20"
+                    "description": "For You reels feed. Company/logo/location/category/description/contact/email come from corporate + user. Placement is reel (not story). Each item includes saved and reported flags."
+                  }
+                },
+                {
+                  "name": "Reel campaign options",
+                  "request": {
+                    "auth": {
+                      "type": "bearer",
+                      "bearer": [
+                        {
+                          "key": "token",
+                          "value": "{{corporateAccessToken}}",
+                          "type": "string"
+                        }
+                      ]
                     },
-                    {
-                      "key": "search",
-                      "value": ""
-                    }
-                  ]
+                    "method": "GET",
+                    "header": [],
+                    "url": "{{baseUrl}}/api/corporate/networking/reels/options",
+                    "description": "Masters for Add Reel: creative types, targeting (goods/services/both, industries, states, cities), duration presets, default daily budget, and reportReasons for the Report modal."
+                  }
                 },
-                "description": "Discover Businesses list. Excludes the logged-in corporate. Includes popularSearches for empty search UI."
-              }
+                {
+                  "name": "Reel preview",
+                  "request": {
+                    "auth": {
+                      "type": "bearer",
+                      "bearer": [
+                        {
+                          "key": "token",
+                          "value": "{{corporateAccessToken}}",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "method": "POST",
+                    "header": [
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      }
+                    ],
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"mediaUri\": \"/uploads/networking-reels/example.mp4\",\n  \"creativeType\": \"video\",\n  \"description\": \"Get personalized insurance solutions from our experienced advisors.\"\n}"
+                    },
+                    "url": "{{baseUrl}}/api/corporate/networking/reels/preview",
+                    "description": "Step 2 overlay preview using the logged-in corporate profile (name, logo, category, location, contact)."
+                  }
+                },
+                {
+                  "name": "Campaign estimate",
+                  "request": {
+                    "auth": {
+                      "type": "bearer",
+                      "bearer": [
+                        {
+                          "key": "token",
+                          "value": "{{corporateAccessToken}}",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "method": "POST",
+                    "header": [
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      }
+                    ],
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"dailyBudget\": 499,\n  \"durationDays\": 7\n}"
+                    },
+                    "url": "{{baseUrl}}/api/corporate/networking/reels/estimate",
+                    "description": "Cost estimate only. Payment ranking is skipped. Include campaignId when updating an existing bid."
+                  }
+                },
+                {
+                  "name": "Pay and submit reel campaign",
+                  "request": {
+                    "auth": {
+                      "type": "bearer",
+                      "bearer": [
+                        {
+                          "key": "token",
+                          "value": "{{corporateAccessToken}}",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "method": "POST",
+                    "header": [],
+                    "body": {
+                      "mode": "formdata",
+                      "formdata": [
+                        {
+                          "key": "file",
+                          "type": "file",
+                          "src": [],
+                          "description": "9:16 image or video (JPG/PNG/WEBP/MP4/MOV/WEBM, max 50MB)"
+                        },
+                        {
+                          "key": "description",
+                          "value": "Get personalized insurance solutions from our experienced advisors.",
+                          "type": "text"
+                        },
+                        {
+                          "key": "businessType",
+                          "value": "goods",
+                          "type": "text"
+                        },
+                        {
+                          "key": "categoryId",
+                          "value": "1",
+                          "type": "text"
+                        },
+                        {
+                          "key": "subcategoryId",
+                          "value": "1",
+                          "type": "text"
+                        },
+                        {
+                          "key": "stateId",
+                          "value": "1",
+                          "type": "text"
+                        },
+                        {
+                          "key": "cityId",
+                          "value": "1",
+                          "type": "text"
+                        },
+                        {
+                          "key": "dailyBudget",
+                          "value": "499",
+                          "type": "text"
+                        },
+                        {
+                          "key": "durationDays",
+                          "value": "7",
+                          "type": "text"
+                        }
+                      ]
+                    },
+                    "url": "{{baseUrl}}/api/corporate/networking/reels",
+                    "description": "Upload creative and pay/submit in one call. Payment ranking is skipped."
+                  }
+                },
+                {
+                  "name": "Update campaign bid",
+                  "request": {
+                    "auth": {
+                      "type": "bearer",
+                      "bearer": [
+                        {
+                          "key": "token",
+                          "value": "{{corporateAccessToken}}",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "method": "PUT",
+                    "header": [
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      }
+                    ],
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"dailyBudget\": 799,\n  \"durationDays\": 7\n}"
+                    },
+                    "url": "{{baseUrl}}/api/corporate/networking/reels/campaigns/1/bid",
+                    "description": "Increase daily budget. New dailyBudget must be higher than the current bid. Payment ranking is skipped."
+                  }
+                },
+                {
+                  "name": "My reel campaigns",
+                  "request": {
+                    "auth": {
+                      "type": "bearer",
+                      "bearer": [
+                        {
+                          "key": "token",
+                          "value": "{{corporateAccessToken}}",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "method": "GET",
+                    "header": [],
+                    "url": "{{baseUrl}}/api/corporate/networking/reels/mine?page=1&limit=20",
+                    "description": "Campaigns created by the logged-in corporate."
+                  }
+                },
+                {
+                  "name": "Reel campaign detail",
+                  "request": {
+                    "auth": {
+                      "type": "bearer",
+                      "bearer": [
+                        {
+                          "key": "token",
+                          "value": "{{corporateAccessToken}}",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "method": "GET",
+                    "header": [],
+                    "url": "{{baseUrl}}/api/corporate/networking/reels/campaigns/1",
+                    "description": "Review a reel campaign owned by the logged-in corporate."
+                  }
+                },
+                {
+                  "name": "Reel campaign performance",
+                  "request": {
+                    "auth": {
+                      "type": "bearer",
+                      "bearer": [
+                        {
+                          "key": "token",
+                          "value": "{{corporateAccessToken}}",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "method": "GET",
+                    "header": [],
+                    "url": "{{baseUrl}}/api/corporate/networking/reels/campaigns/1/performance",
+                    "description": "Check Performance after campaign activation: saves, spend to date, days remaining, estimated position."
+                  }
+                },
+                {
+                  "name": "Save reel",
+                  "request": {
+                    "auth": {
+                      "type": "bearer",
+                      "bearer": [
+                        {
+                          "key": "token",
+                          "value": "{{corporateAccessToken}}",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "method": "POST",
+                    "header": [],
+                    "url": "{{baseUrl}}/api/corporate/networking/reels/1/save",
+                    "description": "Save reel media for current corporate."
+                  }
+                },
+                {
+                  "name": "Unsave reel",
+                  "request": {
+                    "auth": {
+                      "type": "bearer",
+                      "bearer": [
+                        {
+                          "key": "token",
+                          "value": "{{corporateAccessToken}}",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "method": "DELETE",
+                    "header": [],
+                    "url": "{{baseUrl}}/api/corporate/networking/reels/1/save",
+                    "description": "Remove saved reel."
+                  }
+                },
+                {
+                  "name": "Report reasons",
+                  "request": {
+                    "auth": {
+                      "type": "bearer",
+                      "bearer": [
+                        {
+                          "key": "token",
+                          "value": "{{corporateAccessToken}}",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "method": "GET",
+                    "header": [],
+                    "url": "{{baseUrl}}/api/corporate/networking/reels/report-reasons",
+                    "description": "Radio options for the Report modal. Use key as reason. descriptionPrompt is the placeholder for Brief Description (e.g. What Kind Of Scam Or Fraud?)."
+                  }
+                },
+                {
+                  "name": "Report reel",
+                  "request": {
+                    "auth": {
+                      "type": "bearer",
+                      "bearer": [
+                        {
+                          "key": "token",
+                          "value": "{{corporateAccessToken}}",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "method": "POST",
+                    "header": [
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      }
+                    ],
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"reason\": \"scam\",\n  \"description\": \"Asked for payment outside the app and promised guaranteed returns.\"\n}"
+                    },
+                    "url": "{{baseUrl}}/api/corporate/networking/reels/1/report",
+                    "description": "Submit a reel report. reason: spam | nudity | hate_speech | violence | bullying | scam. description is required. Response includes thank-you title and message for the confirmation screen. One report per reel per corporate."
+                  }
+                }
+              ]
             },
             {
-              "name": "Business details",
-              "request": {
-                "auth": {
-                  "type": "bearer",
-                  "bearer": [
-                    {
-                      "key": "token",
-                      "value": "{{corporateAccessToken}}",
-                      "type": "string"
-                    }
-                  ]
+              "name": "Discover Business",
+              "description": "Discover businesses, business details, save/unsave profiles.",
+              "item": [
+                {
+                  "name": "Discover businesses",
+                  "request": {
+                    "auth": {
+                      "type": "bearer",
+                      "bearer": [
+                        {
+                          "key": "token",
+                          "value": "{{corporateAccessToken}}",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/api/corporate/networking/businesses?page=1&limit=20&search=",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "api",
+                        "corporate",
+                        "networking",
+                        "businesses"
+                      ],
+                      "query": [
+                        {
+                          "key": "page",
+                          "value": "1"
+                        },
+                        {
+                          "key": "limit",
+                          "value": "20"
+                        },
+                        {
+                          "key": "search",
+                          "value": ""
+                        }
+                      ]
+                    },
+                    "description": "Discover Businesses list. Excludes the logged-in corporate. Includes popularSearches for empty search UI."
+                  }
                 },
-                "method": "GET",
-                "header": [],
-                "url": "{{baseUrl}}/api/corporate/networking/businesses/1",
-                "description": "Discover Businesses Details page payload."
-              }
-            },
-            {
-              "name": "Save business",
-              "request": {
-                "auth": {
-                  "type": "bearer",
-                  "bearer": [
-                    {
-                      "key": "token",
-                      "value": "{{corporateAccessToken}}",
-                      "type": "string"
-                    }
-                  ]
+                {
+                  "name": "Business details",
+                  "request": {
+                    "auth": {
+                      "type": "bearer",
+                      "bearer": [
+                        {
+                          "key": "token",
+                          "value": "{{corporateAccessToken}}",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "method": "GET",
+                    "header": [],
+                    "url": "{{baseUrl}}/api/corporate/networking/businesses/1",
+                    "description": "Discover Businesses Details page payload."
+                  }
                 },
-                "method": "POST",
-                "header": [],
-                "url": "{{baseUrl}}/api/corporate/networking/businesses/1/save",
-                "description": "Save a business profile."
-              }
-            },
-            {
-              "name": "Unsave business",
-              "request": {
-                "auth": {
-                  "type": "bearer",
-                  "bearer": [
-                    {
-                      "key": "token",
-                      "value": "{{corporateAccessToken}}",
-                      "type": "string"
-                    }
-                  ]
+                {
+                  "name": "Save business",
+                  "request": {
+                    "auth": {
+                      "type": "bearer",
+                      "bearer": [
+                        {
+                          "key": "token",
+                          "value": "{{corporateAccessToken}}",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "method": "POST",
+                    "header": [],
+                    "url": "{{baseUrl}}/api/corporate/networking/businesses/1/save",
+                    "description": "Save a business profile."
+                  }
                 },
-                "method": "DELETE",
-                "header": [],
-                "url": "{{baseUrl}}/api/corporate/networking/businesses/1/save",
-                "description": "Remove saved business profile."
-              }
-            },
-            {
-              "name": "Saved by you",
-              "request": {
-                "auth": {
-                  "type": "bearer",
-                  "bearer": [
-                    {
-                      "key": "token",
-                      "value": "{{corporateAccessToken}}",
-                      "type": "string"
-                    }
-                  ]
+                {
+                  "name": "Unsave business",
+                  "request": {
+                    "auth": {
+                      "type": "bearer",
+                      "bearer": [
+                        {
+                          "key": "token",
+                          "value": "{{corporateAccessToken}}",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "method": "DELETE",
+                    "header": [],
+                    "url": "{{baseUrl}}/api/corporate/networking/businesses/1/save",
+                    "description": "Remove saved business profile."
+                  }
                 },
-                "method": "GET",
-                "header": [],
-                "url": {
-                  "raw": "{{baseUrl}}/api/corporate/networking/saved?type=all",
-                  "host": [
-                    "{{baseUrl}}"
-                  ],
-                  "path": [
-                    "api",
-                    "corporate",
-                    "networking",
-                    "saved"
-                  ],
-                  "query": [
-                    {
-                      "key": "type",
-                      "value": "all",
-                      "description": "profile | media | all"
-                    }
-                  ]
-                },
-                "description": "Saved Profile + Saved Media tabs."
-              }
+                {
+                  "name": "Saved by you",
+                  "request": {
+                    "auth": {
+                      "type": "bearer",
+                      "bearer": [
+                        {
+                          "key": "token",
+                          "value": "{{corporateAccessToken}}",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/api/corporate/networking/saved?type=all",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "api",
+                        "corporate",
+                        "networking",
+                        "saved"
+                      ],
+                      "query": [
+                        {
+                          "key": "type",
+                          "value": "all",
+                          "description": "profile | media | all"
+                        }
+                      ]
+                    },
+                    "description": "Saved Profile + Saved Media tabs."
+                  }
+                }
+              ]
             }
           ]
         },

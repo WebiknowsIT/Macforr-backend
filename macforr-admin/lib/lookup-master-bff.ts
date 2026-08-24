@@ -12,7 +12,7 @@ import type {
   PaginatedResponse,
 } from '@/types/masters'
 
-const LIST_SEARCH_KEYS = ['search', 'status', 'page', 'industryId'] as const
+const LIST_SEARCH_KEYS = ['search', 'status', 'page', 'industryId', 'categoryId'] as const
 
 type ResourceConfig = {
   backendPath: string

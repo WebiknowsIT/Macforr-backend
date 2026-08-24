@@ -1,19 +1,23 @@
 import type { LookupMasterConfig } from '@/components/LookupMasterListPage'
 
-export const industriesMasterConfig: LookupMasterConfig = {
-  resource: 'industries',
-  title: 'Industries',
-  singular: 'Industry',
-  listPath: '/masters/industries',
+export const categoriesMasterConfig: LookupMasterConfig = {
+  resource: 'categories',
+  title: 'Industry Categories',
+  singular: 'Industry Category',
+  listPath: '/masters/categories',
 }
 
-export const subCategoriesMasterConfig: LookupMasterConfig = {
-  resource: 'sub-categories',
-  title: 'Sub Categories',
-  singular: 'Sub Category',
-  listPath: '/masters/sub-categories',
-  showIndustry: true,
+export const industriesMasterConfig = categoriesMasterConfig
+
+export const subcategoriesMasterConfig: LookupMasterConfig = {
+  resource: 'subcategories',
+  title: 'Sub Industry Categories',
+  singular: 'Sub Industry Category',
+  listPath: '/masters/subcategories',
+  showCategory: true,
 }
+
+export const subCategoriesMasterConfig = subcategoriesMasterConfig
 
 export const businessTypesMasterConfig: LookupMasterConfig = {
   resource: 'business-types',
@@ -22,9 +26,19 @@ export const businessTypesMasterConfig: LookupMasterConfig = {
   listPath: '/masters/business-types',
 }
 
-export const coveragesMasterConfig: LookupMasterConfig = {
-  resource: 'coverages',
-  title: 'Coverages',
-  singular: 'Coverage',
-  listPath: '/masters/coverages',
+export const statesMasterConfig: LookupMasterConfig = {
+  resource: 'states',
+  title: 'States',
+  singular: 'State',
+  listPath: '/masters/states',
 }
+
+export const citiesMasterConfig: LookupMasterConfig = {
+  resource: 'cities',
+  title: 'Cities',
+  singular: 'City',
+  listPath: '/masters/cities',
+  showState: true,
+}
+
+export const coveragesMasterConfig = citiesMasterConfig
