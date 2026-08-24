@@ -32,6 +32,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { PageLoader } from '@/components/ui/page-loader'
+import { useMinimumLoading } from '@/hooks/use-minimum-loading'
 
 const formSchema = z.object({
   companyId: z.string().optional(),
@@ -56,6 +57,7 @@ type InsightFormProps = {
 export default function InsightForm({ mode, insightId }: InsightFormProps) {
   const router = useRouter()
   const [isLoading, setIsLoading] = useState(mode === 'edit')
+  const showLoader = useMinimumLoading(isLoading)
   const [companies, setCompanies] = useState<CompanyOption[]>([])
   const [unlistedShares, setUnlistedShares] = useState<UnlistedShare[]>([])
 
@@ -166,8 +168,8 @@ export default function InsightForm({ mode, insightId }: InsightFormProps) {
     }
   }
 
-  if (isLoading) {
-    return <PageLoader label="Loading insight..." />
+  if (showLoader) {
+    return <PageLoader />
   }
 
   return (

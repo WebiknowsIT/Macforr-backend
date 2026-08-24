@@ -807,14 +807,18 @@ async function saveOwner({ userId, fullName, companyPosition, context }) {
   assertPanVerified(corporate, meta);
 
   const name = String(fullName || '').trim();
-  const position = String(companyPosition || '').trim();
+  const position = String(companyPosition || '').trim().replace(/\s+/g, ' ');
 
   if (!name) {
     throw new AppError('fullName is required', 400);
   }
 
-  if (!OWNER_POSITIONS.includes(position)) {
-    throw new AppError(`companyPosition must be one of: ${OWNER_POSITIONS.join(', ')}`, 400);
+  if (!position) {
+    throw new AppError('companyPosition is required', 400);
+  }
+
+  if (position.length > 80) {
+    throw new AppError('companyPosition must be 80 characters or less', 400);
   }
 
   const authorizedPerson = {
@@ -840,7 +844,10 @@ async function saveOwner({ userId, fullName, companyPosition, context }) {
 
   return {
     ...buildTrackerFromContext(corporate, { ...meta, authorizedPerson }),
-    authorizedPerson,
+    authorizedPerson: {
+      ...authorizedPerson,
+      positionLabel: OWNER_POSITION_LABELS[position] || position,
+    },
     aadhaarVerified: Boolean(meta.aadhaarVerified || corporate.aadhaar_masked),
   };
 }

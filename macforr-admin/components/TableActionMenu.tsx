@@ -1,8 +1,8 @@
 'use client';
 
-import Link from 'next/link';
 import { MoreHorizontal } from 'lucide-react';
 
+import { useInAppNavigate } from '@/components/layout/NavigationLoader';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -25,6 +25,8 @@ type TableActionMenuProps = {
 };
 
 export default function TableActionMenu({ items }: TableActionMenuProps) {
+  const { navigate } = useInAppNavigate();
+
   if (items.length === 0) {
     return null;
   }
@@ -49,25 +51,19 @@ export default function TableActionMenu({ items }: TableActionMenuProps) {
         {items.map((item, index) => (
           <div key={`${item.label}-${index}`}>
             {item.separatorBefore && <DropdownMenuSeparator className="my-1 bg-slate-200" />}
-            {item.href ? (
-              <DropdownMenuItem
-                asChild
-                className={`cursor-pointer rounded-lg px-3 py-1.5 text-sm font-medium text-slate-900 focus:bg-slate-50 focus:text-slate-900 ${
-                  item.destructive ? 'text-red-500 focus:bg-slate-50 focus:text-red-500' : ''
-                }`}
-              >
-                <Link href={item.href}>{item.label}</Link>
-              </DropdownMenuItem>
-            ) : (
-              <DropdownMenuItem
-                onSelect={item.onSelect}
-                className={`cursor-pointer rounded-lg px-3 py-1.5 text-sm font-medium text-slate-900 focus:bg-slate-50 focus:text-slate-900 ${
-                  item.destructive ? 'text-red-500 focus:bg-slate-50 focus:text-red-500' : ''
-                }`}
-              >
-                {item.label}
-              </DropdownMenuItem>
-            )}
+            <DropdownMenuItem
+              onSelect={() => {
+                if (item.href) {
+                  navigate(item.href);
+                }
+                item.onSelect?.();
+              }}
+              className={`cursor-pointer rounded-lg px-3 py-1.5 text-sm font-medium text-slate-900 focus:bg-slate-50 focus:text-slate-900 ${
+                item.destructive ? 'text-red-500 focus:bg-slate-50 focus:text-red-500' : ''
+              }`}
+            >
+              {item.label}
+            </DropdownMenuItem>
           </div>
         ))}
       </DropdownMenuContent>

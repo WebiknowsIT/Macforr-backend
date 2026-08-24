@@ -18,6 +18,7 @@ import { listSectorOptions } from '@/services/admin-api/sectors'
 import type { SectorOption } from '@/types/masters'
 import { Button } from '@/components/ui/button'
 import { PageLoader } from '@/components/ui/page-loader'
+import { useMinimumLoading } from '@/hooks/use-minimum-loading'
 import { resolveUploadUrl } from '@/lib/resolve-upload-url'
 import {
   Card,
@@ -105,6 +106,7 @@ function toOptionalNumber(value?: string) {
 export default function CompanyForm({ mode, companyId }: CompanyFormProps) {
   const router = useRouter()
   const [isLoading, setIsLoading] = useState(mode === 'edit')
+  const showLoader = useMinimumLoading(isLoading)
   const [sectorOptions, setSectorOptions] = useState<SectorOption[]>([])
 
   const form = useForm<CompanyFormValues>({
@@ -268,8 +270,8 @@ export default function CompanyForm({ mode, companyId }: CompanyFormProps) {
     }
   }
 
-  if (isLoading) {
-    return <PageLoader label="Loading company..." />
+  if (showLoader) {
+    return <PageLoader />
   }
 
   return (

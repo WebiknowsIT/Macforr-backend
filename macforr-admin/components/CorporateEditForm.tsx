@@ -34,6 +34,7 @@ import {
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { PageLoader } from '@/components/ui/page-loader'
+import { useMinimumLoading } from '@/hooks/use-minimum-loading'
 import {
   Select,
   SelectContent,
@@ -83,6 +84,7 @@ function formatMoney(value: number) {
 export default function CorporateEditForm({ corporateId }: CorporateEditFormProps) {
   const router = useRouter()
   const [isLoading, setIsLoading] = useState(true)
+  const showLoader = useMinimumLoading(isLoading)
   const [activeSection, setActiveSection] = useState<CorporateSectionId>('personal')
   const [formError, setFormError] = useState<string | null>(null)
   const [holdingsError, setHoldingsError] = useState<string | null>(null)
@@ -304,26 +306,18 @@ export default function CorporateEditForm({ corporateId }: CorporateEditFormProp
     toast.error('Please fix the highlighted fields before saving.')
   }
 
-  if (isLoading) {
-    return <PageLoader label="Loading corporate..." />
+  if (showLoader) {
+    return <PageLoader />
   }
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <Button type="button" variant="ghost" size="sm" asChild className="-ml-2 mb-1">
-            <Link href={`/corporates/${corporateId}`}>
-              <ArrowLeft className="mr-1 h-4 w-4" />
-              Back to view
-            </Link>
-          </Button>
-          <h1 className="text-2xl font-semibold text-slate-900">Edit Corporate</h1>
-          <p className="mt-1 text-sm text-slate-500">
-            Update profile by section — same layout as the corporate view.
-          </p>
-        </div>
-      </div>
+      <Button type="button" variant="ghost" size="sm" asChild className="-ml-2">
+        <Link href={`/corporates/${corporateId}`}>
+          <ArrowLeft className="mr-1 h-4 w-4" />
+          Back to view
+        </Link>
+      </Button>
 
       {formError ? (
         <div
@@ -336,12 +330,20 @@ export default function CorporateEditForm({ corporateId }: CorporateEditFormProp
       ) : null}
 
       <Form {...form}>
-        <form onSubmit={form.handleSubmit(onSubmit, onInvalid)} className="space-y-4">
-          <Tabs
-            value={activeSection}
-            onValueChange={(value) => setActiveSection(value as CorporateSectionId)}
-            className="space-y-4"
-          >
+        <form onSubmit={form.handleSubmit(onSubmit, onInvalid)}>
+          <Card>
+            <CardHeader>
+              <CardTitle>Edit Corporate</CardTitle>
+              <p className="mt-1 text-sm text-slate-500">
+                Update profile by section — same layout as the corporate view.
+              </p>
+            </CardHeader>
+            <CardContent>
+              <Tabs
+                value={activeSection}
+                onValueChange={(value) => setActiveSection(value as CorporateSectionId)}
+                className="space-y-4"
+              >
             <TabsList className="flex h-auto w-full flex-wrap justify-start gap-1 bg-transparent p-0">
               {CORPORATE_SECTIONS.map((section) => (
                 <TabsTrigger
@@ -355,11 +357,8 @@ export default function CorporateEditForm({ corporateId }: CorporateEditFormProp
             </TabsList>
 
             <TabsContent value="personal">
-              <Card>
-                <CardHeader>
-                  <CardTitle>Personal info</CardTitle>
-                </CardHeader>
-                <CardContent className="grid gap-4 md:grid-cols-2">
+              <h3 className="mb-4 text-base font-semibold text-slate-900">Personal info</h3>
+              <div className="grid gap-4 md:grid-cols-2">
                   <FormField
                     control={form.control}
                     name="contactName"
@@ -490,16 +489,12 @@ export default function CorporateEditForm({ corporateId }: CorporateEditFormProp
                       </FormItem>
                     )}
                   />
-                </CardContent>
-              </Card>
+              </div>
             </TabsContent>
 
             <TabsContent value="company">
-              <Card>
-                <CardHeader>
-                  <CardTitle>Company detail</CardTitle>
-                </CardHeader>
-                <CardContent className="grid gap-4 md:grid-cols-2">
+              <h3 className="mb-4 text-base font-semibold text-slate-900">Company detail</h3>
+              <div className="grid gap-4 md:grid-cols-2">
                   <FormField
                     control={form.control}
                     name="companyName"
@@ -831,16 +826,12 @@ export default function CorporateEditForm({ corporateId }: CorporateEditFormProp
                       </FormItem>
                     )}
                   />
-                </CardContent>
-              </Card>
+              </div>
             </TabsContent>
 
             <TabsContent value="portfolio">
-              <Card>
-                <CardHeader>
-                  <CardTitle>Manage Portfolio</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-4">
+              <h3 className="mb-4 text-base font-semibold text-slate-900">Manage Portfolio</h3>
+              <div className="space-y-4">
                   <div className="grid gap-3 sm:grid-cols-3">
                     <div className="rounded-xl border bg-slate-50 px-4 py-3">
                       <p className="text-xs text-slate-500">Current value</p>
@@ -1009,16 +1000,12 @@ export default function CorporateEditForm({ corporateId }: CorporateEditFormProp
                   ) : (
                     <p className="text-sm text-slate-500">No holdings yet. Add one to build the portfolio.</p>
                   )}
-                </CardContent>
-              </Card>
+              </div>
             </TabsContent>
 
             <TabsContent value="assets">
-              <Card>
-                <CardHeader>
-                  <CardTitle>Corporate Assets</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-3">
+              <h3 className="mb-4 text-base font-semibold text-slate-900">Corporate Assets</h3>
+              <div className="space-y-3">
                   <p className="text-sm text-slate-500">
                     Assets mirror portfolio holdings. Edit them under{' '}
                     <button
@@ -1066,41 +1053,39 @@ export default function CorporateEditForm({ corporateId }: CorporateEditFormProp
                   ) : (
                     <p className="text-sm text-gray-500">No corporate assets yet.</p>
                   )}
-                </CardContent>
-              </Card>
+              </div>
             </TabsContent>
 
             <TabsContent value="documents">
-              <Card>
-                <CardHeader>
-                  <CardTitle>Documents</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <CorporateDocumentsPanel
-                    corporateId={corporateId}
-                    documents={documents}
-                    onChanged={async () => {
-                      const next = await reloadCorporateDocuments(corporateId)
-                      setDocuments(next)
-                    }}
-                  />
-                </CardContent>
-              </Card>
+              <h3 className="mb-4 text-base font-semibold text-slate-900">Documents</h3>
+              <CorporateDocumentsPanel
+                corporateId={corporateId}
+                documents={documents}
+                onChanged={async () => {
+                  const next = await reloadCorporateDocuments(corporateId)
+                  setDocuments(next)
+                }}
+              />
             </TabsContent>
 
             <TabsContent value="reels">
-              <CorporateReelsSection corporateId={corporateId} />
+              <CorporateReelsSection corporateId={corporateId} embedded />
             </TabsContent>
-          </Tabs>
-
-          <CardFooter className="flex flex-col gap-3 rounded-xl border bg-white px-6 py-4 sm:flex-row sm:justify-end">
-            <Button type="button" variant="outline" asChild>
-              <Link href={`/corporates/${corporateId}`}>Cancel</Link>
-            </Button>
-            <Button type="submit" disabled={form.formState.isSubmitting}>
-              {form.formState.isSubmitting ? 'Saving changes...' : 'Save changes'}
-            </Button>
-          </CardFooter>
+              </Tabs>
+            </CardContent>
+            <CardFooter className="flex flex-col gap-3 border-t border-slate-100 pt-6 sm:flex-row sm:justify-end">
+              <Button type="button" variant="outline" asChild>
+                <Link href={`/corporates/${corporateId}`}>Cancel</Link>
+              </Button>
+              <Button
+                type="submit"
+                variant="primary"
+                disabled={form.formState.isSubmitting}
+              >
+                {form.formState.isSubmitting ? 'Saving changes...' : 'Save changes'}
+              </Button>
+            </CardFooter>
+          </Card>
         </form>
       </Form>
     </div>

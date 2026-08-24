@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Search, Download, Filter, CheckCircle, UserPlus, PlusCircle } from 'lucide-react';
+import { useInAppNavigate } from '@/components/layout/NavigationLoader';
 import {
   Table,
   TableBody,
@@ -34,6 +35,7 @@ interface DataTableProps<T> {
   disableClientSearch?: boolean;
   disableClientPagination?: boolean;
   primaryActionLabel?: string;
+  primaryActionHref?: string;
   primaryActionIcon?: React.ReactNode;
   showActiveButton?: boolean;
   showDownloadButton?: boolean;
@@ -65,6 +67,7 @@ export default function DataTable<T extends object>({
   disableClientSearch = false,
   disableClientPagination = false,
   primaryActionLabel,
+  primaryActionHref,
   primaryActionIcon,
   showActiveButton = false,
   showDownloadButton = false,
@@ -80,6 +83,7 @@ export default function DataTable<T extends object>({
   filterModal,
   toolbarActions,
 }: DataTableProps<T>) {
+  const { navigate, startNavigation } = useInAppNavigate();
   const [searchQuery, setSearchQuery] = useState('');
   const [sortColumn, setSortColumn] = useState<string | null>(null);
   const [sortDirection, setSortDirection] = useState<SortDirection>(null);
@@ -180,7 +184,16 @@ export default function DataTable<T extends object>({
             <Button
               variant="primary"
               size="sm"
-              onClick={onPrimaryActionClick}
+              type="button"
+              onClick={() => {
+                if (primaryActionHref) {
+                  navigate(primaryActionHref);
+                  return;
+                }
+
+                startNavigation();
+                onPrimaryActionClick?.();
+              }}
               className="flex items-center gap-2"
             >
               {primaryActionIcon}
@@ -191,7 +204,10 @@ export default function DataTable<T extends object>({
             <Button
               variant="primary"
               size="sm"
-              onClick={onAddUserClick}
+              onClick={() => {
+                startNavigation();
+                onAddUserClick?.();
+              }}
               className="flex items-center gap-2 cursor-pointer"
             >
               <UserPlus className="h-4 w-4" />
@@ -202,7 +218,10 @@ export default function DataTable<T extends object>({
             <Button
               variant="primary"
               size="sm"
-              onClick={onAddLoanClick}
+              onClick={() => {
+                startNavigation();
+                onAddLoanClick?.();
+              }}
               className="flex items-center gap-2"
             >
               <PlusCircle className="h-4 w-4" />

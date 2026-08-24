@@ -1,7 +1,6 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
-import { useRouter } from 'next/navigation'
 import { ChevronLeft, ChevronRight, PlusCircle } from 'lucide-react'
 import toast from 'react-hot-toast'
 
@@ -9,6 +8,8 @@ import DataTable, { Column } from '@/components/DataTable'
 import TableActionMenu from '@/components/TableActionMenu'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { PageLoader } from '@/components/ui/page-loader'
+import { useMinimumLoading } from '@/hooks/use-minimum-loading'
 import {
   deleteLookupMaster,
   listLookupMasters,
@@ -41,7 +42,6 @@ type LookupMasterListPageProps = {
 }
 
 export default function LookupMasterListPage({ config }: LookupMasterListPageProps) {
-  const router = useRouter()
   const [items, setItems] = useState<LookupMaster[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [search, setSearch] = useState('')
@@ -49,6 +49,7 @@ export default function LookupMasterListPage({ config }: LookupMasterListPagePro
   const [pagination, setPagination] = useState({ page: 1, limit: 10, total: 0 })
   const [itemToDelete, setItemToDelete] = useState<LookupMaster | null>(null)
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
+  const showLoader = useMinimumLoading(isLoading && items.length === 0)
 
   const totalPages = Math.max(
     1,
@@ -155,7 +156,7 @@ export default function LookupMasterListPage({ config }: LookupMasterListPagePro
           items={[
             {
               label: 'Edit',
-              onSelect: () => router.push(`${config.listPath}/${row.id}/edit`),
+              href: `${config.listPath}/${row.id}/edit`,
             },
             {
               label: 'Delete',
@@ -171,6 +172,10 @@ export default function LookupMasterListPage({ config }: LookupMasterListPagePro
       ),
     },
   ]
+
+  if (showLoader) {
+    return <PageLoader />
+  }
 
   return (
     <div className="space-y-6">
@@ -193,7 +198,7 @@ export default function LookupMasterListPage({ config }: LookupMasterListPagePro
             disableClientPagination
             primaryActionLabel={`Add ${config.singular}`}
             primaryActionIcon={<PlusCircle className="h-4 w-4" />}
-            onPrimaryActionClick={() => router.push(`${config.listPath}/add`)}
+            primaryActionHref={`${config.listPath}/add`}
             showActiveButton={false}
             showDownloadButton={false}
             showFilterButton={false}

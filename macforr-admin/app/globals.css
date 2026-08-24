@@ -74,6 +74,51 @@ body {
   animation: loader-spin 0.8s linear infinite;
 }
 
+.brand-ring-loader {
+  position: relative;
+  width: 56px;
+  height: 56px;
+}
+
+.brand-ring-loader-compact {
+  width: 40px;
+  height: 40px;
+}
+
+.brand-ring-track,
+.brand-ring-arc {
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  border-radius: 9999px;
+}
+
+.brand-ring-track {
+  border: 2.5px solid #e5e7eb;
+}
+
+.brand-ring-arc {
+  border: 2.5px solid transparent;
+  border-top-color: #000000;
+  animation: loader-spin 0.8s linear infinite;
+}
+
+.brand-ring-core {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 28px;
+  height: 28px;
+  transform: translate(-50%, -50%);
+  border-radius: 7px;
+}
+
+.brand-ring-loader-compact .brand-ring-core {
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+}
+
 @keyframes loader-spin {
   to {
     transform: rotate(360deg);
@@ -81,7 +126,8 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .loader {
+  .loader,
+  .brand-ring-arc {
     animation-duration: 1.6s;
   }
 }

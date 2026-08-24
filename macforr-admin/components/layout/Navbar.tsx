@@ -24,6 +24,10 @@ export default function Navbar({ onMenuClick, currentUser }: NavbarProps) {
   const title = getRouteTitle(pathname)
 
   useEffect(() => {
+    document.title = title ? `${title} | Macforr Admin` : 'Macforr Admin'
+  }, [title])
+
+  useEffect(() => {
     const handlePointerDown = (event: MouseEvent) => {
       if (!dropdownRef.current?.contains(event.target as Node)) {
         setMenuOpen(false)

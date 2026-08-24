@@ -18,6 +18,7 @@ import {
 import type { LookupMasterOption } from '@/types/masters'
 import { Button } from '@/components/ui/button'
 import { PageLoader } from '@/components/ui/page-loader'
+import { useMinimumLoading } from '@/hooks/use-minimum-loading'
 import {
   Card,
   CardContent,
@@ -68,6 +69,7 @@ export default function LookupMasterForm({
 }: LookupMasterFormProps) {
   const router = useRouter()
   const [isLoading, setIsLoading] = useState(mode === 'edit')
+  const showLoader = useMinimumLoading(isLoading)
   const [industries, setIndustries] = useState<LookupMasterOption[]>([])
   const [states, setStates] = useState<LookupMasterOption[]>([])
 
@@ -194,8 +196,8 @@ export default function LookupMasterForm({
     }
   }
 
-  if (isLoading) {
-    return <PageLoader label={`Loading ${config.singular.toLowerCase()}...`} />
+  if (showLoader) {
+    return <PageLoader />
   }
 
   return (

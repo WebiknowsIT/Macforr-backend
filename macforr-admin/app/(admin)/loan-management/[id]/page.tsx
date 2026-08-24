@@ -63,7 +63,7 @@ export default function LoanDetailPage() {
   }, [params.id, router])
 
   if (isLoading || !loan) {
-    return <PageLoader label="Loading loan product..." />
+    return <PageLoader />
   }
 
   return (

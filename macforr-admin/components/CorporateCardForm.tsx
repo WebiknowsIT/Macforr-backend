@@ -18,6 +18,7 @@ import {
 } from '@/services/admin-api/corporate-cards'
 import { Button } from '@/components/ui/button'
 import { PageLoader } from '@/components/ui/page-loader'
+import { useMinimumLoading } from '@/hooks/use-minimum-loading'
 import {
   Card,
   CardContent,
@@ -216,6 +217,7 @@ function ImageUploadField({
 export default function CorporateCardForm({ mode, cardId }: CorporateCardFormProps) {
   const router = useRouter()
   const [isLoading, setIsLoading] = useState(mode === 'edit')
+  const showLoader = useMinimumLoading(isLoading)
 
   const form = useForm<CorporateCardFormValues>({
     resolver: zodResolver(corporateCardSchema) as Resolver<CorporateCardFormValues>,
@@ -395,8 +397,8 @@ export default function CorporateCardForm({ mode, cardId }: CorporateCardFormPro
     }
   }
 
-  if (isLoading) {
-    return <PageLoader label="Loading corporate card..." />
+  if (showLoader) {
+    return <PageLoader />
   }
 
   return (

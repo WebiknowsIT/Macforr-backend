@@ -15,6 +15,7 @@ import {
 } from '@/services/admin-api/sectors'
 import { Button } from '@/components/ui/button'
 import { PageLoader } from '@/components/ui/page-loader'
+import { useMinimumLoading } from '@/hooks/use-minimum-loading'
 import {
   Card,
   CardContent,
@@ -59,6 +60,7 @@ type SectorFormProps = {
 export default function SectorForm({ mode, sectorId }: SectorFormProps) {
   const router = useRouter()
   const [isLoading, setIsLoading] = useState(mode === 'edit')
+  const showLoader = useMinimumLoading(isLoading)
 
   const form = useForm<SectorFormValues>({
     resolver: zodResolver(sectorSchema) as Resolver<SectorFormValues>,
@@ -129,8 +131,8 @@ export default function SectorForm({ mode, sectorId }: SectorFormProps) {
     }
   }
 
-  if (isLoading) {
-    return <PageLoader label="Loading sector..." />
+  if (showLoader) {
+    return <PageLoader />
   }
 
   return (

@@ -99,7 +99,7 @@ export function ApplicationReviewClient({
   }
 
   if (isLoading || !application) {
-    return <PageLoader label="Loading application..." />
+    return <PageLoader />
   }
 
   return (

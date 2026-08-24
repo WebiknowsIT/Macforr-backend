@@ -83,7 +83,7 @@ export default function CorporateDetailsPage() {
   }, [params.id])
 
   if (isLoading) {
-    return <PageLoader label="Loading corporate..." />
+    return <PageLoader />
   }
 
   if (loadError || !corporate) {

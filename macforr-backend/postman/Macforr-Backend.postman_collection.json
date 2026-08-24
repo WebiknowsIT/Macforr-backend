@@ -3129,7 +3129,7 @@
                       "raw": "{\n  \"fullName\": \"Arnav Jiwaje\",\n  \"companyPosition\": \"CEO\"\n}"
                     },
                     "url": "{{baseUrl}}/api/corporate/onboarding/owner",
-                    "description": "companyPosition chips: Founder, Co-Founder, CEO, Managing Director, Director, Proprietor, Partner, Other. CEO is returned as positionLabel Chief Executive Officer."
+                    "description": "companyPosition accepts any value. Suggested chips: Founder, Co-Founder, CEO, Managing Director, Director, Proprietor, Partner, Other. Known chips get a display label (CEO → Chief Executive Officer); custom values are stored and returned as-is."
                   }
                 },
                 {
