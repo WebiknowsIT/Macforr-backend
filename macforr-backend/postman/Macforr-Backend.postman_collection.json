@@ -1617,7 +1617,7 @@
               }
             },
             {
-              "name": "Login — Request OTP",
+              "name": "Forgot M-PIN — request OTP",
               "request": {
                 "method": "POST",
                 "header": [
@@ -1628,14 +1628,14 @@
                 ],
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"identifier\": \"investor@example.com\"\n}"
+                  "raw": "{\n  \"email\": \"investor@example.com\"\n}"
                 },
-                "url": "{{baseUrl}}/api/investor/login/otp",
-                "description": "Send login OTP to investor email or phone. Same as corporate /login/otp."
+                "url": "{{baseUrl}}/api/investor/forgot-mpin",
+                "description": "Enter registered email. OTP is emailed (dev: data.otp is returned when SMTP is optional). Same as corporate forgot-mpin."
               }
             },
             {
-              "name": "Login — Verify OTP",
+              "name": "Forgot M-PIN — reset",
               "request": {
                 "method": "POST",
                 "header": [
@@ -1646,10 +1646,10 @@
                 ],
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"identifier\": \"investor@example.com\",\n  \"otp\": \"123456\"\n}"
+                  "raw": "{\n  \"email\": \"investor@example.com\",\n  \"otp\": \"123456\",\n  \"mpin\": \"1234\",\n  \"confirmMpin\": \"1234\"\n}"
                 },
-                "url": "{{baseUrl}}/api/investor/login/verify-otp",
-                "description": "Verify login OTP. Returns accessToken and refreshToken."
+                "url": "{{baseUrl}}/api/investor/forgot-mpin/reset",
+                "description": "Verify OTP and set a new 4-digit M-PIN. Sessions are revoked; login again with Login — M-PIN."
               }
             },
             {
@@ -2510,7 +2510,7 @@
               ]
             },
             {
-              "name": "Login — request OTP",
+              "name": "Forgot M-PIN — request OTP",
               "request": {
                 "method": "POST",
                 "header": [
@@ -2521,14 +2521,14 @@
                 ],
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"identifier\": \"signupcorp@test.com\"\n}"
+                  "raw": "{\n  \"email\": \"signupcorp@test.com\"\n}"
                 },
-                "url": "{{baseUrl}}/api/corporate/login/otp",
-                "description": "identifier: email or phone. Dev: data.otp has the OTP (SMTP optional for email)."
+                "url": "{{baseUrl}}/api/corporate/forgot-mpin",
+                "description": "Enter registered email. OTP is emailed (dev: data.otp is returned when SMTP is optional)."
               }
             },
             {
-              "name": "Login — verify OTP",
+              "name": "Forgot M-PIN — reset",
               "request": {
                 "method": "POST",
                 "header": [
@@ -2539,24 +2539,11 @@
                 ],
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"identifier\": \"signupcorp@test.com\",\n  \"otp\": \"123456\"\n}"
+                  "raw": "{\n  \"email\": \"signupcorp@test.com\",\n  \"otp\": \"123456\",\n  \"mpin\": \"5678\",\n  \"confirmMpin\": \"5678\"\n}"
                 },
-                "url": "{{baseUrl}}/api/corporate/login/verify-otp",
-                "description": "Verify login OTP. Tests script saves accessToken and refreshToken."
-              },
-              "event": [
-                {
-                  "listen": "test",
-                  "script": {
-                    "type": "text/javascript",
-                    "exec": [
-                      "const json = pm.response.json();",
-                      "if (json?.data?.accessToken) pm.collectionVariables.set('corporateAccessToken', json.data.accessToken);",
-                      "if (json?.data?.refreshToken) pm.collectionVariables.set('corporateRefreshToken', json.data.refreshToken);"
-                    ]
-                  }
-                }
-              ]
+                "url": "{{baseUrl}}/api/corporate/forgot-mpin/reset",
+                "description": "Verify OTP and set a new 4-digit M-PIN. Sessions are revoked; login again with Login — M-PIN."
+              }
             },
             {
               "name": "Refresh token",

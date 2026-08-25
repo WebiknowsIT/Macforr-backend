@@ -21,8 +21,8 @@ router.post('/signup/pan', signupTokenMiddleware, signupController.submitPan);
 router.get('/signup/status', signupTokenMiddleware, signupController.getSignupStatus);
 
 router.post('/login', investorAuthController.login);
-router.post('/login/otp', investorAuthController.requestLoginOtp);
-router.post('/login/verify-otp', investorAuthController.verifyLoginOtp);
+router.post('/forgot-mpin', investorAuthController.requestForgotMpinOtp);
+router.post('/forgot-mpin/reset', investorAuthController.resetForgotMpin);
 router.post('/refresh-token', investorAuthController.refreshToken);
 router.get('/profile', authMiddleware, investorAuthController.getProfile);
 router.post('/logout', authMiddleware, investorAuthController.logout);

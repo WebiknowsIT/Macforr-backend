@@ -31,15 +31,15 @@ const login = asyncHandler(async (req, res) => {
   });
 });
 
-const requestLoginOtp = asyncHandler(async (req, res) => {
-  const { identifier } = req.body;
+const requestForgotMpinOtp = asyncHandler(async (req, res) => {
+  const email = req.body.email || req.body.identifier;
 
-  if (!identifier) {
-    throw new AppError('identifier is required', 400);
+  if (!email) {
+    throw new AppError('email is required', 400);
   }
 
-  const data = await authService.requestOtp({
-    identifier,
+  const data = await authService.requestForgotMpinOtp({
+    email,
     role: 'investor',
     context: buildRequestContext(req),
   });
@@ -51,23 +51,26 @@ const requestLoginOtp = asyncHandler(async (req, res) => {
   });
 });
 
-const verifyLoginOtp = asyncHandler(async (req, res) => {
-  const { identifier, otp } = req.body;
+const resetForgotMpin = asyncHandler(async (req, res) => {
+  const email = req.body.email || req.body.identifier;
+  const { otp, mpin, confirmMpin } = req.body;
 
-  if (!identifier || !otp) {
-    throw new AppError('identifier and otp are required', 400);
+  if (!email || !otp || !mpin || !confirmMpin) {
+    throw new AppError('email, otp, mpin and confirmMpin are required', 400);
   }
 
-  const data = await authService.verifyOtp({
-    identifier,
-    role: 'investor',
+  const data = await authService.resetMpinWithOtp({
+    email,
     otp,
+    mpin,
+    confirmMpin,
+    role: 'investor',
     context: buildRequestContext(req),
   });
 
   res.json({
     success: true,
-    message: 'Login successful',
+    message: 'M-PIN updated successfully. Please login with your new M-PIN.',
     data,
   });
 });
@@ -123,6 +126,6 @@ module.exports = {
   login,
   logout,
   refreshToken,
-  requestLoginOtp,
-  verifyLoginOtp,
+  requestForgotMpinOtp,
+  resetForgotMpin,
 };

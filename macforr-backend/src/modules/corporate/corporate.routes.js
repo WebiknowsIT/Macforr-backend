@@ -86,8 +86,8 @@ router.post('/signup/complete', signupTokenMiddleware, signupController.complete
 router.get('/signup/status', signupTokenMiddleware, signupController.getSignupStatus);
 
 router.post('/login', corporateAuthController.login);
-router.post('/login/otp', corporateAuthController.requestLoginOtp);
-router.post('/login/verify-otp', corporateAuthController.verifyLoginOtp);
+router.post('/forgot-mpin', corporateAuthController.requestForgotMpinOtp);
+router.post('/forgot-mpin/reset', corporateAuthController.resetForgotMpin);
 
 router.post('/refresh-token', corporateAuthController.refreshToken);
 router.get('/profile', authMiddleware, corporateAuthController.getProfile);

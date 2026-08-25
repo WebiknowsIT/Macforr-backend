@@ -43,6 +43,7 @@ function resolveOtpPurposeLabel(purpose) {
     login: 'sign in',
     signup_email: 'email verification',
     signup_phone: 'phone verification',
+    forgot_mpin: 'M-PIN reset',
   };
 
   return labels[purpose] || 'verification';
