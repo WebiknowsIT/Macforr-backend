@@ -3067,6 +3067,25 @@
               }
             },
             {
+              "name": "Masters",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{corporateAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/api/corporate/onboarding/masters",
+                "description": "Shared dropdowns for onboarding: businessTypes, industryCategories + nested subIndustryCategories, states + nested cities, turnoverBands, profileSubSteps, financialDocumentTypes, financialYears, financialReportingPeriods, debtDocumentCategories."
+              }
+            },
+            {
               "name": "1. PAN Verification",
               "description": "Step 1 of 7. Surepass pan-to-cin.",
               "item": [
@@ -3117,7 +3136,7 @@
                         }
                       ]
                     },
-                    "method": "POST",
+                    "method": "PUT",
                     "header": [
                       {
                         "key": "Content-Type",
@@ -3201,7 +3220,7 @@
                         }
                       ]
                     },
-                    "method": "POST",
+                    "method": "PUT",
                     "header": [],
                     "body": {
                       "mode": "formdata",
@@ -3271,7 +3290,7 @@
                         }
                       ]
                     },
-                    "method": "POST",
+                    "method": "PUT",
                     "header": [],
                     "body": {
                       "mode": "formdata",
@@ -3353,44 +3372,6 @@
               "name": "4. Company Profile Media",
               "description": "Step 4 of 7. Four sub-steps matching the Figma flow: 1) Company Branding, 2) Company Information, 3) Contact & Business Presence, 4) Company Profile Details (showcase). Then Review & Confirm via Complete. GET profile returns currentSubStep, totalSubSteps, and subSteps[]. Showcase is optional. Complete requires branding, information, and contact.",
               "item": [
-                {
-                  "name": "Masters",
-                  "request": {
-                    "auth": {
-                      "type": "bearer",
-                      "bearer": [
-                        {
-                          "key": "token",
-                          "value": "{{corporateAccessToken}}",
-                          "type": "string"
-                        }
-                      ]
-                    },
-                    "method": "GET",
-                    "header": [],
-                    "url": "{{baseUrl}}/api/corporate/onboarding/masters",
-                    "description": "Figma company profile masters: businessTypes (Goods/Services/Both), industryCategories + nested subIndustryCategories, states + nested cities, turnoverBands, profileSubSteps."
-                  }
-                },
-                {
-                  "name": "Get company profile",
-                  "request": {
-                    "auth": {
-                      "type": "bearer",
-                      "bearer": [
-                        {
-                          "key": "token",
-                          "value": "{{corporateAccessToken}}",
-                          "type": "string"
-                        }
-                      ]
-                    },
-                    "method": "GET",
-                    "header": [],
-                    "url": "{{baseUrl}}/api/corporate/onboarding/profile",
-                    "description": "Returns branding, information, contact, showcase/media, plus sub-step tracker (currentSubStep, subSteps)."
-                  }
-                },
                 {
                   "name": "4.1 Company Branding",
                   "description": "Sub-step 1. Company name, logo (PNG/JPG, 1:1), optional cover banner (16:9). JSON or multipart.",
@@ -3833,25 +3814,6 @@
               "description": "Step 6 of 7. Upload financial documents by type, FY, and reporting period. Continue after at least one file. Requires Business Overview & Capital complete.",
               "item": [
                 {
-                  "name": "Masters",
-                  "request": {
-                    "auth": {
-                      "type": "bearer",
-                      "bearer": [
-                        {
-                          "key": "token",
-                          "value": "{{corporateAccessToken}}",
-                          "type": "string"
-                        }
-                      ]
-                    },
-                    "method": "GET",
-                    "header": [],
-                    "url": "{{baseUrl}}/api/corporate/onboarding/masters",
-                    "description": "Use financialDocumentTypes, financialYears, financialReportingPeriods for the dropdowns."
-                  }
-                },
-                {
                   "name": "Get financials",
                   "request": {
                     "auth": {
@@ -3883,7 +3845,7 @@
                         }
                       ]
                     },
-                    "method": "POST",
+                    "method": "PUT",
                     "header": [],
                     "body": {
                       "mode": "formdata",
@@ -4025,7 +3987,7 @@
                         }
                       ]
                     },
-                    "method": "POST",
+                    "method": "PUT",
                     "header": [],
                     "body": {
                       "mode": "formdata",
@@ -4063,7 +4025,7 @@
                         }
                       ]
                     },
-                    "method": "POST",
+                    "method": "PUT",
                     "header": [],
                     "body": {
                       "mode": "formdata",
@@ -4103,7 +4065,7 @@
                         }
                       ]
                     },
-                    "method": "POST",
+                    "method": "PUT",
                     "header": [],
                     "body": {
                       "mode": "formdata",

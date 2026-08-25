@@ -120,7 +120,7 @@ router.delete('/devices/:deviceId', authMiddleware, devicesController.revoke);
 router.post('/onboarding/aadhaar/digilocker/webhook', onboardingController.digilockerWebhook);
 router.get('/onboarding/status', ...corporateAccess, onboardingController.getStatus);
 router.post('/onboarding/pan/verify', ...corporateAccess, onboardingController.verifyPan);
-router.post('/onboarding/owner', ...corporateAccess, onboardingController.saveOwner);
+router.put('/onboarding/owner', ...corporateAccess, onboardingController.saveOwner);
 router.post(
   '/onboarding/aadhaar/digilocker/initialize',
   ...corporateAccess,
@@ -131,14 +131,14 @@ router.post(
   ...corporateAccess,
   onboardingController.completeDigilocker
 );
-router.post(
+router.put(
   '/onboarding/owner/signature',
   ...corporateAccess,
   handleMulterUpload(uploadOnboardingSignatureImage, 'Signature image must be 5MB or smaller.'),
   onboardingController.uploadESignature
 );
 router.post('/onboarding/documents/cin/verify', ...corporateAccess, onboardingController.verifyCin);
-router.post(
+router.put(
   '/onboarding/documents',
   ...corporateAccess,
   handleMulterUpload(
@@ -158,7 +158,6 @@ router.post(
   onboardingController.completeOrganizationDocuments
 );
 router.get('/onboarding/masters', ...corporateAccess, onboardingController.listMasters);
-router.get('/onboarding/profile', ...corporateAccess, onboardingController.getCompanyProfile);
 router.put(
   '/onboarding/profile/branding',
   ...corporateAccess,
@@ -269,7 +268,7 @@ router.post(
 );
 
 router.get('/onboarding/financials', ...corporateAccess, onboardingController.getFinancialInformation);
-router.post(
+router.put(
   '/onboarding/financials/documents',
   ...corporateAccess,
   handleMulterUpload(
@@ -295,7 +294,7 @@ router.post(
 );
 
 router.get('/onboarding/debt', ...corporateAccess, onboardingController.getDebtStructure);
-router.post(
+router.put(
   '/onboarding/debt/documents',
   ...corporateAccess,
   handleMulterUpload(

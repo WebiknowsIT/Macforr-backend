@@ -1871,20 +1871,6 @@ async function formatCompanyProfile(corporate, meta, req) {
   };
 }
 
-async function getCompanyProfile({ userId, req }) {
-  const { corporate, kycRequest } = await loadCorporateContext(userId);
-  const meta = parseMeta(kycRequest.meta);
-  const companyProfile = await formatCompanyProfile(corporate, meta, req);
-
-  return {
-    ...buildTrackerFromContext(corporate, meta),
-    currentSubStep: companyProfile.currentSubStep,
-    totalSubSteps: companyProfile.totalSubSteps,
-    subSteps: companyProfile.subSteps,
-    companyProfile,
-  };
-}
-
 async function saveOperatingGeographies(corporateId, geographyIds, specify) {
   const uniqueIds = [
     ...new Set(
@@ -3707,7 +3693,6 @@ module.exports = {
   deleteOrganizationDocument,
   completeOrganizationDocuments,
   listOnboardingMasters,
-  getCompanyProfile,
   saveCompanyProfile,
   saveCompanyProfileBranding,
   saveCompanyProfileInformation,

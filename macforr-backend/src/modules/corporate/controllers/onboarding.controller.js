@@ -196,16 +196,6 @@ function pickUploadedFile(files, field) {
   return Array.isArray(list) && list[0] ? list[0] : null;
 }
 
-const getCompanyProfile = asyncHandler(async (req, res) => {
-  const data = await onboardingService.getCompanyProfile({ userId: req.user.id, req });
-
-  res.json({
-    success: true,
-    message: 'Company profile fetched successfully',
-    data,
-  });
-});
-
 const saveCompanyProfile = asyncHandler(async (req, res) => {
   const data = await onboardingService.saveCompanyProfile({
     userId: req.user.id,
@@ -599,7 +589,6 @@ module.exports = {
   deleteOrganizationDocument,
   completeOrganizationDocuments,
   listMasters,
-  getCompanyProfile,
   saveCompanyProfile,
   saveCompanyProfileBranding,
   saveCompanyProfileInformation,
