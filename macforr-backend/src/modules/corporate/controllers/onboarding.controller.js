@@ -190,6 +190,12 @@ const listMasters = asyncHandler(async (_req, res) => {
   });
 });
 
+function pickUploadedFile(files, field) {
+  if (!files) return null;
+  const list = files[field];
+  return Array.isArray(list) && list[0] ? list[0] : null;
+}
+
 const getCompanyProfile = asyncHandler(async (req, res) => {
   const data = await onboardingService.getCompanyProfile({ userId: req.user.id, req });
 
@@ -211,6 +217,74 @@ const saveCompanyProfile = asyncHandler(async (req, res) => {
   res.json({
     success: true,
     message: 'Company profile saved successfully',
+    data,
+  });
+});
+
+const saveCompanyProfileBranding = asyncHandler(async (req, res) => {
+  const data = await onboardingService.saveCompanyProfileBranding({
+    userId: req.user.id,
+    payload: req.body || {},
+    files: {
+      logo: pickUploadedFile(req.files, 'logo'),
+      cover: pickUploadedFile(req.files, 'cover'),
+    },
+    req,
+    context: buildRequestContext(req),
+  });
+
+  res.json({
+    success: true,
+    message: 'Company branding saved successfully',
+    data,
+  });
+});
+
+const saveCompanyProfileInformation = asyncHandler(async (req, res) => {
+  const data = await onboardingService.saveCompanyProfileInformation({
+    userId: req.user.id,
+    payload: req.body || {},
+    req,
+    context: buildRequestContext(req),
+  });
+
+  res.json({
+    success: true,
+    message: 'Company information saved successfully',
+    data,
+  });
+});
+
+const saveCompanyProfileContact = asyncHandler(async (req, res) => {
+  const data = await onboardingService.saveCompanyProfileContact({
+    userId: req.user.id,
+    payload: req.body || {},
+    req,
+    context: buildRequestContext(req),
+  });
+
+  res.json({
+    success: true,
+    message: 'Contact and business presence saved successfully',
+    data,
+  });
+});
+
+const saveCompanyProfileShowcase = asyncHandler(async (req, res) => {
+  const data = await onboardingService.saveCompanyProfileShowcase({
+    userId: req.user.id,
+    payload: req.body || {},
+    files: {
+      video: pickUploadedFile(req.files, 'video'),
+      presentation: pickUploadedFile(req.files, 'presentation'),
+    },
+    req,
+    context: buildRequestContext(req),
+  });
+
+  res.json({
+    success: true,
+    message: 'Company profile details saved successfully',
     data,
   });
 });
@@ -527,6 +601,10 @@ module.exports = {
   listMasters,
   getCompanyProfile,
   saveCompanyProfile,
+  saveCompanyProfileBranding,
+  saveCompanyProfileInformation,
+  saveCompanyProfileContact,
+  saveCompanyProfileShowcase,
   uploadCompanyProfileMedia,
   completeCompanyProfile,
   getBusinessOverview,

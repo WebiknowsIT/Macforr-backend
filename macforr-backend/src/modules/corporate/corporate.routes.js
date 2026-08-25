@@ -22,6 +22,8 @@ const {
   uploadOnboardingSignatureImage,
   uploadOnboardingOrganizationDocument,
   uploadOnboardingProfileMedia,
+  uploadOnboardingProfileBranding,
+  uploadOnboardingProfileShowcase,
   uploadOnboardingShareholderCsv,
   uploadOnboardingFinancialDocument,
   uploadOnboardingDebtDocument,
@@ -37,6 +39,17 @@ const {
 const router = express.Router();
 const corporateAccess = [authMiddleware, roleMiddleware('corporate'), requireSignupComplete];
 const devicesController = createDevicesController('corporate');
+
+function optionalOnboardingProfileFields(upload) {
+  return (req, res, next) => {
+    const contentType = String(req.headers['content-type'] || '');
+    if (!contentType.includes('multipart/form-data')) {
+      return next();
+    }
+
+    return handleMulterUpload(upload, 'Media file must be 25MB or smaller.')(req, res, next);
+  };
+}
 
 function optionalOnboardingDocument(req, res, next) {
   const contentType = String(req.headers['content-type'] || '');
@@ -146,6 +159,28 @@ router.post(
 );
 router.get('/onboarding/masters', ...corporateAccess, onboardingController.listMasters);
 router.get('/onboarding/profile', ...corporateAccess, onboardingController.getCompanyProfile);
+router.put(
+  '/onboarding/profile/branding',
+  ...corporateAccess,
+  optionalOnboardingProfileFields(uploadOnboardingProfileBranding),
+  onboardingController.saveCompanyProfileBranding
+);
+router.put(
+  '/onboarding/profile/information',
+  ...corporateAccess,
+  onboardingController.saveCompanyProfileInformation
+);
+router.put(
+  '/onboarding/profile/contact',
+  ...corporateAccess,
+  onboardingController.saveCompanyProfileContact
+);
+router.put(
+  '/onboarding/profile/showcase',
+  ...corporateAccess,
+  optionalOnboardingProfileFields(uploadOnboardingProfileShowcase),
+  onboardingController.saveCompanyProfileShowcase
+);
 router.put('/onboarding/profile', ...corporateAccess, onboardingController.saveCompanyProfile);
 router.post(
   '/onboarding/profile/media',
