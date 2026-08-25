@@ -13,6 +13,23 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+export const metadata: Metadata = {
+  title: {
+    default: "Macforr Admin",
+    template: "%s | Macforr Admin",
+  },
+  applicationName: "Macforr Admin",
+  description: "Macforr admin panel",
+  icons: {
+    icon: [
+      { url: "/favicon.svg", type: "image/svg+xml" },
+      { url: "/favicon.ico", sizes: "32x32" },
+    ],
+    shortcut: "/favicon.ico",
+    apple: "/apple-icon.svg",
+  },
+};
+
 export default function RootLayout({
   children,
 }: Readonly<{

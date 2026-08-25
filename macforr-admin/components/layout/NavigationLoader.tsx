@@ -1,101 +1,101 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
-import { usePathname, useSearchParams } from 'next/navigation'
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
+import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 
 import { PageLoader } from '@/components/ui/page-loader'
+import { MIN_PAGE_LOAD_MS } from '@/hooks/use-minimum-loading'
 
 type NavigationLoaderProps = {
   children: React.ReactNode
 }
 
-function isInternalNavigationLink(anchor: HTMLAnchorElement, currentPath: string) {
-  const href = anchor.getAttribute('href')
+type NavigationLoaderContextValue = {
+  startNavigation: () => void
+  navigate: (href: string) => void
+}
 
-  if (!href || href.startsWith('#') || href.startsWith('mailto:') || href.startsWith('tel:')) {
-    return false
-  }
+const NavigationLoaderContext = createContext<NavigationLoaderContextValue>({
+  startNavigation: () => {},
+  navigate: () => {},
+})
 
-  if (anchor.target === '_blank' || anchor.hasAttribute('download')) {
-    return false
-  }
+export function useStartNavigation() {
+  return useContext(NavigationLoaderContext).startNavigation
+}
 
-  if (href.startsWith('http://') || href.startsWith('https://')) {
-    try {
-      const url = new URL(href)
-      if (url.origin !== window.location.origin) {
-        return false
-      }
-    } catch {
-      return false
-    }
-  }
-
-  const nextPath = href.split('?')[0]
-  const normalizedCurrent = currentPath.endsWith('/') && currentPath.length > 1
-    ? currentPath.slice(0, -1)
-    : currentPath
-  const normalizedNext = nextPath.endsWith('/') && nextPath.length > 1
-    ? nextPath.slice(0, -1)
-    : nextPath
-
-  return normalizedNext !== normalizedCurrent
+export function useInAppNavigate() {
+  return useContext(NavigationLoaderContext)
 }
 
 export default function NavigationLoader({ children }: NavigationLoaderProps) {
+  const router = useRouter()
   const pathname = usePathname()
   const searchParams = useSearchParams()
   const routeKey = `${pathname}?${searchParams.toString()}`
+  const lastRouteKey = useRef(routeKey)
   const pendingNavigation = useRef(false)
+  const startedAt = useRef(0)
   const [isNavigating, setIsNavigating] = useState(false)
 
+  const beginNavigation = useCallback(() => {
+    pendingNavigation.current = true
+    startedAt.current = Date.now()
+    setIsNavigating(true)
+  }, [])
+
+  const startNavigation = useCallback(() => {
+    beginNavigation()
+  }, [beginNavigation])
+
+  const navigate = useCallback(
+    (href: string) => {
+      const currentPath = `${pathname}${searchParams.toString() ? `?${searchParams.toString()}` : ''}`
+      if (href === currentPath || href === pathname) {
+        return
+      }
+
+      beginNavigation()
+      router.push(href)
+    },
+    [beginNavigation, pathname, router, searchParams]
+  )
+
+  const contextValue = useMemo(
+    () => ({ startNavigation, navigate }),
+    [navigate, startNavigation]
+  )
+
   useEffect(() => {
-    const handleDocumentClick = (event: MouseEvent) => {
-      if (event.defaultPrevented || event.button !== 0) {
-        return
-      }
+    const routeChanged = lastRouteKey.current !== routeKey
+    lastRouteKey.current = routeKey
 
-      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
-        return
-      }
-
-      const anchor = (event.target as HTMLElement | null)?.closest('a')
-
-      if (!(anchor instanceof HTMLAnchorElement)) {
-        return
-      }
-
-      if (!isInternalNavigationLink(anchor, pathname)) {
-        return
-      }
-
+    if (routeChanged && !pendingNavigation.current) {
       pendingNavigation.current = true
+      startedAt.current = Date.now()
       setIsNavigating(true)
     }
 
-    document.addEventListener('click', handleDocumentClick, true)
-
-    return () => {
-      document.removeEventListener('click', handleDocumentClick, true)
-    }
-  }, [pathname])
-
-  useEffect(() => {
     if (!pendingNavigation.current) {
       return
     }
 
-    pendingNavigation.current = false
-    setIsNavigating(false)
+    const elapsed = startedAt.current ? Date.now() - startedAt.current : 0
+    const remaining = Math.max(0, MIN_PAGE_LOAD_MS - elapsed)
+
+    const timeout = window.setTimeout(() => {
+      pendingNavigation.current = false
+      startedAt.current = 0
+      setIsNavigating(false)
+    }, remaining)
+
+    return () => window.clearTimeout(timeout)
   }, [routeKey])
 
-  if (isNavigating) {
-    return (
-      <div className="flex min-h-[calc(100vh-5rem)] w-full items-center justify-center">
-        <PageLoader label="" />
-      </div>
-    )
-  }
-
-  return <>{children}</>
+  return (
+    <NavigationLoaderContext.Provider value={contextValue}>
+      {children}
+      {isNavigating ? <PageLoader /> : null}
+    </NavigationLoaderContext.Provider>
+  )
 }

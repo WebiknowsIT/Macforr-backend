@@ -87,7 +87,7 @@ export function ApplicationReviewClient({ applicationId }: ApplicationReviewClie
   }
 
   if (isLoading || !application) {
-    return <PageLoader label="Loading application..." />
+    return <PageLoader />
   }
 
   const isFinalized = application.status === 'assigned' || application.status === 'rejected'

@@ -29,7 +29,7 @@ export function RoleGuard({
     }
   }, [allowed, loading, redirectTo, router])
 
-  if (loading) return <PageLoader label="Loading session..." />
+  if (loading) return <PageLoader />
   if (!allowed) return redirectTo ? null : <UnauthorizedScreen />
   return <>{children}</>
 }

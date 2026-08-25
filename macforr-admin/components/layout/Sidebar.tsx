@@ -1,12 +1,12 @@
 'use client'
 
-import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useState } from 'react'
 import { ChevronsLeft, ChevronsRight, ChevronDown, ChevronRight } from 'lucide-react'
 import { sidebarByRole } from '@/config/sidebarByRole'
 import { useAuth } from '@/context/auth-context'
 import { hasActiveChild, isRouteActive } from '@/lib/navigation'
+import { useInAppNavigate } from '@/components/layout/NavigationLoader'
 import { PageLoader } from '@/components/ui/page-loader'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import type { AdminSessionUser } from '@/types/auth'
@@ -23,6 +23,7 @@ export default function Sidebar({
   currentUser,
 }: SidebarProps) {
   const { user } = useAuth()
+  const { navigate } = useInAppNavigate()
   const pathname = usePathname()
   const [collapsed, setCollapsed] = useState(false)
   const [openMenu, setOpenMenu] = useState<string | null>(null)
@@ -62,7 +63,7 @@ export default function Sidebar({
       {/* Menu */}
       <nav className={`space-y-1 py-4 ${isCollapsed ? 'px-2' : 'px-3'}`}>
         {!role ? (
-          <PageLoader label="Loading menu..." className="min-h-[12rem] py-8" />
+          <PageLoader compact className="min-h-[12rem] py-8" />
         ) : (
           menu.map((item) => {
             const childPaths =
@@ -126,11 +127,16 @@ export default function Sidebar({
                   {openMenu === item.label && !isCollapsed && (
                     <div className="ml-8 mt-1 space-y-1">
                       {item.children.map((child) => (
-                        <Link
+                        <button
                           key={child.id}
-                          href={child.path || '#'}
-                          onClick={onNavigate}
-                          className={`flex items-center rounded-lg px-3 py-2 text-xs font-medium transition ${
+                          type="button"
+                          onClick={() => {
+                            if (child.path) {
+                              navigate(child.path)
+                            }
+                            onNavigate?.()
+                          }}
+                          className={`flex w-full items-center rounded-lg px-3 py-2 text-left text-xs font-medium transition ${
                             child.path &&
                             isRouteActive(pathname, child.path, childPaths)
                               ? 'bg-slate-950 text-white shadow-sm'
@@ -139,7 +145,7 @@ export default function Sidebar({
                         >
                           <child.icon className="mr-2 size-4 flex-shrink-0" />
                           {child.label}
-                        </Link>
+                        </button>
                       ))}
                     </div>
                   )}
@@ -148,11 +154,16 @@ export default function Sidebar({
             }
 
             const linkItem = (
-              <Link
+              <button
                 key={item.id}
-                href={item.path || '#'}
-                onClick={onNavigate}
-                className={`flex rounded-xl transition ${
+                type="button"
+                onClick={() => {
+                  if (item.path) {
+                    navigate(item.path)
+                  }
+                  onNavigate?.()
+                }}
+                className={`flex w-full rounded-xl transition ${
                   item.path && isRouteActive(pathname, item.path)
                     ? 'bg-slate-950 text-white font-medium shadow-sm'
                     : 'text-slate-600 hover:bg-slate-200 hover:text-slate-900'
@@ -162,7 +173,7 @@ export default function Sidebar({
                   className={`size-5 flex-shrink-0 ${isCollapsed ? '' : 'mr-3'}`}
                 />
                 {!isCollapsed && <span className="text-sm">{item.label}</span>}
-              </Link>
+              </button>
             )
 
             return (

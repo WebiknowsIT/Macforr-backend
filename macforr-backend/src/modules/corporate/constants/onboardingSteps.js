@@ -62,6 +62,13 @@ function canonicalizeTurnoverBand(value) {
 
 const PROFILE_MEDIA_KINDS = ['logo', 'cover', 'video', 'presentation'];
 
+const PROFILE_SUB_STEPS = [
+  { key: 'branding', label: 'Company Branding' },
+  { key: 'information', label: 'Company Information' },
+  { key: 'contact', label: 'Contact & Business Presence' },
+  { key: 'showcase', label: 'Company Profile Details' },
+];
+
 const CAPITAL_CURRENCIES = [{ code: 'INR', symbol: '₹', label: 'INR (₹)' }];
 
 const CAPITAL_SUB_STEPS = [
@@ -177,6 +184,7 @@ module.exports = {
   TURNOVER_BANDS,
   canonicalizeTurnoverBand,
   PROFILE_MEDIA_KINDS,
+  PROFILE_SUB_STEPS,
   CAPITAL_CURRENCIES,
   CAPITAL_SUB_STEPS,
   SHAREHOLDER_TYPES,

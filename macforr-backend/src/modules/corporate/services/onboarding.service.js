@@ -15,6 +15,7 @@ const {
   TURNOVER_BANDS,
   canonicalizeTurnoverBand,
   PROFILE_MEDIA_KINDS,
+  PROFILE_SUB_STEPS,
   CAPITAL_CURRENCIES,
   CAPITAL_SUB_STEPS,
   SHAREHOLDER_CATEGORIES,
@@ -807,14 +808,18 @@ async function saveOwner({ userId, fullName, companyPosition, context }) {
   assertPanVerified(corporate, meta);
 
   const name = String(fullName || '').trim();
-  const position = String(companyPosition || '').trim();
+  const position = String(companyPosition || '').trim().replace(/\s+/g, ' ');
 
   if (!name) {
     throw new AppError('fullName is required', 400);
   }
 
-  if (!OWNER_POSITIONS.includes(position)) {
-    throw new AppError(`companyPosition must be one of: ${OWNER_POSITIONS.join(', ')}`, 400);
+  if (!position) {
+    throw new AppError('companyPosition is required', 400);
+  }
+
+  if (position.length > 80) {
+    throw new AppError('companyPosition must be 80 characters or less', 400);
   }
 
   const authorizedPerson = {
@@ -840,7 +845,10 @@ async function saveOwner({ userId, fullName, companyPosition, context }) {
 
   return {
     ...buildTrackerFromContext(corporate, { ...meta, authorizedPerson }),
-    authorizedPerson,
+    authorizedPerson: {
+      ...authorizedPerson,
+      positionLabel: OWNER_POSITION_LABELS[position] || position,
+    },
     aadhaarVerified: Boolean(meta.aadhaarVerified || corporate.aadhaar_masked),
   };
 }
@@ -1585,6 +1593,7 @@ async function listOnboardingMasters() {
     })),
     operatingGeographies: geographies.map((row) => formatLookup(row)),
     turnoverBands: TURNOVER_BANDS,
+    profileSubSteps: PROFILE_SUB_STEPS,
     currencies: CAPITAL_CURRENCIES,
     shareholderCategories: SHAREHOLDER_CATEGORIES,
     shareholderTypes: SHAREHOLDER_CATEGORIES,
@@ -1613,8 +1622,173 @@ async function listOperatingGeographies(corporateId) {
     .orderBy('geo.display_order', 'asc');
 }
 
+const PROFILE_MEDIA_COLUMNS = {
+  logo: 'logo_url',
+  cover: 'cover_image',
+  video: 'intro_video_url',
+  presentation: 'presentation_url',
+};
+
+const PROFILE_SECTION_KEYS = {
+  branding: ['companyName'],
+  information: [
+    'description',
+    'turnoverBand',
+    'establishedOn',
+    'establishedYear',
+    'establishedDay',
+    'establishedMonth',
+    'established',
+    'businessTypeId',
+    'industryCategoryId',
+    'categoryId',
+    'industryId',
+    'subIndustryCategoryId',
+    'subcategoryId',
+    'subCategoryId',
+  ],
+  contact: [
+    'website',
+    'linkedin',
+    'otherSocialUrl',
+    'contactPhone',
+    'businessEmail',
+    'googleMapsUrl',
+    'addressLine1',
+    'addressLine2',
+    'pinCode',
+    'registeredOffice',
+    'stateId',
+    'cityId',
+    'operatingGeographyIds',
+    'geographyOther',
+  ],
+  showcase: ['introVideoUrl', 'youtubeUrl'],
+};
+
+function hasFilledCompanyName(corporate) {
+  return Boolean(corporate.company_name && corporate.company_name !== 'Pending');
+}
+
+function pickSectionPayload(payload, section) {
+  if (!section) return payload || {};
+  const allowed = PROFILE_SECTION_KEYS[section] || [];
+  return allowed.reduce((next, key) => {
+    if (payload && payload[key] !== undefined) {
+      next[key] = payload[key];
+    }
+    return next;
+  }, {});
+}
+
+function padDatePart(value) {
+  return String(value).trim().padStart(2, '0');
+}
+
+function splitEstablishedDate(value) {
+  const raw = value ? String(value).slice(0, 10) : '';
+  const match = raw.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!match) {
+    return { day: null, month: null, year: null };
+  }
+  return { year: match[1], month: match[2], day: match[3] };
+}
+
+async function getProfileSubSteps(corporate, meta) {
+  let subcategoryRequired = false;
+  if (corporate.category_id) {
+    const sub = await db('subcategories')
+      .where({ category_id: corporate.category_id, status: 'active' })
+      .whereNull('deleted_at')
+      .first();
+    subcategoryRequired = Boolean(sub);
+  }
+
+  const brandingDone = hasFilledCompanyName(corporate);
+  const informationDone = Boolean(
+    corporate.business_type_id &&
+      corporate.category_id &&
+      (!subcategoryRequired || corporate.subcategory_id) &&
+      canonicalizeTurnoverBand(corporate.turnover_band) &&
+      String(corporate.description || '').trim() &&
+      (corporate.established_on || corporate.established)
+  );
+  const contactDone = Boolean(
+    String(corporate.contact_phone || '').trim() &&
+      String(corporate.business_email || '').trim() &&
+      String(corporate.address_line_1 || '').trim() &&
+      corporate.state_id &&
+      corporate.city_id &&
+      String(corporate.pin_code || '').trim()
+  );
+  const showcaseDone = Boolean(
+    meta.companyProfileShowcaseSaved || corporate.intro_video_url || corporate.presentation_url
+  );
+
+  const done = {
+    branding: brandingDone,
+    information: informationDone,
+    contact: contactDone,
+    showcase: showcaseDone,
+  };
+
+  let currentIndex = PROFILE_SUB_STEPS.findIndex((step) => !done[step.key]);
+  if (currentIndex === -1) currentIndex = PROFILE_SUB_STEPS.length;
+
+  return {
+    brandingDone,
+    informationDone,
+    contactDone,
+    showcaseDone,
+    currentSubStep: Math.min(currentIndex + 1, PROFILE_SUB_STEPS.length),
+    subSteps: PROFILE_SUB_STEPS.map((step, index) => ({
+      key: step.key,
+      label: step.label,
+      status: done[step.key]
+        ? 'completed'
+        : index === currentIndex
+          ? 'in_progress'
+          : 'pending',
+    })),
+  };
+}
+
+function assertProfileMediaMime(kind, mime) {
+  if (kind === 'logo' || kind === 'cover') {
+    if (!/^image\/(jpeg|jpg|png|webp)$/.test(mime)) {
+      throw new AppError('Logo and cover must be JPEG, PNG, or WebP', 400);
+    }
+  }
+  if (kind === 'presentation' && mime !== 'application/pdf') {
+    throw new AppError('Company presentation must be a PDF', 400);
+  }
+  if (kind === 'video' && !/^video\/(mp4|quicktime|webm)$/.test(mime)) {
+    throw new AppError('Company video must be MP4, MOV, or WebM', 400);
+  }
+}
+
+function applyProfileMediaFile(corporate, kind, file, req, updates) {
+  if (!file) return null;
+
+  const normalizedKind = String(kind || '').trim().toLowerCase();
+  if (!PROFILE_MEDIA_KINDS.includes(normalizedKind)) {
+    throw new AppError(`kind must be one of: ${PROFILE_MEDIA_KINDS.join(', ')}`, 400);
+  }
+
+  assertProfileMediaMime(normalizedKind, file.mimetype);
+
+  const column = PROFILE_MEDIA_COLUMNS[normalizedKind];
+  if (corporate[column]) {
+    deleteLocalOnboardingProfileMedia(corporate[column]);
+  }
+
+  const fileUrl = buildOnboardingProfileMediaUrl(req, file.filename);
+  updates[column] = fileUrl;
+  return { kind: normalizedKind, column, fileUrl };
+}
+
 async function formatCompanyProfile(corporate, meta, req) {
-  const [businessType, industry, subCategory, state, city, geographies] = await Promise.all([
+  const [businessType, industry, subCategory, state, city, geographies, profile] = await Promise.all([
     corporate.business_type_id
       ? db('business_types').where({ id: corporate.business_type_id }).whereNull('deleted_at').first()
       : null,
@@ -1631,13 +1805,22 @@ async function formatCompanyProfile(corporate, meta, req) {
       ? db('cities').where({ id: corporate.city_id }).whereNull('deleted_at').first()
       : null,
     listOperatingGeographies(corporate.id),
+    getProfileSubSteps(corporate, meta),
   ]);
 
   const turnoverKey = canonicalizeTurnoverBand(corporate.turnover_band);
   const turnover = TURNOVER_BANDS.find((item) => item.key === turnoverKey) || null;
+  const establishedParts = splitEstablishedDate(corporate.established_on);
+  const media = {
+    videoUrl: resolvePublicUploadUrl(corporate.intro_video_url, req) || corporate.intro_video_url || null,
+    presentationUrl: resolvePublicUploadUrl(corporate.presentation_url, req),
+  };
 
   return {
     complete: getProfileMediaCompletion(meta),
+    currentSubStep: profile.currentSubStep,
+    totalSubSteps: PROFILE_SUB_STEPS.length,
+    subSteps: profile.subSteps,
     branding: {
       companyName: corporate.company_name === 'Pending' ? null : corporate.company_name,
       logoUrl: resolvePublicUploadUrl(corporate.logo_url, req),
@@ -1655,7 +1838,9 @@ async function formatCompanyProfile(corporate, meta, req) {
       turnoverLabel: turnover?.label || null,
       description: corporate.description || null,
       establishedOn: corporate.established_on || null,
-      establishedYear: corporate.established || null,
+      establishedDay: establishedParts.day,
+      establishedMonth: establishedParts.month,
+      establishedYear: corporate.established || establishedParts.year,
     },
     contact: {
       contactPhone: corporate.contact_phone || null,
@@ -1681,20 +1866,8 @@ async function formatCompanyProfile(corporate, meta, req) {
         pinCode: corporate.pin_code || null,
       },
     },
-    media: {
-      videoUrl: resolvePublicUploadUrl(corporate.intro_video_url, req) || corporate.intro_video_url || null,
-      presentationUrl: resolvePublicUploadUrl(corporate.presentation_url, req),
-    },
-  };
-}
-
-async function getCompanyProfile({ userId, req }) {
-  const { corporate, kycRequest } = await loadCorporateContext(userId);
-  const meta = parseMeta(kycRequest.meta);
-
-  return {
-    ...buildTrackerFromContext(corporate, meta),
-    companyProfile: await formatCompanyProfile(corporate, meta, req),
+    showcase: media,
+    media,
   };
 }
 
@@ -1736,13 +1909,7 @@ async function saveOperatingGeographies(corporateId, geographyIds, specify) {
   });
 }
 
-async function saveCompanyProfile({ userId, payload, req, context }) {
-  const { corporate, kycRequest } = await loadCorporateContext(userId);
-  assertOnboardingEditable(corporate, kycRequest);
-
-  const meta = parseMeta(kycRequest.meta);
-  assertDocumentsComplete(meta);
-
+async function buildCompanyProfileUpdates(corporate, payload) {
   const updates = { updated_at: db.fn.now() };
 
   if (payload.companyName !== undefined) {
@@ -1792,8 +1959,33 @@ async function saveCompanyProfile({ userId, payload, req, context }) {
     }
   }
 
-  if (payload.establishedYear !== undefined) {
-    updates.established = payload.establishedYear ? String(payload.establishedYear).trim() : null;
+  const establishedYear =
+    payload.establishedYear !== undefined
+      ? payload.establishedYear
+      : payload.established?.year;
+  const establishedMonth =
+    payload.establishedMonth !== undefined
+      ? payload.establishedMonth
+      : payload.established?.month;
+  const establishedDay =
+    payload.establishedDay !== undefined
+      ? payload.establishedDay
+      : payload.established?.day;
+
+  if (
+    payload.establishedOn === undefined &&
+    (payload.establishedYear !== undefined ||
+      payload.establishedMonth !== undefined ||
+      payload.establishedDay !== undefined ||
+      payload.established !== undefined)
+  ) {
+    if (establishedYear !== undefined) {
+      updates.established = establishedYear ? String(establishedYear).trim() : null;
+    }
+    if (establishedYear && establishedMonth && establishedDay) {
+      updates.established_on = `${String(establishedYear).trim()}-${padDatePart(establishedMonth)}-${padDatePart(establishedDay)}`;
+      updates.established = String(establishedYear).trim();
+    }
   }
 
   if (payload.addressLine1 === undefined && payload.registeredOffice?.addressLine1 !== undefined) {
@@ -1862,10 +2054,8 @@ async function saveCompanyProfile({ userId, payload, req, context }) {
     }
   }
 
-  const stateIdValue =
-    payload.stateId ?? payload.registeredOffice?.stateId;
-  const cityIdValue =
-    payload.cityId ?? payload.registeredOffice?.cityId;
+  const stateIdValue = payload.stateId ?? payload.registeredOffice?.stateId;
+  const cityIdValue = payload.cityId ?? payload.registeredOffice?.cityId;
 
   if (stateIdValue !== undefined) {
     const stateId = await resolveFk('states', stateIdValue, 'state');
@@ -1904,14 +2094,60 @@ async function saveCompanyProfile({ userId, payload, req, context }) {
     }
   }
 
+  return updates;
+}
+
+async function saveCompanyProfile({
+  userId,
+  payload,
+  files,
+  req,
+  context,
+  section = null,
+}) {
+  const { corporate, kycRequest } = await loadCorporateContext(userId);
+  assertOnboardingEditable(corporate, kycRequest);
+
+  const meta = parseMeta(kycRequest.meta);
+  assertDocumentsComplete(meta);
+
+  const sectionPayload = pickSectionPayload(payload || {}, section);
+  const updates = await buildCompanyProfileUpdates(corporate, sectionPayload);
+
+  if (!section || section === 'branding') {
+    applyProfileMediaFile(corporate, 'logo', files?.logo, req, updates);
+    applyProfileMediaFile(corporate, 'cover', files?.cover, req, updates);
+  }
+
+  if (!section || section === 'showcase') {
+    applyProfileMediaFile(corporate, 'video', files?.video, req, updates);
+    applyProfileMediaFile(corporate, 'presentation', files?.presentation, req, updates);
+  }
+
+  if (
+    Object.prototype.hasOwnProperty.call(updates, 'intro_video_url') &&
+    updates.intro_video_url !== corporate.intro_video_url
+  ) {
+    deleteLocalOnboardingProfileMedia(corporate.intro_video_url);
+  }
+
   await db('corporates').where({ id: corporate.id }).update(updates);
 
-  if (Array.isArray(payload.operatingGeographyIds) || payload.geographyOther !== undefined) {
+  if (Array.isArray(sectionPayload.operatingGeographyIds) || sectionPayload.geographyOther !== undefined) {
     await saveOperatingGeographies(
       corporate.id,
-      payload.operatingGeographyIds || [],
-      payload.geographyOther
+      sectionPayload.operatingGeographyIds || [],
+      sectionPayload.geographyOther
     );
+  }
+
+  const nextMetaPatch = {};
+  if (section === 'showcase') {
+    nextMetaPatch.companyProfileShowcaseSaved = true;
+  }
+
+  if (Object.keys(nextMetaPatch).length) {
+    await updateKycMeta(kycRequest.id, nextMetaPatch);
   }
 
   await createAuditLog({
@@ -1922,16 +2158,67 @@ async function saveCompanyProfile({ userId, payload, req, context }) {
     status: 'success',
     referenceId: kycRequest.id,
     referenceType: 'kyc_request',
-    meta: { stage: 'company_profile_saved' },
+    meta: {
+      stage: section ? `company_profile_${section}_saved` : 'company_profile_saved',
+      section: section || 'all',
+    },
     ipAddress: context.ipAddress,
     userAgent: context.userAgent,
   });
 
   const updated = await db('corporates').where({ id: corporate.id }).first();
+  const nextMeta = { ...meta, ...nextMetaPatch };
+  const companyProfile = await formatCompanyProfile(updated, nextMeta, req);
   return {
-    ...buildTrackerFromContext(updated, meta),
-    companyProfile: await formatCompanyProfile(updated, meta, req),
+    ...buildTrackerFromContext(updated, nextMeta),
+    savedSection: section || 'all',
+    currentSubStep: companyProfile.currentSubStep,
+    totalSubSteps: companyProfile.totalSubSteps,
+    subSteps: companyProfile.subSteps,
+    companyProfile,
   };
+}
+
+async function saveCompanyProfileBranding({ userId, payload, files, req, context }) {
+  return saveCompanyProfile({
+    userId,
+    payload,
+    files,
+    req,
+    context,
+    section: 'branding',
+  });
+}
+
+async function saveCompanyProfileInformation({ userId, payload, req, context }) {
+  return saveCompanyProfile({
+    userId,
+    payload,
+    req,
+    context,
+    section: 'information',
+  });
+}
+
+async function saveCompanyProfileContact({ userId, payload, req, context }) {
+  return saveCompanyProfile({
+    userId,
+    payload,
+    req,
+    context,
+    section: 'contact',
+  });
+}
+
+async function saveCompanyProfileShowcase({ userId, payload, files, req, context }) {
+  return saveCompanyProfile({
+    userId,
+    payload,
+    files,
+    req,
+    context,
+    section: 'showcase',
+  });
 }
 
 async function uploadCompanyProfileMedia({ userId, file, kind, req, context }) {
@@ -1941,48 +2228,23 @@ async function uploadCompanyProfileMedia({ userId, file, kind, req, context }) {
   const meta = parseMeta(kycRequest.meta);
   assertDocumentsComplete(meta);
 
-  const normalizedKind = String(kind || '').trim().toLowerCase();
-  if (!PROFILE_MEDIA_KINDS.includes(normalizedKind)) {
-    throw new AppError(`kind must be one of: ${PROFILE_MEDIA_KINDS.join(', ')}`, 400);
-  }
-
   if (!file) {
     throw new AppError('file is required', 400);
   }
 
-  const mime = file.mimetype;
-  if (normalizedKind === 'logo' || normalizedKind === 'cover') {
-    if (!/^image\/(jpeg|jpg|png|webp)$/.test(mime)) {
-      throw new AppError('Logo and cover must be JPEG, PNG, or WebP', 400);
-    }
-  }
-  if (normalizedKind === 'presentation' && mime !== 'application/pdf') {
-    throw new AppError('Company presentation must be a PDF', 400);
-  }
-  if (normalizedKind === 'video' && !/^video\/(mp4|quicktime|webm)$/.test(mime)) {
-    throw new AppError('Company video must be MP4, MOV, or WebM', 400);
+  const updates = { updated_at: db.fn.now() };
+  const stored = applyProfileMediaFile(corporate, kind, file, req, updates);
+  if (!stored) {
+    throw new AppError('file is required', 400);
   }
 
-  const column =
-    normalizedKind === 'logo'
-      ? 'logo_url'
-      : normalizedKind === 'cover'
-        ? 'cover_image'
-        : normalizedKind === 'video'
-          ? 'intro_video_url'
-          : 'presentation_url';
+  await db('corporates').where({ id: corporate.id }).update(updates);
 
-  if (corporate[column]) {
-    deleteLocalOnboardingProfileMedia(corporate[column]);
+  const nextMetaPatch = {};
+  if (stored.kind === 'video' || stored.kind === 'presentation') {
+    nextMetaPatch.companyProfileShowcaseSaved = true;
+    await updateKycMeta(kycRequest.id, nextMetaPatch);
   }
-
-  const fileUrl = buildOnboardingProfileMediaUrl(req, file.filename);
-  await db('corporates')
-    .where({ id: corporate.id })
-    .update({
-      [column]: fileUrl,
-      updated_at: db.fn.now(),
-    });
 
   await createAuditLog({
     userId,
@@ -1992,17 +2254,18 @@ async function uploadCompanyProfileMedia({ userId, file, kind, req, context }) {
     status: 'success',
     referenceId: kycRequest.id,
     referenceType: 'kyc_request',
-    meta: { stage: 'company_profile_media_uploaded', kind: normalizedKind },
+    meta: { stage: 'company_profile_media_uploaded', kind: stored.kind },
     ipAddress: context.ipAddress,
     userAgent: context.userAgent,
   });
 
   const updated = await db('corporates').where({ id: corporate.id }).first();
+  const nextMeta = { ...meta, ...nextMetaPatch };
   return {
-    ...buildTrackerFromContext(updated, meta),
-    kind: normalizedKind,
-    fileUrl: resolvePublicUploadUrl(fileUrl, req),
-    companyProfile: await formatCompanyProfile(updated, meta, req),
+    ...buildTrackerFromContext(updated, nextMeta),
+    kind: stored.kind,
+    fileUrl: resolvePublicUploadUrl(stored.fileUrl, req),
+    companyProfile: await formatCompanyProfile(updated, nextMeta, req),
   };
 }
 
@@ -2013,8 +2276,13 @@ async function completeCompanyProfile({ userId, req, context }) {
   const meta = parseMeta(kycRequest.meta);
   assertDocumentsComplete(meta);
 
-  if (!corporate.company_name || corporate.company_name === 'Pending') {
-    throw new AppError('companyName is required to complete Company Profile Media', 400);
+  const profile = await getProfileSubSteps(corporate, meta);
+  const missing = PROFILE_SUB_STEPS.filter(
+    (step) => step.key !== 'showcase' && !profile[`${step.key}Done`]
+  ).map((step) => step.label);
+
+  if (missing.length) {
+    throw new AppError(`Please complete: ${missing.join(', ')}`, 400);
   }
 
   const nextStep = Math.max(corporate.kyc_step, KYC_STEP.BANK_DEMAT);
@@ -2045,10 +2313,14 @@ async function completeCompanyProfile({ userId, req, context }) {
 
   const nextCorporate = { ...corporate, kyc_step: nextStep };
   const nextMeta = { ...meta, companyProfileComplete: true };
+  const companyProfile = await formatCompanyProfile(nextCorporate, nextMeta, req);
 
   return {
     ...buildTrackerFromContext(nextCorporate, nextMeta),
-    companyProfile: await formatCompanyProfile(nextCorporate, nextMeta, req),
+    currentSubStep: companyProfile.currentSubStep,
+    totalSubSteps: companyProfile.totalSubSteps,
+    subSteps: companyProfile.subSteps,
+    companyProfile,
   };
 }
 
@@ -3421,8 +3693,11 @@ module.exports = {
   deleteOrganizationDocument,
   completeOrganizationDocuments,
   listOnboardingMasters,
-  getCompanyProfile,
   saveCompanyProfile,
+  saveCompanyProfileBranding,
+  saveCompanyProfileInformation,
+  saveCompanyProfileContact,
+  saveCompanyProfileShowcase,
   uploadCompanyProfileMedia,
   completeCompanyProfile,
   getBusinessOverview,

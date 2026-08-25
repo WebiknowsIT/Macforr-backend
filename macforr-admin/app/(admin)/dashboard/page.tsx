@@ -40,6 +40,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { PageLoader } from '@/components/ui/page-loader'
+import { useMinimumLoading } from '@/hooks/use-minimum-loading'
 import { getAdminDashboard } from '@/services/admin-api/dashboard'
 import type {
   DashboardData,
@@ -82,6 +83,7 @@ export default function Dashboard() {
   const [quarter, setQuarter] = useState(String(Math.floor(new Date().getMonth() / 3) + 1))
   const [data, setData] = useState<DashboardData | null>(null)
   const [isLoading, setIsLoading] = useState(true)
+  const showLoader = useMinimumLoading(isLoading && !data)
 
   const loadDashboard = useCallback(async () => {
     setIsLoading(true)
@@ -181,8 +183,8 @@ export default function Dashboard() {
     ]
   }, [data])
 
-  if (isLoading && !data) {
-    return <PageLoader label="Loading dashboard report..." />
+  if (showLoader) {
+    return <PageLoader />
   }
 
   return (

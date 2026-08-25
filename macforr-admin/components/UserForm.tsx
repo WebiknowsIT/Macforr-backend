@@ -16,6 +16,7 @@ import {
 import type { SystemUser, SystemUserRole } from '@/types/system-users'
 import { Button } from '@/components/ui/button'
 import { PageLoader } from '@/components/ui/page-loader'
+import { useMinimumLoading } from '@/hooks/use-minimum-loading'
 import {
   Card,
   CardContent,
@@ -170,6 +171,7 @@ export default function UserForm({ mode, userId }: UserFormProps) {
   const router = useRouter()
   const isEdit = mode === 'edit'
   const [isLoadingUser, setIsLoadingUser] = useState(isEdit)
+  const showLoader = useMinimumLoading(isLoadingUser)
 
   const form = useForm<UserFormValues>({
     resolver: zodResolver(isEdit ? editUserSchema : createUserSchema),
@@ -252,8 +254,8 @@ export default function UserForm({ mode, userId }: UserFormProps) {
     }
   }
 
-  if (isLoadingUser) {
-    return <PageLoader label="Loading user details..." />
+  if (showLoader) {
+    return <PageLoader />
   }
 
   return (

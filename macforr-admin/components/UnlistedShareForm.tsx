@@ -18,6 +18,7 @@ import { listCompanyOptions } from '@/services/admin-api/companies'
 import type { CompanyOption } from '@/types/unlisted-shares'
 import { Button } from '@/components/ui/button'
 import { PageLoader } from '@/components/ui/page-loader'
+import { useMinimumLoading } from '@/hooks/use-minimum-loading'
 import {
   Card,
   CardContent,
@@ -82,6 +83,7 @@ type UnlistedShareFormProps = {
 export default function UnlistedShareForm({ mode, shareId }: UnlistedShareFormProps) {
   const router = useRouter()
   const [isLoading, setIsLoading] = useState(mode === 'edit')
+  const showLoader = useMinimumLoading(isLoading)
   const [companies, setCompanies] = useState<CompanyOption[]>([])
 
   const form = useForm<UnlistedShareFormValues>({
@@ -196,8 +198,8 @@ export default function UnlistedShareForm({ mode, shareId }: UnlistedShareFormPr
     }
   }
 
-  if (isLoading) {
-    return <PageLoader label="Loading unlisted share..." />
+  if (showLoader) {
+    return <PageLoader />
   }
 
   return (

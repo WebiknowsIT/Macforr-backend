@@ -24,7 +24,7 @@ export function PermissionGuard({
   const { loading, hasPermission, canAny, canAll } = usePermissions()
 
   if (loading) {
-    return <PageLoader label="Checking permissions..." />
+    return <PageLoader />
   }
 
   const isAllowed =

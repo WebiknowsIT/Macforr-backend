@@ -389,13 +389,33 @@ function profileMediaFileFilter(_req, file, cb) {
   cb(null, true);
 }
 
+const profileMediaLimits = {
+  fileSize: 25 * 1024 * 1024,
+};
+
 const uploadOnboardingProfileMedia = multer({
   storage: profileMediaStorage,
   fileFilter: profileMediaFileFilter,
-  limits: {
-    fileSize: 25 * 1024 * 1024,
-  },
+  limits: profileMediaLimits,
 }).single('file');
+
+const uploadOnboardingProfileBranding = multer({
+  storage: profileMediaStorage,
+  fileFilter: profileMediaFileFilter,
+  limits: profileMediaLimits,
+}).fields([
+  { name: 'logo', maxCount: 1 },
+  { name: 'cover', maxCount: 1 },
+]);
+
+const uploadOnboardingProfileShowcase = multer({
+  storage: profileMediaStorage,
+  fileFilter: profileMediaFileFilter,
+  limits: profileMediaLimits,
+}).fields([
+  { name: 'video', maxCount: 1 },
+  { name: 'presentation', maxCount: 1 },
+]);
 
 function buildOnboardingProfileMediaUrl(_req, filename) {
   return `/uploads/onboarding-profile/${filename}`;
@@ -910,6 +930,8 @@ module.exports = {
   uploadOnboardingSignatureImage,
   uploadOnboardingOrganizationDocument,
   uploadOnboardingProfileMedia,
+  uploadOnboardingProfileBranding,
+  uploadOnboardingProfileShowcase,
   uploadOnboardingShareholderCsv,
   uploadOnboardingFinancialDocument,
   uploadOnboardingDebtDocument,

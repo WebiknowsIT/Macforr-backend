@@ -123,7 +123,7 @@ export default function EditLoanPage() {
   }
 
   if (isLoading) {
-    return <PageLoader label="Loading loan product..." />
+    return <PageLoader />
   }
 
   return (

@@ -80,7 +80,7 @@ export default function InvestorDetailsClient() {
   }
 
   if (isLoading || !investor) {
-    return <PageLoader label="Loading investor..." />
+    return <PageLoader />
   }
 
   const displayName =

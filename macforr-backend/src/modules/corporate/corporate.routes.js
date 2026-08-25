@@ -22,6 +22,8 @@ const {
   uploadOnboardingSignatureImage,
   uploadOnboardingOrganizationDocument,
   uploadOnboardingProfileMedia,
+  uploadOnboardingProfileBranding,
+  uploadOnboardingProfileShowcase,
   uploadOnboardingShareholderCsv,
   uploadOnboardingFinancialDocument,
   uploadOnboardingDebtDocument,
@@ -37,6 +39,17 @@ const {
 const router = express.Router();
 const corporateAccess = [authMiddleware, roleMiddleware('corporate'), requireSignupComplete];
 const devicesController = createDevicesController('corporate');
+
+function optionalOnboardingProfileFields(upload) {
+  return (req, res, next) => {
+    const contentType = String(req.headers['content-type'] || '');
+    if (!contentType.includes('multipart/form-data')) {
+      return next();
+    }
+
+    return handleMulterUpload(upload, 'Media file must be 25MB or smaller.')(req, res, next);
+  };
+}
 
 function optionalOnboardingDocument(req, res, next) {
   const contentType = String(req.headers['content-type'] || '');
@@ -107,7 +120,7 @@ router.delete('/devices/:deviceId', authMiddleware, devicesController.revoke);
 router.post('/onboarding/aadhaar/digilocker/webhook', onboardingController.digilockerWebhook);
 router.get('/onboarding/status', ...corporateAccess, onboardingController.getStatus);
 router.post('/onboarding/pan/verify', ...corporateAccess, onboardingController.verifyPan);
-router.post('/onboarding/owner', ...corporateAccess, onboardingController.saveOwner);
+router.put('/onboarding/owner', ...corporateAccess, onboardingController.saveOwner);
 router.post(
   '/onboarding/aadhaar/digilocker/initialize',
   ...corporateAccess,
@@ -118,14 +131,14 @@ router.post(
   ...corporateAccess,
   onboardingController.completeDigilocker
 );
-router.post(
+router.put(
   '/onboarding/owner/signature',
   ...corporateAccess,
   handleMulterUpload(uploadOnboardingSignatureImage, 'Signature image must be 5MB or smaller.'),
   onboardingController.uploadESignature
 );
 router.post('/onboarding/documents/cin/verify', ...corporateAccess, onboardingController.verifyCin);
-router.post(
+router.put(
   '/onboarding/documents',
   ...corporateAccess,
   handleMulterUpload(
@@ -145,7 +158,28 @@ router.post(
   onboardingController.completeOrganizationDocuments
 );
 router.get('/onboarding/masters', ...corporateAccess, onboardingController.listMasters);
-router.get('/onboarding/profile', ...corporateAccess, onboardingController.getCompanyProfile);
+router.put(
+  '/onboarding/profile/branding',
+  ...corporateAccess,
+  optionalOnboardingProfileFields(uploadOnboardingProfileBranding),
+  onboardingController.saveCompanyProfileBranding
+);
+router.put(
+  '/onboarding/profile/information',
+  ...corporateAccess,
+  onboardingController.saveCompanyProfileInformation
+);
+router.put(
+  '/onboarding/profile/contact',
+  ...corporateAccess,
+  onboardingController.saveCompanyProfileContact
+);
+router.put(
+  '/onboarding/profile/showcase',
+  ...corporateAccess,
+  optionalOnboardingProfileFields(uploadOnboardingProfileShowcase),
+  onboardingController.saveCompanyProfileShowcase
+);
 router.put('/onboarding/profile', ...corporateAccess, onboardingController.saveCompanyProfile);
 router.post(
   '/onboarding/profile/media',
@@ -234,7 +268,7 @@ router.post(
 );
 
 router.get('/onboarding/financials', ...corporateAccess, onboardingController.getFinancialInformation);
-router.post(
+router.put(
   '/onboarding/financials/documents',
   ...corporateAccess,
   handleMulterUpload(
@@ -260,7 +294,7 @@ router.post(
 );
 
 router.get('/onboarding/debt', ...corporateAccess, onboardingController.getDebtStructure);
-router.post(
+router.put(
   '/onboarding/debt/documents',
   ...corporateAccess,
   handleMulterUpload(

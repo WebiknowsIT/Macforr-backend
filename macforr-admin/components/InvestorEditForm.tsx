@@ -92,7 +92,7 @@ export default function InvestorEditForm({ investorId }: InvestorEditFormProps) 
   }
 
   if (isLoading || !investor) {
-    return <PageLoader label="Loading investor..." />
+    return <PageLoader />
   }
 
   const displayName =

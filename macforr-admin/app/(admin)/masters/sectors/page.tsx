@@ -1,7 +1,6 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
-import { useRouter } from 'next/navigation'
 import { ChevronLeft, ChevronRight, PlusCircle } from 'lucide-react'
 import toast from 'react-hot-toast'
 
@@ -9,6 +8,8 @@ import DataTable, { Column } from '@/components/DataTable'
 import TableActionMenu from '@/components/TableActionMenu'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { PageLoader } from '@/components/ui/page-loader'
+import { useMinimumLoading } from '@/hooks/use-minimum-loading'
 import { deleteSector, listSectors } from '@/services/admin-api/sectors'
 import type { Sector } from '@/types/masters'
 import {
@@ -23,7 +24,6 @@ import {
 } from '@/components/ui/alert-dialog'
 
 export default function SectorsPage() {
-  const router = useRouter()
   const [sectors, setSectors] = useState<Sector[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [search, setSearch] = useState('')
@@ -31,6 +31,7 @@ export default function SectorsPage() {
   const [pagination, setPagination] = useState({ page: 1, limit: 10, total: 0 })
   const [sectorToDelete, setSectorToDelete] = useState<Sector | null>(null)
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
+  const showLoader = useMinimumLoading(isLoading && sectors.length === 0)
 
   const totalPages = Math.max(
     1,
@@ -113,7 +114,7 @@ export default function SectorsPage() {
           items={[
             {
               label: 'Edit',
-              onSelect: () => router.push(`/masters/sectors/${row.id}/edit`),
+              href: `/masters/sectors/${row.id}/edit`,
             },
             {
               label: 'Delete',
@@ -129,6 +130,10 @@ export default function SectorsPage() {
       ),
     },
   ]
+
+  if (showLoader) {
+    return <PageLoader />
+  }
 
   return (
     <div className="space-y-6">
@@ -151,7 +156,7 @@ export default function SectorsPage() {
             disableClientPagination
             primaryActionLabel="Add Sector"
             primaryActionIcon={<PlusCircle className="h-4 w-4" />}
-            onPrimaryActionClick={() => router.push('/masters/sectors/add')}
+            primaryActionHref="/masters/sectors/add"
             showActiveButton={false}
             showDownloadButton={false}
             showFilterButton={false}
