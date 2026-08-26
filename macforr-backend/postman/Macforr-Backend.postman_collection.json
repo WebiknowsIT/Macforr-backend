@@ -1431,8 +1431,20 @@
                   "raw": "{\n  \"phone\": \"9876543210\",\n  \"isdCode\": \"+91\"\n}"
                 },
                 "url": "{{baseUrl}}/api/investor/signup/phone",
-                "description": "+91: nextStep=verify_phone_otp. Non-+91: skipMobileOtp=true, nextStep=email. Save data.signupToken to collection variable. Dev: data.otp.otp has OTP."
-              }
+                "description": "+91: nextStep=verify_phone_otp. Non-+91: skipMobileOtp=true, nextStep=email. Tests script saves data.signupToken → investorSignupToken. Dev: data.otp.otp has OTP."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const json = pm.response.json();",
+                      "if (json?.data?.signupToken) pm.collectionVariables.set('investorSignupToken', json.data.signupToken);"
+                    ]
+                  }
+                }
+              ]
             },
             {
               "name": "2. Verify phone OTP",
@@ -1459,8 +1471,20 @@
                   "raw": "{\n  \"otp\": \"123456\"\n}"
                 },
                 "url": "{{baseUrl}}/api/investor/signup/verify-phone-otp",
-                "description": "Only for +91. Use Bearer signupToken."
-              }
+                "description": "Only for +91. Use Bearer investorSignupToken. Tests script refreshes investorSignupToken if the response returns a new one."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const json = pm.response.json();",
+                      "if (json?.data?.signupToken) pm.collectionVariables.set('investorSignupToken', json.data.signupToken);"
+                    ]
+                  }
+                }
+              ]
             },
             {
               "name": "3. Email (send OTP)",
@@ -1487,8 +1511,20 @@
                   "raw": "{\n  \"email\": \"investor@example.com\"\n}"
                 },
                 "url": "{{baseUrl}}/api/investor/signup/email",
-                "description": "Requires Bearer signupToken. Dev: data.otp.otp has the email OTP (SMTP optional)."
-              }
+                "description": "Requires Bearer investorSignupToken. Tests script refreshes investorSignupToken if returned. Dev: data.otp.otp has the email OTP (SMTP optional)."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const json = pm.response.json();",
+                      "if (json?.data?.signupToken) pm.collectionVariables.set('investorSignupToken', json.data.signupToken);"
+                    ]
+                  }
+                }
+              ]
             },
             {
               "name": "4. Verify email OTP",
@@ -1514,11 +1550,24 @@
                   "mode": "raw",
                   "raw": "{\n  \"otp\": \"123456\"\n}"
                 },
-                "url": "{{baseUrl}}/api/investor/signup/verify-email-otp"
-              }
+                "url": "{{baseUrl}}/api/investor/signup/verify-email-otp",
+                "description": "After success, nextStep=mpin. Tests script refreshes investorSignupToken if returned."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const json = pm.response.json();",
+                      "if (json?.data?.signupToken) pm.collectionVariables.set('investorSignupToken', json.data.signupToken);"
+                    ]
+                  }
+                }
+              ]
             },
             {
-              "name": "5. Set M-PIN + complete (+ login)",
+              "name": "5. Set M-PIN",
               "request": {
                 "auth": {
                   "type": "bearer",
@@ -1542,11 +1591,23 @@
                   "raw": "{\n  \"mpin\": \"1234\",\n  \"confirmMpin\": \"1234\"\n}"
                 },
                 "url": "{{baseUrl}}/api/investor/signup/mpin",
-                "description": "Same as corporate (testing). Required: mpin, confirmMpin. Optional: name/fullName. Completes signup and returns accessToken, refreshToken, user. nextStep=completed. Dev OTP: signup phone/email responses include data.otp when NODE_ENV !== production."
-              }
+                "description": "Required: mpin, confirmMpin (exactly 4 digits, must match). Optional: name/fullName. nextStep=pan. Tests script refreshes investorSignupToken."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const json = pm.response.json();",
+                      "if (json?.data?.signupToken) pm.collectionVariables.set('investorSignupToken', json.data.signupToken);"
+                    ]
+                  }
+                }
+              ]
             },
             {
-              "name": "6. PAN (legacy complete)",
+              "name": "6. PAN + complete (+ login)",
               "request": {
                 "auth": {
                   "type": "bearer",
@@ -1567,11 +1628,24 @@
                 ],
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"fullName\": \"Jane Doe\",\n  \"pan\": \"ABCDE1234F\",\n  \"dob\": \"1990-01-15\"\n}"
+                  "raw": "{\n  \"fullName\": \"Jane Doe\",\n  \"pan\": \"ABCPG1234H\",\n  \"dob\": \"1990-01-15\"\n}"
                 },
                 "url": "{{baseUrl}}/api/investor/signup/pan",
-                "description": "Legacy only for stuck MPIN_SET users. New apps complete via Set M-PIN. fullName/pan/dob optional during testing."
-              }
+                "description": "Final signup step. 4th PAN char routes verification: P → Surepass /api/v1/pan/pan-verify (requires fullName + dob); C/others → /api/v1/corporate/pan-to-cin (same as Corporate onboarding). Response: panType, nextFlow, cin (company), panDetails. Examples: ABCPG1234H individual, AAACM3484F company. Dev: SUREPASS_MOCK=true uses fixtures."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const json = pm.response.json();",
+                      "if (json?.data?.accessToken) pm.collectionVariables.set('investorAccessToken', json.data.accessToken);",
+                      "if (json?.data?.refreshToken) pm.collectionVariables.set('investorRefreshToken', json.data.refreshToken);"
+                    ]
+                  }
+                }
+              ]
             },
             {
               "name": "Status (resume)",
@@ -1613,8 +1687,21 @@
                   "raw": "{\n  \"identifier\": \"investor@example.com\",\n  \"mpin\": \"1234\"\n}"
                 },
                 "url": "{{baseUrl}}/api/investor/login",
-                "description": "Same as corporate. identifier = email or phone + mpin. (email still accepted.) Returns accessToken and refreshToken."
-              }
+                "description": "Same as corporate. identifier = email or phone + mpin. (email still accepted.) Tests script saves data.accessToken → investorAccessToken and data.refreshToken → investorRefreshToken."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const json = pm.response.json();",
+                      "if (json?.data?.accessToken) pm.collectionVariables.set('investorAccessToken', json.data.accessToken);",
+                      "if (json?.data?.refreshToken) pm.collectionVariables.set('investorRefreshToken', json.data.refreshToken);"
+                    ]
+                  }
+                }
+              ]
             },
             {
               "name": "Forgot M-PIN — request OTP",

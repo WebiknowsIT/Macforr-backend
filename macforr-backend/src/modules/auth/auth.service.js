@@ -150,7 +150,13 @@ async function checkProfileStatus(user) {
       throw new AppError('Investor account is not active', 403);
     }
 
-    return { investorId: investor.id };
+    return {
+      investorId: investor.id,
+      pan: investor.pan || null,
+      panType: investor.pan_type || null,
+      cin: investor.cin || null,
+      nextFlow: investor.pan_type || null,
+    };
   }
 
   if (user.role === 'corporate') {

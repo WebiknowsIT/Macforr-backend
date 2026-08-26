@@ -5,6 +5,7 @@ dns.setDefaultResultOrder('ipv4first');
 
 const DEFAULT_BASE_URL = 'https://sandbox.surepass.app';
 const PAN_TO_CIN_PATH = '/api/v1/corporate/pan-to-cin';
+const PAN_VERIFY_PATH = '/api/v1/pan/pan-verify';
 
 function getConfig() {
   return {
@@ -33,9 +34,33 @@ function logSurepassMockWarning() {
   }
 
   console.warn(
-    '[SUREPASS_MOCK] ON — PAN, Digilocker, and CIN company-details use local fixtures (disabled when NODE_ENV=production)'
+    '[SUREPASS_MOCK] ON — PAN verify, PAN-to-CIN, Digilocker, and CIN company-details use local fixtures (disabled when NODE_ENV=production)'
   );
 }
+
+const MOCK_PAN_VERIFY_PAYLOAD = {
+  data: {
+    client_id: 'pan_verify_mock_client',
+    pan_number: 'ABCPG1234H',
+    full_name: 'JANE DOE',
+    full_name_split: {
+      title: null,
+      first_name: 'JANE',
+      middle_name: null,
+      last_name: 'DOE',
+    },
+    dob: '1990-01-15',
+    aadhaar_linked: true,
+    dob_verified: true,
+    name_match: true,
+    status: 'valid',
+    category: 'Individual',
+  },
+  status_code: 200,
+  success: true,
+  message: null,
+  message_code: 'success',
+};
 
 const MOCK_PAN_TO_CIN_PAYLOAD = {
   data: {
@@ -155,6 +180,14 @@ function withMockSource(result) {
 
 function stubPanToCin(panNumber) {
   return withMockSource(parsePanToCin(MOCK_PAN_TO_CIN_PAYLOAD, panNumber));
+}
+
+function stubPanVerify({ pan, fullName, dob }) {
+  const payload = JSON.parse(JSON.stringify(MOCK_PAN_VERIFY_PAYLOAD));
+  payload.data.pan_number = pan;
+  payload.data.full_name = String(fullName || payload.data.full_name).trim().toUpperCase();
+  payload.data.dob = dob || payload.data.dob;
+  return withMockSource(parsePanVerify(payload, pan));
 }
 
 function firstString(...values) {
@@ -326,6 +359,85 @@ async function panToCin(panNumber) {
   });
 
   return parsePanToCin(payload, panNumber);
+}
+
+function parsePanVerify(payload, panNumber) {
+  if (typeof payload?.result === 'string' && payload.result.trim()) {
+    throw new AppError(payload.result.trim(), 422);
+  }
+
+  const record = extractRecord(payload);
+  const fullName = firstString(
+    record.full_name,
+    record.name,
+    record.registered_name,
+    record.full_name_as_per_pan
+  );
+
+  if (!fullName && !record.pan_number && !record.pan) {
+    throw new AppError(payload?.message || 'No individual record found for this PAN', 422);
+  }
+
+  const nameMatch =
+    record.name_match === undefined && record.name_matched === undefined
+      ? null
+      : Boolean(record.name_match ?? record.name_matched);
+  const dobVerified =
+    record.dob_verified === undefined && record.dob_match === undefined
+      ? null
+      : Boolean(record.dob_verified ?? record.dob_match);
+
+  if (nameMatch === false) {
+    throw new AppError('PAN name does not match the provided full name', 422);
+  }
+
+  if (dobVerified === false) {
+    throw new AppError('PAN date of birth does not match the provided DOB', 422);
+  }
+
+  return {
+    pan: firstString(record.pan_number, record.pan, panNumber),
+    fullName,
+    dob: firstString(record.dob, record.date_of_birth),
+    category: firstString(record.category, record.pan_type, 'Individual'),
+    aadhaarLinked:
+      record.aadhaar_linked === undefined ? null : Boolean(record.aadhaar_linked),
+    nameMatch,
+    dobVerified,
+    status: firstString(record.status, 'valid'),
+    source: 'surepass',
+    clientId: record.client_id || null,
+  };
+}
+
+async function panVerify({ pan, fullName, dob }) {
+  if (!pan) {
+    throw new AppError('pan is required', 400);
+  }
+
+  if (!fullName) {
+    throw new AppError('fullName is required for individual PAN verification', 400);
+  }
+
+  if (!dob) {
+    throw new AppError('dob is required for individual PAN verification', 400);
+  }
+
+  if (canUseStub()) {
+    return stubPanVerify({ pan, fullName, dob });
+  }
+
+  const payload = await surepassRequest({
+    path: PAN_VERIFY_PATH,
+    body: {
+      id_number: pan,
+      full_name: fullName,
+      dob,
+    },
+    errorMessage: 'Unable to reach individual PAN verification service',
+  });
+
+  return parsePanVerify(payload, pan);
 }
 
 function emptyToNull(value) {
@@ -517,6 +629,7 @@ async function downloadAadhaar(clientId) {
 
 module.exports = {
   panToCin,
+  panVerify,
   companyDetails,
   initializeDigilocker,
   downloadAadhaar,
