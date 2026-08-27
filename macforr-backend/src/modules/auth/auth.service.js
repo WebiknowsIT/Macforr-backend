@@ -25,11 +25,60 @@ const ACCESS_TOKEN_EXPIRES_IN = process.env.ACCESS_TOKEN_EXPIRES_IN || '15m';
 const REFRESH_TOKEN_EXPIRES_IN = process.env.REFRESH_TOKEN_EXPIRES_IN || '7d';
 
 function isEmail(identifier) {
-  return identifier.includes('@');
+  return String(identifier || '').includes('@');
 }
 
 function normalizeIdentifier(identifier) {
   return String(identifier || '').trim().toLowerCase();
+}
+
+function normalizePhoneDigits(identifier) {
+  return String(identifier || '').replace(/\D/g, '');
+}
+
+function buildPhoneCandidates(identifier) {
+  const digits = normalizePhoneDigits(identifier);
+  if (!digits) {
+    return [];
+  }
+
+  const candidates = [digits];
+
+  // Stored phones are usually local digits (e.g. 9876543210); accept +91 / 91 prefixed input.
+  if (digits.length > 10) {
+    candidates.push(digits.slice(-10));
+  }
+
+  if (digits.length === 12 && digits.startsWith('91')) {
+    candidates.push(digits.slice(2));
+  }
+
+  return [...new Set(candidates.filter(Boolean))];
+}
+
+function resolveLoginLookup(identifier) {
+  const raw = String(identifier || '').trim();
+
+  if (!raw) {
+    return null;
+  }
+
+  if (isEmail(raw)) {
+    return {
+      column: 'email',
+      values: [normalizeIdentifier(raw)],
+    };
+  }
+
+  const phoneCandidates = buildPhoneCandidates(raw);
+  if (!phoneCandidates.length) {
+    return null;
+  }
+
+  return {
+    column: 'phone',
+    values: phoneCandidates,
+  };
 }
 
 function buildAccessToken(user) {
@@ -112,19 +161,25 @@ async function createSession(user, context, extraUserData = {}) {
 }
 
 async function findUserByIdentifier(identifier, roleFilter = []) {
-  const normalizedIdentifier = normalizeIdentifier(identifier);
-  const column = isEmail(normalizedIdentifier) ? 'email' : 'phone';
+  const lookup = resolveLoginLookup(identifier);
 
-  const query = db('users')
-    .where(column, normalizedIdentifier)
-    .whereNull('deleted_at')
-    .first();
+  if (!lookup) {
+    return null;
+  }
+
+  const query = db('users').whereNull('deleted_at');
+
+  if (lookup.values.length === 1) {
+    query.where(lookup.column, lookup.values[0]);
+  } else {
+    query.whereIn(lookup.column, lookup.values);
+  }
 
   if (roleFilter.length > 0) {
     query.whereIn('role', roleFilter);
   }
 
-  return query;
+  return query.first();
 }
 
 function canUsePasswordLogin(role) {
@@ -668,18 +723,23 @@ async function verifyOtp({ identifier, role, otp, context }) {
 }
 
 async function mpinLogin({ identifier, mpin, role, context }) {
-  const normalizedIdentifier = normalizeIdentifier(identifier);
+  const lookup = resolveLoginLookup(identifier);
 
-  if (!normalizedIdentifier) {
+  if (!lookup) {
     throw new AppError('identifier is required', 400);
   }
 
-  const column = isEmail(normalizedIdentifier) ? 'email' : 'phone';
+  const normalizedIdentifier = lookup.values[0];
 
-  const user = await db('users')
-    .where({ [column]: normalizedIdentifier, role })
-    .whereNull('deleted_at')
-    .first();
+  const userQuery = db('users').where({ role }).whereNull('deleted_at');
+
+  if (lookup.values.length === 1) {
+    userQuery.where(lookup.column, lookup.values[0]);
+  } else {
+    userQuery.whereIn(lookup.column, lookup.values);
+  }
+
+  const user = await userQuery.first();
 
   if (!user) {
     await createAuditLog({

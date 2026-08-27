@@ -1687,7 +1687,7 @@
                   "raw": "{\n  \"identifier\": \"investor@example.com\",\n  \"mpin\": \"1234\"\n}"
                 },
                 "url": "{{baseUrl}}/api/investor/login",
-                "description": "Same as corporate. identifier = email or phone + mpin. (email still accepted.) Tests script saves data.accessToken → investorAccessToken and data.refreshToken → investorRefreshToken."
+                "description": "identifier = email OR mobile (+91 / 10-digit both accepted). Body: { identifier, mpin }. Also accepts email or phone as aliases. Tests script saves investorAccessToken / investorRefreshToken."
               },
               "event": [
                 {
@@ -1938,6 +1938,413 @@
                         }
                       ]
                     }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "KYC",
+          "description": "Post-signup KYC. Individual flow for panType=individual (Digilocker Aadhaar → bank → demat → profile). Company flow coming next.",
+          "item": [
+            {
+              "name": "Status",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{investorAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/api/investor/kyc/status",
+                "description": "Requires completed signup. flow/panType is individual or company. Returns currentStep, steps tracker, and aadhaar/bank/demat (plus coi for company, profile for individual). Use GET /kyc/masters for individual income/occupation dropdowns."
+              }
+            },
+            {
+              "name": "Masters",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{investorAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/api/investor/kyc/masters",
+                "description": "Individual KYC dropdown masters: annualIncomeOptions and occupationOptions for the Profile step."
+              }
+            },
+            {
+              "name": "Individual",
+              "description": "panType=individual. Aadhaar Digilocker → bank verify → demat (pull-KRA + CML) → profile. Requires Bearer investorAccessToken.",
+              "item": [
+                {
+                  "name": "1. Digilocker — initialize Aadhaar",
+                  "request": {
+                    "auth": {
+                      "type": "bearer",
+                      "bearer": [
+                        {
+                          "key": "token",
+                          "value": "{{investorAccessToken}}",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "method": "POST",
+                    "header": [
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      }
+                    ],
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"skipMainScreen\": false\n}"
+                    },
+                    "url": "{{baseUrl}}/api/investor/kyc/aadhaar/digilocker/initialize",
+                    "description": "Same pattern as Corporate Digilocker. Open data.url in WebView, or use data.sdk.token. Dev: SUREPASS_MOCK returns sandbox fixtures."
+                  }
+                },
+                {
+                  "name": "2. Digilocker — complete Aadhaar",
+                  "request": {
+                    "auth": {
+                      "type": "bearer",
+                      "bearer": [
+                        {
+                          "key": "token",
+                          "value": "{{investorAccessToken}}",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "method": "POST",
+                    "header": [
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      }
+                    ],
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{}"
+                    },
+                    "url": "{{baseUrl}}/api/investor/kyc/aadhaar/digilocker/complete",
+                    "description": "Call after Digilocker onSuccess. Empty body uses clientId from initialize. nextStep=bank."
+                  }
+                },
+                {
+                  "name": "3. Bank verify",
+                  "request": {
+                    "auth": {
+                      "type": "bearer",
+                      "bearer": [
+                        {
+                          "key": "token",
+                          "value": "{{investorAccessToken}}",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "method": "PUT",
+                    "header": [
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      }
+                    ],
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"accountNumber\": \"219101000000000\",\n  \"ifsc\": \"BARB0DAMOHA\"\n}"
+                    },
+                    "url": "{{baseUrl}}/api/investor/kyc/bank",
+                    "description": "Surepass POST /api/v1/bank-verification/ with ifsc_details=true. Requires Aadhaar verified. nextStep=demat."
+                  }
+                },
+                {
+                  "name": "4. Demat (CML upload)",
+                  "request": {
+                    "auth": {
+                      "type": "bearer",
+                      "bearer": [
+                        {
+                          "key": "token",
+                          "value": "{{investorAccessToken}}",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "method": "PUT",
+                    "header": [],
+                    "body": {
+                      "mode": "formdata",
+                      "formdata": [
+                        {
+                          "key": "dematAccountNumber",
+                          "value": "1208160012345678",
+                          "type": "text"
+                        },
+                        {
+                          "key": "confirmDematAccountNumber",
+                          "value": "1208160012345678",
+                          "type": "text"
+                        },
+                        {
+                          "key": "consent",
+                          "value": "true",
+                          "type": "text",
+                          "description": "Must be true"
+                        },
+                        {
+                          "key": "file",
+                          "type": "file",
+                          "src": [],
+                          "description": "CML JPEG or PDF, max 5MB"
+                        }
+                      ]
+                    },
+                    "url": "{{baseUrl}}/api/investor/kyc/demat",
+                    "description": "Pulls KRA via Surepass /api/v1/pull-kra/pull-kra using signup PAN + DOB. Requires bank verified. nextStep=profile."
+                  }
+                },
+                {
+                  "name": "5. Profile (income + occupation)",
+                  "request": {
+                    "auth": {
+                      "type": "bearer",
+                      "bearer": [
+                        {
+                          "key": "token",
+                          "value": "{{investorAccessToken}}",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "method": "PUT",
+                    "header": [
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      }
+                    ],
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"annualIncome\": \"1L to 5L\",\n  \"occupation\": \"Business\"\n}"
+                    },
+                    "url": "{{baseUrl}}/api/investor/kyc/profile",
+                    "description": "annualIncome: < 1L | 1L to 5L | 5L to 10L | 10L to 25L | 25L to 1 Cr | > 1 Cr. occupation: Business | Housewife | Student | Professional | Private Sector | Government Service. Marks KYC approved / completed."
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Company",
+              "description": "panType=company. Digilocker Aadhaar (owner) → upload COI → bank → demat (pull-KRA + CML). Completes KYC on demat (no profile step).",
+              "item": [
+                {
+                  "name": "1. Digilocker — initialize Aadhaar",
+                  "request": {
+                    "auth": {
+                      "type": "bearer",
+                      "bearer": [
+                        {
+                          "key": "token",
+                          "value": "{{investorAccessToken}}",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "method": "POST",
+                    "header": [
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      }
+                    ],
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"skipMainScreen\": false\n}"
+                    },
+                    "url": "{{baseUrl}}/api/investor/kyc/aadhaar/digilocker/initialize",
+                    "description": "Owner Aadhaar via Digilocker. Same endpoint as Individual."
+                  }
+                },
+                {
+                  "name": "2. Digilocker — complete Aadhaar",
+                  "request": {
+                    "auth": {
+                      "type": "bearer",
+                      "bearer": [
+                        {
+                          "key": "token",
+                          "value": "{{investorAccessToken}}",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "method": "POST",
+                    "header": [
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      }
+                    ],
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{}"
+                    },
+                    "url": "{{baseUrl}}/api/investor/kyc/aadhaar/digilocker/complete",
+                    "description": "nextStep=coi for company flow."
+                  }
+                },
+                {
+                  "name": "3. Upload COI + authorized person",
+                  "request": {
+                    "auth": {
+                      "type": "bearer",
+                      "bearer": [
+                        {
+                          "key": "token",
+                          "value": "{{investorAccessToken}}",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "method": "PUT",
+                    "header": [],
+                    "body": {
+                      "mode": "formdata",
+                      "formdata": [
+                        {
+                          "key": "file",
+                          "type": "file",
+                          "src": [],
+                          "description": "Certificate of Incorporation. PDF, JPEG, or PNG. Max 10MB."
+                        },
+                        {
+                          "key": "signature",
+                          "type": "file",
+                          "src": [],
+                          "description": "Upload Sign of Authorized Person. JPEG, PNG, or WebP."
+                        },
+                        {
+                          "key": "fullName",
+                          "value": "Authorized Person",
+                          "type": "text",
+                          "description": "Authorized person full name"
+                        },
+                        {
+                          "key": "mobile",
+                          "value": "9876543210",
+                          "type": "text"
+                        },
+                        {
+                          "key": "email",
+                          "value": "auth.person@example.com",
+                          "type": "text"
+                        },
+                        {
+                          "key": "isSebiRegistered",
+                          "value": "false",
+                          "type": "text",
+                          "description": "Is this SEBI Registered Company? true/false"
+                        }
+                      ]
+                    },
+                    "url": "{{baseUrl}}/api/investor/kyc/coi",
+                    "description": "Company only. Requires Aadhaar verified. Saves COI, authorized person details, signature, and SEBI flag. nextStep=bank."
+                  }
+                },
+                {
+                  "name": "4. Bank verify",
+                  "request": {
+                    "auth": {
+                      "type": "bearer",
+                      "bearer": [
+                        {
+                          "key": "token",
+                          "value": "{{investorAccessToken}}",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "method": "PUT",
+                    "header": [
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      }
+                    ],
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"accountNumber\": \"219101000000000\",\n  \"ifsc\": \"BARB0DAMOHA\"\n}"
+                    },
+                    "url": "{{baseUrl}}/api/investor/kyc/bank",
+                    "description": "Requires COI uploaded. Same Surepass bank-verification as Individual."
+                  }
+                },
+                {
+                  "name": "5. Demat (CML upload)",
+                  "request": {
+                    "auth": {
+                      "type": "bearer",
+                      "bearer": [
+                        {
+                          "key": "token",
+                          "value": "{{investorAccessToken}}",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "method": "PUT",
+                    "header": [],
+                    "body": {
+                      "mode": "formdata",
+                      "formdata": [
+                        {
+                          "key": "dematAccountNumber",
+                          "value": "1208160012345678",
+                          "type": "text"
+                        },
+                        {
+                          "key": "confirmDematAccountNumber",
+                          "value": "1208160012345678",
+                          "type": "text"
+                        },
+                        {
+                          "key": "consent",
+                          "value": "true",
+                          "type": "text"
+                        },
+                        {
+                          "key": "dob",
+                          "value": "1990-01-15",
+                          "type": "text",
+                          "description": "Required when signup did not store DOB (typical for company PAN)."
+                        },
+                        {
+                          "key": "file",
+                          "type": "file",
+                          "src": [],
+                          "description": "CML JPEG or PDF, max 5MB"
+                        }
+                      ]
+                    },
+                    "url": "{{baseUrl}}/api/investor/kyc/demat",
+                    "description": "Pull-KRA + CML. Completes company KYC (kyc_status=approved, nextStep=completed)."
                   }
                 }
               ]
@@ -2580,7 +2987,7 @@
                   "raw": "{\n  \"identifier\": \"signupcorp@test.com\",\n  \"mpin\": \"5678\"\n}"
                 },
                 "url": "{{baseUrl}}/api/corporate/login",
-                "description": "identifier: email or phone. Tests script saves data.accessToken → corporateAccessToken and data.refreshToken → corporateRefreshToken."
+                "description": "identifier = email OR mobile (+91 / 10-digit both accepted). Body: { identifier, mpin }. Also accepts email or phone as aliases. Tests script saves corporateAccessToken / corporateRefreshToken."
               },
               "event": [
                 {

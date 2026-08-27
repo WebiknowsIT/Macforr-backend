@@ -11,11 +11,11 @@ function buildRequestContext(req) {
 }
 
 const login = asyncHandler(async (req, res) => {
-  const { identifier, email, mpin } = req.body;
-  const loginIdentifier = identifier || email;
+  const { identifier, email, phone, mpin } = req.body;
+  const loginIdentifier = identifier || email || phone;
 
   if (!loginIdentifier || !mpin) {
-    throw new AppError('identifier and mpin are required', 400);
+    throw new AppError('identifier (email or mobile) and mpin are required', 400);
   }
 
   const data = await authService.investorMpinLogin({
