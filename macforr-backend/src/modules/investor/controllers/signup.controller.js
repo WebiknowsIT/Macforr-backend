@@ -110,13 +110,17 @@ const setMpin = asyncHandler(async (req, res) => {
 
   res.json({
     success: true,
-    message: 'Signup completed successfully',
+    message: 'M-PIN set successfully',
     data,
   });
 });
 
 const submitPan = asyncHandler(async (req, res) => {
   const { fullName, pan, dob } = req.body;
+
+  if (!pan) {
+    throw new AppError('pan is required', 400);
+  }
 
   const data = await signupService.submitPan({
     userId: req.signupUserId,

@@ -5,8 +5,10 @@ const AppError = require('../../../shared/errors/AppError');
 const { createAuditLog } = require('../../../shared/utils/auditLogger');
 const { buildUniqueReferralCode } = require('../../../shared/services/referral.service');
 const emailService = require('../../../shared/services/email.service');
+const surepassService = require('../../../shared/services/surepass.service');
 const authService = require('../../auth/auth.service');
 const { validateMpinPair } = require('../../../shared/utils/mpin');
+const { resolvePanEntity } = require('../../../shared/utils/pan');
 const {
   isAuthDevBypassEnabled,
   matchesDevOtp,
@@ -238,16 +240,6 @@ function splitFullName(fullName) {
     middleName: parts.length > 2 ? parts.slice(1, -1).join(' ') : null,
     lastName: parts[parts.length - 1],
   };
-}
-
-function validatePan(pan) {
-  const normalized = String(pan || '').trim().toUpperCase();
-
-  if (!/^[A-Z]{5}[0-9]{4}[A-Z]{1}$/.test(normalized)) {
-    throw new AppError('Invalid PAN format', 400);
-  }
-
-  return normalized;
 }
 
 async function submitPhone({ phone, isdCode, context }) {
@@ -576,17 +568,13 @@ async function setMpin({ userId, mpin, confirmMpin, name, fullName, context }) {
   const trimmedName = displayName ? String(displayName).trim() : user.name || 'Pending';
   const { firstName, middleName, lastName } = splitFullName(trimmedName);
 
-  const referralCode = await db.transaction(async (trx) => {
-    const ownReferralCode = await buildUniqueReferralCode(trx, trimmedName);
-
+  await db.transaction(async (trx) => {
     await trx('users')
       .where({ id: user.id })
       .update({
         name: trimmedName,
         mpin_hash: mpinHash,
         mpin_set_at: trx.fn.now(),
-        status: 'active',
-        referral_code: ownReferralCode,
         updated_at: trx.fn.now(),
       });
 
@@ -596,16 +584,10 @@ async function setMpin({ userId, mpin, confirmMpin, name, fullName, context }) {
         first_name: firstName,
         middle_name: middleName,
         last_name: lastName,
-        status: 'active',
-        signup_step: SIGNUP_STEP.COMPLETED,
+        signup_step: SIGNUP_STEP.MPIN_SET,
         updated_at: trx.fn.now(),
       });
-
-    return ownReferralCode;
   });
-
-  const updatedUser = await db('users').where({ id: user.id }).first();
-  const session = await authService.issueUserSession(updatedUser, context);
 
   await createAuditLog({
     userId: user.id,
@@ -615,31 +597,27 @@ async function setMpin({ userId, mpin, confirmMpin, name, fullName, context }) {
     status: 'success',
     referenceId: user.id,
     referenceType: 'user',
-    meta: { stage: 'investor_signup_mpin_and_complete' },
+    meta: { stage: 'investor_signup_mpin' },
     ipAddress: context.ipAddress,
     userAgent: context.userAgent,
   });
 
-  return {
-    accessToken: session.accessToken,
-    refreshToken: session.refreshToken,
-    user: session.user,
-    signupStep: SIGNUP_STEP.COMPLETED,
-    skipMobileOtp: updatedUser.skip_mobile_otp,
-    userId: updatedUser.id,
-    nextStep: 'completed',
-    referralCode,
-    isMpinSet: true,
-  };
+  return buildNextStepResponse({
+    signupStep: SIGNUP_STEP.MPIN_SET,
+    skipMobileOtp: user.skip_mobile_otp,
+    userId: user.id,
+    signupToken: buildSignupToken(user.id),
+    extra: {
+      isMpinSet: true,
+    },
+  });
 }
 
 async function submitPan({ userId, fullName, pan, dob, context }) {
   const { user, investor } = await loadSignupUser(userId);
 
-  // Legacy path: users who set M-PIN on the old flow (signup_step = MPIN_SET).
-  // New apps complete signup via POST /signup/mpin.
   if (investor.signup_step < SIGNUP_STEP.MPIN_SET) {
-    throw new AppError('Please complete signup via Set M-PIN', 400);
+    throw new AppError('Please set M-PIN before submitting PAN', 400);
   }
 
   if (investor.signup_step >= SIGNUP_STEP.COMPLETED) {
@@ -650,17 +628,50 @@ async function submitPan({ userId, fullName, pan, dob, context }) {
     throw new AppError('M-PIN is required to complete signup', 400);
   }
 
-  const trimmedName = fullName ? String(fullName).trim() : user.name || 'Pending';
-  const { firstName, middleName, lastName } = splitFullName(trimmedName);
-  const normalizedPan = pan ? validatePan(pan) : null;
-  let parsedDob = null;
+  if (!pan) {
+    throw new AppError('pan is required', 400);
+  }
+
+  const panEntity = resolvePanEntity(pan);
+  let panVerification = null;
+  let verifiedFullName = fullName ? String(fullName).trim() : null;
+  let verifiedDob = null;
+  let cin = null;
 
   if (dob) {
-    parsedDob = new Date(dob);
+    const parsedDob = new Date(dob);
     if (Number.isNaN(parsedDob.getTime())) {
       throw new AppError('Invalid date of birth', 400);
     }
+    verifiedDob = parsedDob.toISOString().slice(0, 10);
   }
+
+  if (panEntity.panType === 'individual') {
+    if (!verifiedFullName) {
+      throw new AppError('fullName is required for individual PAN verification', 400);
+    }
+
+    if (!verifiedDob) {
+      throw new AppError('dob is required for individual PAN verification', 400);
+    }
+
+    panVerification = await surepassService.panVerify({
+      pan: panEntity.pan,
+      fullName: verifiedFullName,
+      dob: verifiedDob,
+    });
+
+    verifiedFullName = panVerification.fullName || verifiedFullName;
+    verifiedDob = panVerification.dob || verifiedDob;
+  } else {
+    panVerification = await surepassService.panToCin(panEntity.pan);
+    cin = panVerification.cin || null;
+    verifiedFullName =
+      verifiedFullName || panVerification.companyName || user.name || 'Pending';
+  }
+
+  const trimmedName = verifiedFullName || user.name || 'Pending';
+  const { firstName, middleName, lastName } = splitFullName(trimmedName);
 
   const referralCode = await db.transaction(async (trx) => {
     const ownReferralCode =
@@ -681,8 +692,10 @@ async function submitPan({ userId, fullName, pan, dob, context }) {
         first_name: firstName,
         middle_name: middleName,
         last_name: lastName,
-        pan: normalizedPan,
-        dob: parsedDob ? parsedDob.toISOString().slice(0, 10) : null,
+        pan: panEntity.pan,
+        pan_type: panEntity.panType,
+        cin,
+        dob: verifiedDob,
         status: 'active',
         signup_step: SIGNUP_STEP.COMPLETED,
         updated_at: trx.fn.now(),
@@ -702,7 +715,13 @@ async function submitPan({ userId, fullName, pan, dob, context }) {
     status: 'success',
     referenceId: user.id,
     referenceType: 'user',
-    meta: { stage: 'investor_signup_completed' },
+    meta: {
+      stage: 'investor_signup_completed',
+      panType: panEntity.panType,
+      panCategory: panEntity.panCategory,
+      cin,
+      source: panVerification?.source || null,
+    },
     ipAddress: context.ipAddress,
     userAgent: context.userAgent,
   });
@@ -716,6 +735,15 @@ async function submitPan({ userId, fullName, pan, dob, context }) {
     userId: updatedUser.id,
     nextStep: 'completed',
     referralCode,
+    isMpinSet: true,
+    pan: panEntity.pan,
+    panType: panEntity.panType,
+    panCategory: panEntity.panCategory,
+    nextFlow: panEntity.nextFlow,
+    cin,
+    companyName: panEntity.panType === 'company' ? panVerification?.companyName || null : null,
+    panVerified: true,
+    panDetails: panVerification,
   };
 }
 
@@ -751,6 +779,9 @@ async function getSignupStatus({ userId }) {
       isEmailVerified: investor.is_email_verified,
       isMpinSet: Boolean(user.mpin_hash),
       pan: investor.pan || null,
+      panType: investor.pan_type || null,
+      cin: investor.cin || null,
+      nextFlow: investor.pan_type || null,
     },
   });
 }

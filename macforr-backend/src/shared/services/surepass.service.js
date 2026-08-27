@@ -5,6 +5,7 @@ dns.setDefaultResultOrder('ipv4first');
 
 const DEFAULT_BASE_URL = 'https://sandbox.surepass.app';
 const PAN_TO_CIN_PATH = '/api/v1/corporate/pan-to-cin';
+const PAN_VERIFY_PATH = '/api/v1/pan/pan-verify';
 
 function getConfig() {
   return {
@@ -33,9 +34,33 @@ function logSurepassMockWarning() {
   }
 
   console.warn(
-    '[SUREPASS_MOCK] ON — PAN, Digilocker, and CIN company-details use local fixtures (disabled when NODE_ENV=production)'
+    '[SUREPASS_MOCK] ON — PAN verify, PAN-to-CIN, bank verify, pull-KRA, Digilocker, and CIN company-details use local fixtures (disabled when NODE_ENV=production)'
   );
 }
+
+const MOCK_PAN_VERIFY_PAYLOAD = {
+  data: {
+    client_id: 'pan_verify_mock_client',
+    pan_number: 'ABCPG1234H',
+    full_name: 'JANE DOE',
+    full_name_split: {
+      title: null,
+      first_name: 'JANE',
+      middle_name: null,
+      last_name: 'DOE',
+    },
+    dob: '1990-01-15',
+    aadhaar_linked: true,
+    dob_verified: true,
+    name_match: true,
+    status: 'valid',
+    category: 'Individual',
+  },
+  status_code: 200,
+  success: true,
+  message: null,
+  message_code: 'success',
+};
 
 const MOCK_PAN_TO_CIN_PAYLOAD = {
   data: {
@@ -155,6 +180,14 @@ function withMockSource(result) {
 
 function stubPanToCin(panNumber) {
   return withMockSource(parsePanToCin(MOCK_PAN_TO_CIN_PAYLOAD, panNumber));
+}
+
+function stubPanVerify({ pan, fullName, dob }) {
+  const payload = JSON.parse(JSON.stringify(MOCK_PAN_VERIFY_PAYLOAD));
+  payload.data.pan_number = pan;
+  payload.data.full_name = String(fullName || payload.data.full_name).trim().toUpperCase();
+  payload.data.dob = dob || payload.data.dob;
+  return withMockSource(parsePanVerify(payload, pan));
 }
 
 function firstString(...values) {
@@ -298,7 +331,10 @@ async function surepassRequest({ path, method = 'POST', body = undefined, errorM
   }
 
   const success =
-    Boolean(payload?.success) || payload?.status_code === 200 || payload?.message_code === 'success';
+    Boolean(payload?.success) ||
+    payload?.status_code === 200 ||
+    payload?.message_code === 'success' ||
+    (payload?.kra_status !== undefined && Boolean(payload?.client_id));
 
   if (!response.ok || payload?.success === false || (payload && !success && !payload.data && !payload.result)) {
     throw new AppError(
@@ -326,6 +362,85 @@ async function panToCin(panNumber) {
   });
 
   return parsePanToCin(payload, panNumber);
+}
+
+function parsePanVerify(payload, panNumber) {
+  if (typeof payload?.result === 'string' && payload.result.trim()) {
+    throw new AppError(payload.result.trim(), 422);
+  }
+
+  const record = extractRecord(payload);
+  const fullName = firstString(
+    record.full_name,
+    record.name,
+    record.registered_name,
+    record.full_name_as_per_pan
+  );
+
+  if (!fullName && !record.pan_number && !record.pan) {
+    throw new AppError(payload?.message || 'No individual record found for this PAN', 422);
+  }
+
+  const nameMatch =
+    record.name_match === undefined && record.name_matched === undefined
+      ? null
+      : Boolean(record.name_match ?? record.name_matched);
+  const dobVerified =
+    record.dob_verified === undefined && record.dob_match === undefined
+      ? null
+      : Boolean(record.dob_verified ?? record.dob_match);
+
+  if (nameMatch === false) {
+    throw new AppError('PAN name does not match the provided full name', 422);
+  }
+
+  if (dobVerified === false) {
+    throw new AppError('PAN date of birth does not match the provided DOB', 422);
+  }
+
+  return {
+    pan: firstString(record.pan_number, record.pan, panNumber),
+    fullName,
+    dob: firstString(record.dob, record.date_of_birth),
+    category: firstString(record.category, record.pan_type, 'Individual'),
+    aadhaarLinked:
+      record.aadhaar_linked === undefined ? null : Boolean(record.aadhaar_linked),
+    nameMatch,
+    dobVerified,
+    status: firstString(record.status, 'valid'),
+    source: 'surepass',
+    clientId: record.client_id || null,
+  };
+}
+
+async function panVerify({ pan, fullName, dob }) {
+  if (!pan) {
+    throw new AppError('pan is required', 400);
+  }
+
+  if (!fullName) {
+    throw new AppError('fullName is required for individual PAN verification', 400);
+  }
+
+  if (!dob) {
+    throw new AppError('dob is required for individual PAN verification', 400);
+  }
+
+  if (canUseStub()) {
+    return stubPanVerify({ pan, fullName, dob });
+  }
+
+  const payload = await surepassRequest({
+    path: PAN_VERIFY_PATH,
+    body: {
+      id_number: pan,
+      full_name: fullName,
+      dob,
+    },
+    errorMessage: 'Unable to reach individual PAN verification service',
+  });
+
+  return parsePanVerify(payload, pan);
 }
 
 function emptyToNull(value) {
@@ -515,9 +630,195 @@ async function downloadAadhaar(clientId) {
   };
 }
 
+const MOCK_BANK_VERIFY_PAYLOAD = {
+  data: {
+    client_id: 'bank_validation_mock_client',
+    account_exists: true,
+    upi_id: null,
+    full_name: 'A YADAV',
+    imps_ref_no: '506026134771',
+    remarks: '',
+    status: 'success',
+    ifsc_details: {
+      id: 0,
+      ifsc: 'BARB0DAMOHA',
+      micr: '123456789',
+      iso3166: 'IN-UP',
+      swift: null,
+      bank: 'C Bank',
+      bank_code: 'BARB',
+      bank_name: 'C Bank',
+      branch: 'DAMOHA',
+      centre: 'DAMOHA',
+      district: 'DAMOHA',
+      state: 'MADHYA PRADESH',
+      city: 'DAMOHA',
+      address: 'DAMOHA',
+      contact: '+911234567890',
+      imps: true,
+      rtgs: true,
+      neft: true,
+      upi: true,
+      micr_check: true,
+    },
+  },
+  status_code: 200,
+  success: true,
+  message: null,
+  message_code: 'success',
+};
+
+const MOCK_PULL_KRA_PAYLOAD = {
+  client_id: 'a1b2c3d4-5e6f-7g8h-9i0j-klmno123456',
+  dob: '1990-01-15',
+  pan_number: 'ABCPG1234H',
+  kra_authority: 'CAMS',
+  document_link: 'https://surepass.io/documents/kra/a1b2c3d4-5e6f-7g8h-9i0j-klmno123456',
+  kra_status: true,
+};
+
+function parseBankVerify(payload, accountNumber, ifsc) {
+  const record = extractRecord(payload);
+  const ifscDetailsRaw = firstObject(record.ifsc_details);
+  const accountExists = record.account_exists !== false;
+  const status = firstString(record.status, 'success');
+
+  if (!accountExists || String(status).toLowerCase() !== 'success') {
+    throw new AppError(payload?.message || 'Bank account verification failed', 422);
+  }
+
+  return {
+    accountNumber,
+    ifsc: firstString(record.ifsc, ifscDetailsRaw.ifsc, ifsc),
+    accountExists: true,
+    fullName: firstString(record.full_name, record.name),
+    upiId: firstString(record.upi_id),
+    impsRefNo: firstString(record.imps_ref_no),
+    remarks: firstString(record.remarks) || '',
+    status: 'success',
+    clientId: record.client_id || null,
+    ifscDetails: Object.keys(ifscDetailsRaw).length
+      ? {
+          ifsc: firstString(ifscDetailsRaw.ifsc, ifsc),
+          micr: firstString(ifscDetailsRaw.micr),
+          bank: firstString(ifscDetailsRaw.bank, ifscDetailsRaw.bank_name),
+          bankCode: firstString(ifscDetailsRaw.bank_code),
+          branch: firstString(ifscDetailsRaw.branch),
+          centre: firstString(ifscDetailsRaw.centre),
+          district: firstString(ifscDetailsRaw.district),
+          state: firstString(ifscDetailsRaw.state),
+          city: firstString(ifscDetailsRaw.city),
+          address: firstString(ifscDetailsRaw.address),
+          contact: firstString(ifscDetailsRaw.contact),
+          imps: Boolean(ifscDetailsRaw.imps),
+          rtgs: Boolean(ifscDetailsRaw.rtgs),
+          neft: Boolean(ifscDetailsRaw.neft),
+          upi: Boolean(ifscDetailsRaw.upi),
+        }
+      : null,
+    source: 'surepass',
+  };
+}
+
+function stubBankVerify({ accountNumber, ifsc }) {
+  const payload = JSON.parse(JSON.stringify(MOCK_BANK_VERIFY_PAYLOAD));
+  if (ifsc) {
+    payload.data.ifsc_details.ifsc = ifsc;
+  }
+  return withMockSource(parseBankVerify(payload, accountNumber, ifsc));
+}
+
+async function bankVerify({ accountNumber, ifsc }) {
+  const normalizedAccount = String(accountNumber || '').replace(/\s+/g, '').trim();
+  const normalizedIfsc = String(ifsc || '').trim().toUpperCase();
+
+  if (!normalizedAccount) {
+    throw new AppError('accountNumber is required', 400);
+  }
+
+  if (!normalizedIfsc || !/^[A-Z]{4}0[A-Z0-9]{6}$/.test(normalizedIfsc)) {
+    throw new AppError('Valid IFSC is required', 400);
+  }
+
+  if (canUseStub()) {
+    return stubBankVerify({ accountNumber: normalizedAccount, ifsc: normalizedIfsc });
+  }
+
+  const payload = await surepassRequest({
+    path: '/api/v1/bank-verification/',
+    body: {
+      id_number: normalizedAccount,
+      ifsc: normalizedIfsc,
+      ifsc_details: true,
+    },
+    errorMessage: 'Unable to reach bank verification service',
+  });
+
+  return parseBankVerify(payload, normalizedAccount, normalizedIfsc);
+}
+
+function parsePullKra(payload, pan, dob) {
+  const record = extractRecord(payload);
+  const kraStatus = record.kra_status === true || record.kra_status === 'true';
+
+  if (!kraStatus && !firstString(record.client_id, record.document_link)) {
+    throw new AppError(payload?.message || 'KRA pull failed for this PAN', 422);
+  }
+
+  return {
+    pan: firstString(record.pan_number, pan),
+    dob: firstString(record.dob, dob),
+    kraAuthority: firstString(record.kra_authority),
+    documentLink: firstString(record.document_link),
+    kraStatus: Boolean(record.kra_status),
+    clientId: firstString(record.client_id),
+    source: 'surepass',
+  };
+}
+
+function stubPullKra({ pan, dob }) {
+  const payload = {
+    ...MOCK_PULL_KRA_PAYLOAD,
+    pan_number: pan,
+    dob,
+  };
+  return withMockSource(parsePullKra(payload, pan, dob));
+}
+
+async function pullKra({ pan, dob }) {
+  const normalizedPan = String(pan || '').trim().toUpperCase();
+  const normalizedDob = String(dob || '').trim();
+
+  if (!normalizedPan) {
+    throw new AppError('pan is required for demat KRA verification', 400);
+  }
+
+  if (!normalizedDob) {
+    throw new AppError('dob is required for demat KRA verification', 400);
+  }
+
+  if (canUseStub()) {
+    return stubPullKra({ pan: normalizedPan, dob: normalizedDob });
+  }
+
+  const payload = await surepassRequest({
+    path: '/api/v1/pull-kra/pull-kra',
+    body: {
+      id_number: normalizedPan,
+      dob: normalizedDob,
+    },
+    errorMessage: 'Unable to reach KRA pull service',
+  });
+
+  return parsePullKra(payload, normalizedPan, normalizedDob);
+}
+
 module.exports = {
   panToCin,
+  panVerify,
   companyDetails,
+  bankVerify,
+  pullKra,
   initializeDigilocker,
   downloadAadhaar,
   getGateway,

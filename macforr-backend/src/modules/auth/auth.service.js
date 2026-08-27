@@ -10,7 +10,7 @@ const {
   findReferrerByCode,
 } = require('../../shared/services/referral.service');
 const emailService = require('../../shared/services/email.service');
-const { validateMpin } = require('../../shared/utils/mpin');
+const { validateMpin, validateMpinPair } = require('../../shared/utils/mpin');
 const {
   isAuthDevBypassEnabled,
   matchesDevOtp,
@@ -25,11 +25,60 @@ const ACCESS_TOKEN_EXPIRES_IN = process.env.ACCESS_TOKEN_EXPIRES_IN || '15m';
 const REFRESH_TOKEN_EXPIRES_IN = process.env.REFRESH_TOKEN_EXPIRES_IN || '7d';
 
 function isEmail(identifier) {
-  return identifier.includes('@');
+  return String(identifier || '').includes('@');
 }
 
 function normalizeIdentifier(identifier) {
   return String(identifier || '').trim().toLowerCase();
+}
+
+function normalizePhoneDigits(identifier) {
+  return String(identifier || '').replace(/\D/g, '');
+}
+
+function buildPhoneCandidates(identifier) {
+  const digits = normalizePhoneDigits(identifier);
+  if (!digits) {
+    return [];
+  }
+
+  const candidates = [digits];
+
+  // Stored phones are usually local digits (e.g. 9876543210); accept +91 / 91 prefixed input.
+  if (digits.length > 10) {
+    candidates.push(digits.slice(-10));
+  }
+
+  if (digits.length === 12 && digits.startsWith('91')) {
+    candidates.push(digits.slice(2));
+  }
+
+  return [...new Set(candidates.filter(Boolean))];
+}
+
+function resolveLoginLookup(identifier) {
+  const raw = String(identifier || '').trim();
+
+  if (!raw) {
+    return null;
+  }
+
+  if (isEmail(raw)) {
+    return {
+      column: 'email',
+      values: [normalizeIdentifier(raw)],
+    };
+  }
+
+  const phoneCandidates = buildPhoneCandidates(raw);
+  if (!phoneCandidates.length) {
+    return null;
+  }
+
+  return {
+    column: 'phone',
+    values: phoneCandidates,
+  };
 }
 
 function buildAccessToken(user) {
@@ -112,19 +161,25 @@ async function createSession(user, context, extraUserData = {}) {
 }
 
 async function findUserByIdentifier(identifier, roleFilter = []) {
-  const normalizedIdentifier = normalizeIdentifier(identifier);
-  const column = isEmail(normalizedIdentifier) ? 'email' : 'phone';
+  const lookup = resolveLoginLookup(identifier);
 
-  const query = db('users')
-    .where(column, normalizedIdentifier)
-    .whereNull('deleted_at')
-    .first();
+  if (!lookup) {
+    return null;
+  }
+
+  const query = db('users').whereNull('deleted_at');
+
+  if (lookup.values.length === 1) {
+    query.where(lookup.column, lookup.values[0]);
+  } else {
+    query.whereIn(lookup.column, lookup.values);
+  }
 
   if (roleFilter.length > 0) {
     query.whereIn('role', roleFilter);
   }
 
-  return query;
+  return query.first();
 }
 
 function canUsePasswordLogin(role) {
@@ -150,7 +205,13 @@ async function checkProfileStatus(user) {
       throw new AppError('Investor account is not active', 403);
     }
 
-    return { investorId: investor.id };
+    return {
+      investorId: investor.id,
+      pan: investor.pan || null,
+      panType: investor.pan_type || null,
+      cin: investor.cin || null,
+      nextFlow: investor.pan_type || null,
+    };
   }
 
   if (user.role === 'corporate') {
@@ -662,18 +723,23 @@ async function verifyOtp({ identifier, role, otp, context }) {
 }
 
 async function mpinLogin({ identifier, mpin, role, context }) {
-  const normalizedIdentifier = normalizeIdentifier(identifier);
+  const lookup = resolveLoginLookup(identifier);
 
-  if (!normalizedIdentifier) {
+  if (!lookup) {
     throw new AppError('identifier is required', 400);
   }
 
-  const column = isEmail(normalizedIdentifier) ? 'email' : 'phone';
+  const normalizedIdentifier = lookup.values[0];
 
-  const user = await db('users')
-    .where({ [column]: normalizedIdentifier, role })
-    .whereNull('deleted_at')
-    .first();
+  const userQuery = db('users').where({ role }).whereNull('deleted_at');
+
+  if (lookup.values.length === 1) {
+    userQuery.where(lookup.column, lookup.values[0]);
+  } else {
+    userQuery.whereIn(lookup.column, lookup.values);
+  }
+
+  const user = await userQuery.first();
 
   if (!user) {
     await createAuditLog({
@@ -1030,6 +1096,238 @@ async function changePassword({
   };
 }
 
+const FORGOT_MPIN_PURPOSE = 'forgot_mpin';
+
+async function requestForgotMpinOtp({ email, role = 'corporate', context }) {
+  const normalizedRole = String(role || '').trim().toLowerCase();
+  const normalizedEmail = normalizeIdentifier(email);
+
+  if (!OTP_ROLES.includes(normalizedRole)) {
+    throw new AppError('Forgot M-PIN is available only for investor or corporate', 400);
+  }
+
+  if (!normalizedEmail || !isEmail(normalizedEmail)) {
+    throw new AppError('Valid email is required', 400);
+  }
+
+  const user = await findUserByIdentifier(normalizedEmail, [normalizedRole]);
+
+  if (!user) {
+    await createAuditLog({
+      userRole: normalizedRole,
+      module: 'auth',
+      action: 'update',
+      status: 'failed',
+      meta: {
+        identifier: normalizedEmail,
+        reason: 'user_not_found',
+        stage: 'forgot_mpin_otp_request',
+      },
+      ipAddress: context.ipAddress,
+      userAgent: context.userAgent,
+    });
+
+    throw new AppError(`${normalizedRole} user not found`, 404);
+  }
+
+  if (user.status && user.status !== 'active') {
+    throw new AppError('User account is not active', 403);
+  }
+
+  await checkProfileStatus(user);
+
+  const otp = resolveOtpToIssue();
+  const hashedOtp = await bcrypt.hash(otp, 10);
+  const expiresAt = new Date(Date.now() + OTP_EXPIRY_MINUTES * 60 * 1000);
+
+  await db.transaction(async (trx) => {
+    await trx('auth_otps')
+      .where({ user_id: user.id, purpose: FORGOT_MPIN_PURPOSE })
+      .whereNull('used_at')
+      .del();
+
+    await trx('auth_otps').insert({
+      user_id: user.id,
+      purpose: FORGOT_MPIN_PURPOSE,
+      channel: 'email',
+      identifier: normalizedEmail,
+      otp: hashedOtp,
+      expires_at: expiresAt,
+    });
+  });
+
+  await createAuditLog({
+    userId: user.id,
+    userRole: user.role,
+    module: 'auth',
+    action: 'update',
+    status: 'success',
+    referenceId: user.id,
+    referenceType: 'user',
+    meta: { stage: 'forgot_mpin_otp_request' },
+    ipAddress: context.ipAddress,
+    userAgent: context.userAgent,
+  });
+
+  await emailService.sendOtpEmail({
+    to: normalizedEmail,
+    otp,
+    purpose: FORGOT_MPIN_PURPOSE,
+    expiresInMinutes: OTP_EXPIRY_MINUTES,
+  });
+
+  const response = {
+    message: 'OTP sent to your email',
+    email: normalizedEmail,
+    expiresAt,
+  };
+
+  if (process.env.NODE_ENV !== 'production' || isAuthDevBypassEnabled()) {
+    response.otp = otp;
+  }
+
+  if (isAuthDevBypassEnabled()) {
+    response.devBypass = true;
+    response.devOtpHint = getDevOtp();
+  }
+
+  return response;
+}
+
+async function resetMpinWithOtp({
+  email,
+  otp,
+  mpin,
+  confirmMpin,
+  role = 'corporate',
+  context,
+}) {
+  const normalizedRole = String(role || '').trim().toLowerCase();
+  const normalizedEmail = normalizeIdentifier(email);
+
+  if (!OTP_ROLES.includes(normalizedRole)) {
+    throw new AppError('Forgot M-PIN is available only for investor or corporate', 400);
+  }
+
+  if (!normalizedEmail || !isEmail(normalizedEmail)) {
+    throw new AppError('Valid email is required', 400);
+  }
+
+  if (!otp) {
+    throw new AppError('otp is required', 400);
+  }
+
+  const user = await findUserByIdentifier(normalizedEmail, [normalizedRole]);
+
+  if (!user) {
+    throw new AppError(`${normalizedRole} user not found`, 404);
+  }
+
+  if (user.status && user.status !== 'active') {
+    throw new AppError('User account is not active', 403);
+  }
+
+  await checkProfileStatus(user);
+
+  const otpRecord = await db('auth_otps')
+    .where({
+      user_id: user.id,
+      purpose: FORGOT_MPIN_PURPOSE,
+      identifier: normalizedEmail,
+    })
+    .whereNull('used_at')
+    .orderBy('id', 'desc')
+    .first();
+
+  const isDevOtp = matchesDevOtp(otp);
+
+  if (!otpRecord && !isDevOtp) {
+    throw new AppError('OTP not found. Please request a new OTP', 404);
+  }
+
+  if (otpRecord && new Date(otpRecord.expires_at) < new Date() && !isDevOtp) {
+    throw new AppError('OTP has expired. Please request a new OTP', 400);
+  }
+
+  const isOtpValid =
+    isDevOtp || (otpRecord ? await bcrypt.compare(String(otp), otpRecord.otp) : false);
+
+  if (!isOtpValid) {
+    if (otpRecord) {
+      await db('auth_otps')
+        .where({ id: otpRecord.id })
+        .update({
+          attempt_count: otpRecord.attempt_count + 1,
+          updated_at: db.fn.now(),
+        });
+    }
+
+    await createAuditLog({
+      userId: user.id,
+      userRole: user.role,
+      module: 'auth',
+      action: 'update',
+      status: 'failed',
+      referenceId: user.id,
+      referenceType: 'user',
+      meta: { reason: 'invalid_otp', stage: 'forgot_mpin_reset' },
+      ipAddress: context.ipAddress,
+      userAgent: context.userAgent,
+    });
+
+    throw new AppError('Invalid OTP', 401);
+  }
+
+  const normalizedMpin = validateMpinPair(mpin, confirmMpin);
+  const mpinHash = await bcrypt.hash(normalizedMpin, 10);
+
+  await db.transaction(async (trx) => {
+    if (otpRecord) {
+      await trx('auth_otps')
+        .where({ id: otpRecord.id })
+        .update({
+          used_at: trx.fn.now(),
+          updated_at: trx.fn.now(),
+        });
+    }
+
+    await trx('users')
+      .where({ id: user.id })
+      .update({
+        mpin_hash: mpinHash,
+        mpin_set_at: trx.fn.now(),
+        token_version: trx.raw('COALESCE(token_version, 0) + 1'),
+        updated_at: trx.fn.now(),
+      });
+
+    await trx('auth_refresh_tokens')
+      .where({ user_id: user.id })
+      .whereNull('revoked_at')
+      .update({
+        revoked_at: trx.fn.now(),
+        updated_at: trx.fn.now(),
+      });
+  });
+
+  await createAuditLog({
+    userId: user.id,
+    userRole: user.role,
+    module: 'auth',
+    action: 'update',
+    status: 'success',
+    referenceId: user.id,
+    referenceType: 'user',
+    meta: { stage: 'forgot_mpin_reset' },
+    ipAddress: context.ipAddress,
+    userAgent: context.userAgent,
+  });
+
+  return {
+    email: normalizedEmail,
+    requireRelogin: true,
+  };
+}
+
 async function issueUserSession(user, context) {
   const profile = await checkProfileStatus(user);
   return createSession(user, context, profile);
@@ -1046,6 +1344,8 @@ module.exports = {
   refreshSession,
   registerCorporate,
   registerInvestor,
+  requestForgotMpinOtp,
   requestOtp,
+  resetMpinWithOtp,
   verifyOtp,
 };

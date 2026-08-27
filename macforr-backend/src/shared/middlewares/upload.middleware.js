@@ -16,6 +16,8 @@ const ONBOARDING_DEBT_DIR = path.join(UPLOAD_ROOT, 'onboarding-debt');
 const LOANS_DIR = path.join(UPLOAD_ROOT, 'loans');
 const CORPORATES_DIR = path.join(UPLOAD_ROOT, 'corporates');
 const INVESTORS_DIR = path.join(UPLOAD_ROOT, 'investors');
+const INVESTOR_KYC_CML_DIR = path.join(UPLOAD_ROOT, 'investor-kyc-cml');
+const INVESTOR_KYC_COI_DIR = path.join(UPLOAD_ROOT, 'investor-kyc-coi');
 const NETWORKING_REELS_DIR = path.join(UPLOAD_ROOT, 'networking-reels');
 
 /** Shared logo / profile image limits (loans, corporates, investors) */
@@ -44,6 +46,8 @@ function ensureUploadDirs() {
     LOANS_DIR,
     CORPORATES_DIR,
     INVESTORS_DIR,
+    INVESTOR_KYC_CML_DIR,
+    INVESTOR_KYC_COI_DIR,
     NETWORKING_REELS_DIR,
   ].forEach((dir) => {
     if (!fs.existsSync(dir)) {
@@ -909,6 +913,182 @@ function deleteLocalNetworkingReel(fileUrl) {
   return deleteLocalUpload(fileUrl, '/uploads/networking-reels/', NETWORKING_REELS_DIR);
 }
 
+const CML_MIME_TYPES = new Set([
+  'application/pdf',
+  'image/jpeg',
+  'image/jpg',
+]);
+
+const investorKycCmlStorage = multer.diskStorage({
+  destination(_req, _file, cb) {
+    ensureUploadDirs();
+    cb(null, INVESTOR_KYC_CML_DIR);
+  },
+  filename(_req, file, cb) {
+    const ext = path.extname(file.originalname || '').toLowerCase() || '.pdf';
+    const safeExt = /^\.(pdf|jpe?g)$/i.test(ext) ? ext : '.pdf';
+    const unique = `${Date.now()}-${Math.round(Math.random() * 1e9)}`;
+    cb(null, `${unique}${safeExt}`);
+  },
+});
+
+function investorKycCmlFileFilter(_req, file, cb) {
+  if (!CML_MIME_TYPES.has(file.mimetype)) {
+    cb(new AppError('CML must be JPEG or PDF.', 400));
+    return;
+  }
+  cb(null, true);
+}
+
+const uploadInvestorKycCml = multer({
+  storage: investorKycCmlStorage,
+  fileFilter: investorKycCmlFileFilter,
+  limits: {
+    fileSize: 5 * 1024 * 1024,
+  },
+}).single('file');
+
+function buildInvestorKycCmlUrl(_req, filename) {
+  return `/uploads/investor-kyc-cml/${filename}`;
+}
+
+function extractInvestorKycCmlFilename(fileUrl) {
+  if (!fileUrl || typeof fileUrl !== 'string') return null;
+
+  const marker = '/uploads/investor-kyc-cml/';
+  const index = fileUrl.indexOf(marker);
+  if (index === -1) return null;
+
+  const filename = fileUrl.slice(index + marker.length).split('?')[0].split('#')[0];
+  if (
+    !filename ||
+    filename.includes('..') ||
+    filename.includes('/') ||
+    filename.includes('\\')
+  ) {
+    return null;
+  }
+
+  return filename;
+}
+
+function deleteLocalInvestorKycCml(fileUrl) {
+  const filename = extractInvestorKycCmlFilename(fileUrl);
+  if (!filename) return false;
+
+  const absolutePath = path.join(INVESTOR_KYC_CML_DIR, filename);
+  if (!fs.existsSync(absolutePath)) return false;
+
+  try {
+    fs.unlinkSync(absolutePath);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+const COI_MIME_TYPES = new Set([
+  'application/pdf',
+  'image/jpeg',
+  'image/jpg',
+  'image/png',
+]);
+
+const COI_SIGNATURE_MIME_TYPES = new Set([
+  'image/jpeg',
+  'image/jpg',
+  'image/png',
+  'image/webp',
+]);
+
+const investorKycCoiStorage = multer.diskStorage({
+  destination(_req, _file, cb) {
+    ensureUploadDirs();
+    cb(null, INVESTOR_KYC_COI_DIR);
+  },
+  filename(_req, file, cb) {
+    const ext = path.extname(file.originalname || '').toLowerCase() || '.pdf';
+    const safeExt =
+      file.fieldname === 'signature'
+        ? /^\.(jpe?g|png|webp)$/i.test(ext)
+          ? ext
+          : '.png'
+        : /^\.(pdf|jpe?g|png)$/i.test(ext)
+          ? ext
+          : '.pdf';
+    const unique = `${Date.now()}-${Math.round(Math.random() * 1e9)}`;
+    const prefix = file.fieldname === 'signature' ? 'sign' : 'coi';
+    cb(null, `${prefix}-${unique}${safeExt}`);
+  },
+});
+
+function investorKycCoiFileFilter(_req, file, cb) {
+  if (file.fieldname === 'signature') {
+    if (!COI_SIGNATURE_MIME_TYPES.has(file.mimetype)) {
+      cb(new AppError('Authorized person signature must be JPEG, PNG, or WebP.', 400));
+      return;
+    }
+    cb(null, true);
+    return;
+  }
+
+  if (!COI_MIME_TYPES.has(file.mimetype)) {
+    cb(new AppError('COI must be PDF, JPEG, or PNG.', 400));
+    return;
+  }
+  cb(null, true);
+}
+
+const uploadInvestorKycCoi = multer({
+  storage: investorKycCoiStorage,
+  fileFilter: investorKycCoiFileFilter,
+  limits: {
+    fileSize: 10 * 1024 * 1024,
+  },
+}).fields([
+  { name: 'file', maxCount: 1 },
+  { name: 'signature', maxCount: 1 },
+]);
+
+function buildInvestorKycCoiUrl(_req, filename) {
+  return `/uploads/investor-kyc-coi/${filename}`;
+}
+
+function extractInvestorKycCoiFilename(fileUrl) {
+  if (!fileUrl || typeof fileUrl !== 'string') return null;
+
+  const marker = '/uploads/investor-kyc-coi/';
+  const index = fileUrl.indexOf(marker);
+  if (index === -1) return null;
+
+  const filename = fileUrl.slice(index + marker.length).split('?')[0].split('#')[0];
+  if (
+    !filename ||
+    filename.includes('..') ||
+    filename.includes('/') ||
+    filename.includes('\\')
+  ) {
+    return null;
+  }
+
+  return filename;
+}
+
+function deleteLocalInvestorKycCoi(fileUrl) {
+  const filename = extractInvestorKycCoiFilename(fileUrl);
+  if (!filename) return false;
+
+  const absolutePath = path.join(INVESTOR_KYC_COI_DIR, filename);
+  if (!fs.existsSync(absolutePath)) return false;
+
+  try {
+    fs.unlinkSync(absolutePath);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 module.exports = {
   UPLOAD_ROOT,
   LOANS_DIR,
@@ -939,6 +1119,8 @@ module.exports = {
   uploadLoanLogoImage,
   uploadCorporateLogoImage,
   uploadInvestorLogoImage,
+  uploadInvestorKycCml,
+  uploadInvestorKycCoi,
   uploadNetworkingReelCreative,
   pickNetworkingReelFile,
   buildUploadedFileUrl,
@@ -949,11 +1131,15 @@ module.exports = {
   buildOnboardingFinancialUrl,
   buildOnboardingDebtUrl,
   buildLoanLogoUrl,
+  buildInvestorKycCmlUrl,
+  buildInvestorKycCoiUrl,
   deleteLocalOnboardingSignature,
   deleteLocalOnboardingDocument,
   deleteLocalOnboardingProfileMedia,
   deleteLocalOnboardingFinancial,
   deleteLocalOnboardingDebt,
+  deleteLocalInvestorKycCml,
+  deleteLocalInvestorKycCoi,
   buildCorporateLogoUrl,
   buildInvestorLogoUrl,
   buildNetworkingReelUrl,

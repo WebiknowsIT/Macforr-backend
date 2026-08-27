@@ -1,16 +1,23 @@
 const express = require('express');
-const authController = require('../auth/auth.controller');
 const investorAuthController = require('./controllers/auth.controller');
 const authMiddleware = require('../../shared/middlewares/auth.middleware');
+const roleMiddleware = require('../../shared/middlewares/role.middleware');
 const signupTokenMiddleware = require('../../shared/middlewares/signupToken.middleware');
 const signupController = require('./controllers/signup.controller');
+const kycController = require('./controllers/kyc.controller');
 const unlistedSharesController = require('./controllers/unlistedShares.controller');
 const insightsController = require('./controllers/insights.controller');
 const transactionsController = require('./controllers/transactions.controller');
 const { createDevicesController } = require('../auth/controllers/devices.controller');
+const {
+  handleMulterUpload,
+  uploadInvestorKycCml,
+  uploadInvestorKycCoi,
+} = require('../../shared/middlewares/upload.middleware');
 
 const router = express.Router();
 const devicesController = createDevicesController('investor');
+const investorAccess = [authMiddleware, roleMiddleware('investor')];
 
 router.post('/signup/phone', signupController.submitPhone);
 router.post('/signup/verify-phone-otp', signupTokenMiddleware, signupController.verifyPhoneOtp);
@@ -21,11 +28,43 @@ router.post('/signup/pan', signupTokenMiddleware, signupController.submitPan);
 router.get('/signup/status', signupTokenMiddleware, signupController.getSignupStatus);
 
 router.post('/login', investorAuthController.login);
-router.post('/login/otp', investorAuthController.requestLoginOtp);
-router.post('/login/verify-otp', investorAuthController.verifyLoginOtp);
+router.post('/forgot-mpin', investorAuthController.requestForgotMpinOtp);
+router.post('/forgot-mpin/reset', investorAuthController.resetForgotMpin);
 router.post('/refresh-token', investorAuthController.refreshToken);
 router.get('/profile', authMiddleware, investorAuthController.getProfile);
 router.post('/logout', authMiddleware, investorAuthController.logout);
+
+// Investor KYC (individual + company; flow from panType)
+router.post('/kyc/aadhaar/digilocker/webhook', kycController.digilockerWebhook);
+router.get('/kyc/status', ...investorAccess, kycController.getStatus);
+router.get('/kyc/masters', ...investorAccess, kycController.listMasters);
+router.post(
+  '/kyc/aadhaar/digilocker/initialize',
+  ...investorAccess,
+  kycController.initializeDigilocker
+);
+router.post(
+  '/kyc/aadhaar/digilocker/complete',
+  ...investorAccess,
+  kycController.completeDigilocker
+);
+router.put(
+  '/kyc/coi',
+  ...investorAccess,
+  handleMulterUpload(
+    uploadInvestorKycCoi,
+    'COI (PDF/JPEG/PNG) and authorized person signature (JPEG/PNG/WebP), each max 10MB.'
+  ),
+  kycController.uploadCoi
+);
+router.put('/kyc/bank', ...investorAccess, kycController.verifyBank);
+router.put(
+  '/kyc/demat',
+  ...investorAccess,
+  handleMulterUpload(uploadInvestorKycCml, 'CML must be JPEG or PDF, 5MB or smaller.'),
+  kycController.verifyDemat
+);
+router.put('/kyc/profile', ...investorAccess, kycController.saveProfile);
 
 // Biometric / trusted devices
 router.post('/devices/biometric-login', devicesController.biometricLogin);
