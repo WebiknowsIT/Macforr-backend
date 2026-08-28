@@ -93,15 +93,7 @@ const verifyEmailOtp = asyncHandler(async (req, res) => {
 });
 
 const setMpin = asyncHandler(async (req, res) => {
-  const {
-    mpin,
-    confirmMpin,
-    name,
-    companyName,
-    registrationNumber,
-    companyType,
-    address,
-  } = req.body;
+  const { mpin, confirmMpin } = req.body;
 
   if (!mpin || !confirmMpin) {
     throw new AppError('mpin and confirmMpin are required', 400);
@@ -111,31 +103,6 @@ const setMpin = asyncHandler(async (req, res) => {
     userId: req.signupUserId,
     mpin,
     confirmMpin,
-    name,
-    companyName,
-    registrationNumber,
-    companyType,
-    address,
-    context: buildRequestContext(req),
-  });
-
-  res.json({
-    success: true,
-    message: 'Signup completed successfully',
-    data,
-  });
-});
-
-const completeProfile = asyncHandler(async (req, res) => {
-  const { name, companyName, registrationNumber, companyType, address } = req.body;
-
-  const data = await signupService.completeProfile({
-    userId: req.signupUserId,
-    name,
-    companyName,
-    registrationNumber,
-    companyType,
-    address,
     context: buildRequestContext(req),
   });
 
@@ -164,6 +131,5 @@ module.exports = {
   submitEmail,
   verifyEmailOtp,
   setMpin,
-  completeProfile,
   getSignupStatus,
 };

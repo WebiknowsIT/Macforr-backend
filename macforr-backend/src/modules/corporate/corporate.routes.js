@@ -82,7 +82,6 @@ router.post('/signup/verify-phone-otp', signupTokenMiddleware, signupController.
 router.post('/signup/email', signupTokenMiddleware, signupController.submitEmail);
 router.post('/signup/verify-email-otp', signupTokenMiddleware, signupController.verifyEmailOtp);
 router.post('/signup/mpin', signupTokenMiddleware, signupController.setMpin);
-router.post('/signup/complete', signupTokenMiddleware, signupController.completeProfile);
 router.get('/signup/status', signupTokenMiddleware, signupController.getSignupStatus);
 
 router.post('/login', corporateAuthController.login);
