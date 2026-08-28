@@ -709,10 +709,26 @@ async function verifyPan({ userId, pan, isSebiRegistered = false, context }) {
   const panDetails = await surepassService.panToCin(normalizedPan);
   const nextStep = Math.max(corporate.kyc_step, KYC_STEP.PAN);
   const sebiRegistered = parseBoolean(isSebiRegistered);
-  const shouldReplacePendingName =
+  const panCompanyName = panDetails.companyName
+    ? String(panDetails.companyName).trim()
+    : null;
+  const shouldReplacePendingCompanyName =
     !corporate.company_name || corporate.company_name === 'Pending';
 
+  const user = await db('users').where({ id: userId }).whereNull('deleted_at').first();
+  const shouldReplacePendingUserName =
+    user && (!user.name || user.name === 'Pending');
+
   await db.transaction(async (trx) => {
+    if (panCompanyName && shouldReplacePendingUserName) {
+      await trx('users')
+        .where({ id: userId })
+        .update({
+          name: panCompanyName,
+          updated_at: trx.fn.now(),
+        });
+    }
+
     await trx('corporates')
       .where({ id: corporate.id })
       .update({
@@ -720,8 +736,8 @@ async function verifyPan({ userId, pan, isSebiRegistered = false, context }) {
         cin: panDetails.cin || corporate.cin || null,
         is_sebi_registered: sebiRegistered,
         company_name:
-          shouldReplacePendingName && panDetails.companyName
-            ? panDetails.companyName
+          shouldReplacePendingCompanyName && panCompanyName
+            ? panCompanyName
             : corporate.company_name,
         registration_number: corporate.registration_number || panDetails.cin || null,
         kyc_step: nextStep,

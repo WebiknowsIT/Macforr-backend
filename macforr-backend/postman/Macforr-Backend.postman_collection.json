@@ -2866,7 +2866,7 @@
               }
             },
             {
-              "name": "5. Set M-PIN + complete (+ login)",
+              "name": "5. Set M-PIN (+ login)",
               "request": {
                 "auth": {
                   "type": "bearer",
@@ -2887,51 +2887,10 @@
                 ],
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"mpin\": \"5678\",\n  \"confirmMpin\": \"5678\",\n  \"name\": \"Corporate Admin\",\n  \"companyName\": \"Acme Unlisted Ltd\",\n  \"registrationNumber\": \"U12345MH2020PTC123456\",\n  \"companyType\": \"Private Limited\",\n  \"address\": \"Mumbai, Maharashtra\"\n}"
+                  "raw": "{\n  \"mpin\": \"5678\",\n  \"confirmMpin\": \"5678\"\n}"
                 },
                 "url": "{{baseUrl}}/api/corporate/signup/mpin",
-                "description": "Corporate testing flow: phone + email + M-PIN. Required: mpin, confirmMpin (exactly 4 digits, must match). Profile fields optional. Tests script saves data.accessToken → corporateAccessToken and data.refreshToken → corporateRefreshToken (same as Auth > Login — M-PIN). Then continue Corporate > Onboarding."
-              },
-              "event": [
-                {
-                  "listen": "test",
-                  "script": {
-                    "type": "text/javascript",
-                    "exec": [
-                      "const json = pm.response.json();",
-                      "if (json?.data?.accessToken) pm.collectionVariables.set('corporateAccessToken', json.data.accessToken);",
-                      "if (json?.data?.refreshToken) pm.collectionVariables.set('corporateRefreshToken', json.data.refreshToken);"
-                    ]
-                  }
-                }
-              ]
-            },
-            {
-              "name": "6. Complete profile (legacy)",
-              "request": {
-                "auth": {
-                  "type": "bearer",
-                  "bearer": [
-                    {
-                      "key": "token",
-                      "value": "{{corporateSignupToken}}",
-                      "type": "string"
-                    }
-                  ]
-                },
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"name\": \"Corporate Admin\",\n  \"companyName\": \"Acme Unlisted Ltd\",\n  \"registrationNumber\": \"U12345MH2020PTC123456\",\n  \"companyType\": \"Private Limited\",\n  \"address\": \"Mumbai, Maharashtra\"\n}"
-                },
-                "url": "{{baseUrl}}/api/corporate/signup/complete",
-                "description": "Legacy only for users stuck at signup_step=MPIN_SET from the old 2-step flow. New apps should use step 5 only. Tests script saves accessToken and refreshToken."
+                "description": "Required: mpin, confirmMpin (exactly 4 digits, must match). Completes signup and returns login tokens. Company name from Onboarding PAN is stored on corporates.company_name and users.name."
               },
               "event": [
                 {
@@ -5398,7 +5357,7 @@
           "item": [
             {
               "name": "Reel",
-              "description": "Reels feed, add reel, estimate, pay/submit, save media, report reel. Payment ranking is skipped.",
+              "description": "Reels feed, add reel, estimate, pay/submit, save media, report reel. Rank is assigned after payment based on daily budget.",
               "item": [
                 {
                   "name": "Reels feed",
@@ -5512,7 +5471,7 @@
                       "raw": "{\n  \"dailyBudget\": 499,\n  \"durationDays\": 7\n}"
                     },
                     "url": "{{baseUrl}}/api/corporate/networking/reels/estimate",
-                    "description": "Cost estimate only. Payment ranking is skipped. Include campaignId when updating an existing bid."
+                    "description": "Cost estimate only. Rank is assigned after payment. Include campaignId when updating an existing bid."
                   }
                 },
                 {
@@ -5582,7 +5541,7 @@
                       ]
                     },
                     "url": "{{baseUrl}}/api/corporate/networking/reels",
-                    "description": "Upload creative and pay/submit in one call. Payment ranking is skipped."
+                    "description": "Upload creative and pay/submit in one call. Each corporate can create only one reel. Returns numeric rank after payment."
                   }
                 },
                 {
@@ -5610,7 +5569,7 @@
                       "raw": "{\n  \"dailyBudget\": 799,\n  \"durationDays\": 7\n}"
                     },
                     "url": "{{baseUrl}}/api/corporate/networking/reels/campaigns/1/bid",
-                    "description": "Increase daily budget. New dailyBudget must be higher than the current bid. Payment ranking is skipped."
+                    "description": "Increase daily budget. New dailyBudget must be higher than the current bid. Recalculates rank for all active campaigns."
                   }
                 },
                 {
@@ -5667,7 +5626,7 @@
                     "method": "GET",
                     "header": [],
                     "url": "{{baseUrl}}/api/corporate/networking/reels/campaigns/1/performance",
-                    "description": "Check Performance after campaign activation: saves, spend to date, days remaining, estimated position."
+                    "description": "Check Performance after campaign activation: saves, spend to date, days remaining, rank."
                   }
                 },
                 {
