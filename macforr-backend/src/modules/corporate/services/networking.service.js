@@ -273,20 +273,34 @@ function buildEstimate({ dailyBudget, durationDays }) {
     startsOn,
     endsOn,
     payment,
-    note: 'This is a cost estimate only. Payment ranking is not applied.',
+    note: 'This is a cost estimate only. Rank is assigned after payment.',
   };
 }
 
 async function storedRankForCampaign(campaignId, trx = db) {
   const row = await trx('reel_campaigns').where({ id: campaignId }).first();
   if (!row || row.rank == null) return null;
-  const bucket = row.rank <= 5 ? 5 : row.rank <= 10 ? 10 : Math.ceil(row.rank / 5) * 5;
-  return {
-    rank: Number(row.rank),
-    label: `Top ${bucket}`,
-    stored: true,
-    hint: 'Rank is based on the highest paid daily sponsorship among active campaigns.',
-  };
+  return Number(row.rank);
+}
+
+async function recalculateActiveReelCampaignRanks(trx = db) {
+  await trx('reel_campaigns').update({ rank: null });
+
+  const ranked = await trx('reel_campaigns')
+    .where({ status: 'active', payment_status: 'paid' })
+    .orderBy('daily_budget', 'desc')
+    .orderBy('paid_amount', 'desc')
+    .orderBy('id', 'asc')
+    .select('id');
+
+  for (let index = 0; index < ranked.length; index += 1) {
+    await trx('reel_campaigns')
+      .where({ id: ranked[index].id })
+      .update({
+        rank: index + 1,
+        updated_at: trx.fn.now(),
+      });
+  }
 }
 
 async function resolveTargetLookups({ industryId, subCategoryId, stateId, cityId }) {
@@ -427,6 +441,7 @@ async function listReels({ userId, query }) {
       'u.email',
       'u.phone'
     )
+    .orderBy('camp.rank', 'asc')
     .orderBy('r.id', 'desc')
     .limit(limit)
     .offset(offset);
@@ -1009,7 +1024,7 @@ async function estimateCampaign({ payload }) {
   return {
     placement: 'reel',
     ...estimate,
-    warning: 'Payment ranking is not applied. This is a cost estimate only.',
+    warning: 'This is a cost estimate only. Rank is assigned after payment.',
   };
 }
 
@@ -1057,16 +1072,6 @@ function mapCampaignRow(row, extras = {}) {
       paidAt: row.paid_at || null,
     },
     rank: row.rank != null ? Number(row.rank) : null,
-    position:
-      row.rank != null
-        ? {
-            rank: Number(row.rank),
-            label: `Top ${
-              row.rank <= 5 ? 5 : row.rank <= 10 ? 10 : Math.ceil(row.rank / 5) * 5
-            }`,
-            stored: true,
-          }
-        : null,
     createdAt: row.created_at,
     ...extras,
   };
@@ -1074,6 +1079,16 @@ function mapCampaignRow(row, extras = {}) {
 
 async function createReelCampaign({ userId, payload, file, req }) {
   const { corporate } = await loadCorporateByUserId(userId);
+
+  const existingReelCount = await db('reels')
+    .where({ corporate_id: corporate.id })
+    .whereNull('deleted_at')
+    .count('* as count')
+    .first();
+
+  if (Number(existingReelCount?.count || 0) > 0) {
+    throw new AppError('You can only create one reel. Update your existing reel campaign instead.', 409);
+  }
 
   const uploadedFile = file || pickNetworkingReelFile(req);
   let storedPath = null;
@@ -1160,6 +1175,8 @@ async function createReelCampaign({ userId, payload, file, req }) {
       })
       .returning(['id']);
 
+    await recalculateActiveReelCampaignRanks(trx);
+
     return { reelId: reel.id, campaignId: campaign.id };
   });
 
@@ -1226,6 +1243,8 @@ async function updateCampaignBid({ userId, campaignId, payload }) {
         paid_at: trx.fn.now(),
         updated_at: trx.fn.now(),
       });
+
+    await recalculateActiveReelCampaignRanks(trx);
   });
 
   const details = await getMyReelCampaign({ userId, campaignId: id });
@@ -1306,10 +1325,19 @@ async function listMyReels({ userId, query }) {
 async function getMyReelCampaign({ userId, campaignId }) {
   const { corporate } = await loadCorporateByUserId(userId);
   const id = parsePositiveInt(campaignId, 'campaign id');
-  const row = await myCampaignsBaseQuery(corporate.id).where('camp.id', id).first();
+  let row = await myCampaignsBaseQuery(corporate.id).where('camp.id', id).first();
 
   if (!row) {
     throw new AppError('Reel campaign not found', 404);
+  }
+
+  if (
+    row.rank == null &&
+    row.campaign_status === 'active' &&
+    row.payment_status === 'paid'
+  ) {
+    await recalculateActiveReelCampaignRanks();
+    row = await myCampaignsBaseQuery(corporate.id).where('camp.id', id).first();
   }
 
   return mapCampaignRow(row);
@@ -1340,7 +1368,7 @@ async function getReelPerformance({ userId, campaignId }) {
     .count('* as count')
     .first();
 
-  const position = campaign.position || (await storedRankForCampaign(campaignId));
+  const rank = campaign.rank || (await storedRankForCampaign(campaignId));
 
   return {
     ...campaign,
@@ -1349,7 +1377,7 @@ async function getReelPerformance({ userId, campaignId }) {
       daysElapsed: elapsedDays,
       daysRemaining: remainingDays,
       spendToDate: money(campaign.campaign.dailyBudget * Math.min(elapsedDays, campaign.campaign.durationDays)),
-      position,
+      rank,
     },
   };
 }
