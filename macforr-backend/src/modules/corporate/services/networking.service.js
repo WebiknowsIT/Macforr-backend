@@ -285,7 +285,7 @@ function buildEstimate({ dailyBudget, durationDays }) {
     startsOn,
     endsOn,
     payment,
-    note: 'This is a cost estimate only. Rank is assigned after payment.',
+    note: 'Estimated rank is based on daily budget among active paid reels.',
   };
 }
 
@@ -1066,16 +1066,56 @@ async function previewReel({ userId, payload }) {
   };
 }
 
+async function estimateProjectedRank({ dailyBudget, paidAmount = 0, excludeReelId = null }) {
+  const today = todayIsoDate();
+  const budget = money(dailyBudget);
+  const paid = money(paidAmount);
+
+  await expireCompletedReelCampaigns();
+
+  let query = db('reels')
+    .where({ status: 'active', payment_status: 'paid' })
+    .whereNull('deleted_at')
+    .andWhere(function openOrCurrent() {
+      this.whereNull('ends_on').orWhere('ends_on', '>=', today);
+    })
+    .andWhere(function higherRanked() {
+      this.where('daily_budget', '>', budget).orWhere(function sameBudgetHigherPaid() {
+        this.where('daily_budget', budget).andWhere('paid_amount', '>', paid);
+      });
+    });
+
+  if (excludeReelId) {
+    query = query.andWhere('id', '!=', excludeReelId);
+  }
+
+  const higher = await query.count('* as count').first();
+  return Number(higher?.count || 0) + 1;
+}
+
 async function estimateCampaign({ payload }) {
   const estimate = buildEstimate({
     dailyBudget: payload?.dailyBudget,
     durationDays: payload?.durationDays,
   });
 
+  const excludeReelId = payload?.campaignId || payload?.reelId || payload?.id || null;
+  const parsedExclude =
+    excludeReelId !== null && excludeReelId !== undefined && excludeReelId !== ''
+      ? parsePositiveInt(excludeReelId, 'campaignId')
+      : null;
+
+  const rank = await estimateProjectedRank({
+    dailyBudget: estimate.dailyBudget,
+    paidAmount: estimate.payment.totalPayable,
+    excludeReelId: parsedExclude,
+  });
+
   return {
     placement: 'reel',
     ...estimate,
-    warning: 'This is a cost estimate only. Rank is assigned after payment.',
+    rank,
+    note: 'Estimated rank based on daily budget among currently active paid reels. Final rank is set after payment.',
   };
 }
 

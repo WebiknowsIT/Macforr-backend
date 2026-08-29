@@ -5471,7 +5471,7 @@
                       "raw": "{\n  \"dailyBudget\": 499,\n  \"durationDays\": 7\n}"
                     },
                     "url": "{{baseUrl}}/api/corporate/networking/reels/estimate",
-                    "description": "Cost estimate only. Rank is assigned after payment. Include campaignId when updating an existing bid."
+                    "description": "Returns cost estimate plus projected rank from dailyBudget among active paid reels. Optional campaignId/reelId excludes that reel when estimating a bid update."
                   }
                 },
                 {
