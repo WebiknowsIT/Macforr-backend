@@ -45,9 +45,10 @@ const base = createLookupMasterService({
       message: 'Cannot delete city linked to corporates',
     },
     {
-      table: 'reel_campaigns',
+      table: 'reels',
       column: 'city_id',
-      message: 'Cannot delete city linked to reel campaigns',
+      whereNull: 'deleted_at',
+      message: 'Cannot delete city linked to reels',
     },
   ],
 });

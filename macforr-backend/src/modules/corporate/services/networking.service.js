@@ -110,14 +110,26 @@ function creativeTypeFromMime(mime) {
   return null;
 }
 
+function mediaFieldsForCreative(creativeType, uri) {
+  const resolved = resolvePublicUploadUrl(uri) || uri || null;
+  if (!resolved) {
+    return {};
+  }
+
+  if (creativeType === 'image') {
+    return { mediaUri: resolved };
+  }
+
+  return { videoUri: resolved };
+}
+
 function mapReelFeedItem(row, savedReelIds, reportedReelIds = new Set()) {
-  const mediaUri = resolvePublicUploadUrl(row.video_uri) || row.video_uri;
+  const creativeType = row.creative_type || 'video';
   return {
     id: String(row.id),
     placement: 'reel',
-    videoUri: mediaUri,
-    mediaUri,
-    creativeType: row.creative_type || 'video',
+    ...mediaFieldsForCreative(creativeType, row.video_uri),
+    creativeType,
     sponsored: Boolean(row.sponsored),
     rank: row.rank != null ? Number(row.rank) : null,
     company: row.company_name,
@@ -161,28 +173,28 @@ async function loadAudienceProfile(corporate) {
 function applyActiveCampaignAudienceFilter(queryBuilder, audience) {
   const today = todayIsoDate();
 
-  return queryBuilder.andWhere(function unmatchedOrMatchingCampaign() {
-    this.whereNull('camp.id').orWhere(function matchingCampaign() {
-      this.where('camp.status', 'active')
-        .andWhere('camp.payment_status', 'paid')
+  return queryBuilder.andWhere(function unpaidOrMatchingCampaign() {
+    this.whereNull('r.payment_status').orWhere(function matchingCampaign() {
+      this.where('r.status', 'active')
+        .andWhere('r.payment_status', 'paid')
         .andWhere(function openOrCurrent() {
-          this.whereNull('camp.ends_on').orWhere('camp.ends_on', '>=', today);
+          this.whereNull('r.ends_on').orWhere('r.ends_on', '>=', today);
         })
         .andWhere(function businessTypeMatch() {
-          this.whereNull('camp.business_type')
-            .orWhere('camp.business_type', 'both')
-            .orWhere('camp.business_type', audience.businessTypeSlug || '');
+          this.whereNull('r.business_type')
+            .orWhere('r.business_type', 'both')
+            .orWhere('r.business_type', audience.businessTypeSlug || '');
         })
         .andWhere(function industryMatch() {
-          this.whereNull('camp.category_id');
+          this.whereNull('r.category_id');
           if (audience.industryId) {
-            this.orWhere('camp.category_id', audience.industryId);
+            this.orWhere('r.category_id', audience.industryId);
           }
         })
         .andWhere(function subCategoryMatch() {
-          this.whereNull('camp.subcategory_id');
+          this.whereNull('r.subcategory_id');
           if (audience.subCategoryId) {
-            this.orWhere('camp.subcategory_id', audience.subCategoryId);
+            this.orWhere('r.subcategory_id', audience.subCategoryId);
           }
         });
     });
@@ -277,24 +289,63 @@ function buildEstimate({ dailyBudget, durationDays }) {
   };
 }
 
+async function expireCompletedReelCampaigns(trx = db, corporateId = null) {
+  const today = todayIsoDate();
+  const query = trx('reels')
+    .where({ status: 'active' })
+    .whereNotNull('ends_on')
+    .andWhere('ends_on', '<', today)
+    .whereNull('deleted_at');
+
+  if (corporateId) {
+    query.andWhere({ corporate_id: corporateId });
+  }
+
+  await query.update({
+    status: 'completed',
+    rank: null,
+    updated_at: trx.fn.now(),
+  });
+}
+
+async function findActiveReelCampaign(corporateId, trx = db) {
+  const today = todayIsoDate();
+
+  return trx('reels')
+    .where({ corporate_id: corporateId, status: 'active' })
+    .whereNull('deleted_at')
+    .andWhere(function openOrCurrent() {
+      this.whereNull('ends_on').orWhere('ends_on', '>=', today);
+    })
+    .select('id', 'ends_on')
+    .first();
+}
+
 async function storedRankForCampaign(campaignId, trx = db) {
-  const row = await trx('reel_campaigns').where({ id: campaignId }).first();
+  const row = await trx('reels').where({ id: campaignId }).whereNull('deleted_at').first();
   if (!row || row.rank == null) return null;
   return Number(row.rank);
 }
 
 async function recalculateActiveReelCampaignRanks(trx = db) {
-  await trx('reel_campaigns').update({ rank: null });
+  const today = todayIsoDate();
 
-  const ranked = await trx('reel_campaigns')
+  await expireCompletedReelCampaigns(trx);
+  await trx('reels').update({ rank: null });
+
+  const ranked = await trx('reels')
     .where({ status: 'active', payment_status: 'paid' })
+    .whereNull('deleted_at')
+    .andWhere(function openOrCurrent() {
+      this.whereNull('ends_on').orWhere('ends_on', '>=', today);
+    })
     .orderBy('daily_budget', 'desc')
     .orderBy('paid_amount', 'desc')
     .orderBy('id', 'asc')
     .select('id');
 
   for (let index = 0; index < ranked.length; index += 1) {
-    await trx('reel_campaigns')
+    await trx('reels')
       .where({ id: ranked[index].id })
       .update({
         rank: index + 1,
@@ -408,13 +459,12 @@ async function listReels({ userId, query }) {
 
   let baseQuery = db('reels as r')
     .innerJoin('corporates as c', 'c.id', 'r.corporate_id')
-    .leftJoin('reel_campaigns as camp', 'camp.reel_id', 'r.id')
     .leftJoin('subcategories as sc', 'sc.id', 'c.subcategory_id')
     .leftJoin('categories as ind', 'ind.id', 'c.category_id')
     .leftJoin('users as u', 'u.id', 'c.user_id')
     .whereNull('r.deleted_at')
     .whereNull('c.deleted_at')
-    .where('r.status', 'active')
+    .whereIn('r.status', ['active'])
     .where('c.status', 'active');
 
   baseQuery = applyActiveCampaignAudienceFilter(baseQuery, audience);
@@ -430,7 +480,7 @@ async function listReels({ userId, query }) {
       'r.description as reel_description',
       'r.sponsored',
       'r.created_at',
-      'camp.rank',
+      'r.rank',
       'c.company_name',
       'c.logo_url',
       'c.description',
@@ -441,7 +491,7 @@ async function listReels({ userId, query }) {
       'u.email',
       'u.phone'
     )
-    .orderBy('camp.rank', 'asc')
+    .orderBy('r.rank', 'asc')
     .orderBy('r.id', 'desc')
     .limit(limit)
     .offset(offset);
@@ -964,11 +1014,12 @@ async function uploadReelCreative({ file, req }) {
   }
 
   const storedPath = buildNetworkingReelUrl(req, file.filename);
+  const uri = resolvePublicUploadUrl(storedPath, req) || storedPath;
 
   return {
     placement: 'reel',
     creativeType,
-    mediaUri: resolvePublicUploadUrl(storedPath, req) || storedPath,
+    ...mediaFieldsForCreative(creativeType, uri),
     storedPath,
     mimeType: file.mimetype,
     originalName: file.originalname || null,
@@ -1002,7 +1053,7 @@ async function previewReel({ userId, payload }) {
     placement: 'reel',
     step: 'preview',
     creativeType,
-    mediaUri,
+    ...mediaFieldsForCreative(creativeType, mediaUri),
     sponsored: true,
     company: corporate.company_name,
     logo: resolvePublicUploadUrl(corporate.logo_url) || corporate.logo_url,
@@ -1029,15 +1080,15 @@ async function estimateCampaign({ payload }) {
 }
 
 function mapCampaignRow(row, extras = {}) {
-  const mediaUri = resolvePublicUploadUrl(row.video_uri) || row.video_uri;
+  const creativeType = row.creative_type || 'video';
+  const reelId = String(row.id || row.reel_id);
   return {
-    id: String(row.campaign_id || row.id),
-    reelId: String(row.reel_id),
+    id: reelId,
+    reelId,
     placement: 'reel',
-    status: row.campaign_status || row.status,
-    creativeType: row.creative_type || 'video',
-    mediaUri,
-    videoUri: mediaUri,
+    status: row.status || row.campaign_status,
+    creativeType,
+    ...mediaFieldsForCreative(creativeType, row.video_uri),
     description: row.reel_description || row.description || null,
     sponsored: true,
     targeting: {
@@ -1080,14 +1131,14 @@ function mapCampaignRow(row, extras = {}) {
 async function createReelCampaign({ userId, payload, file, req }) {
   const { corporate } = await loadCorporateByUserId(userId);
 
-  const existingReelCount = await db('reels')
-    .where({ corporate_id: corporate.id })
-    .whereNull('deleted_at')
-    .count('* as count')
-    .first();
+  await expireCompletedReelCampaigns(db, corporate.id);
 
-  if (Number(existingReelCount?.count || 0) > 0) {
-    throw new AppError('You can only create one reel. Update your existing reel campaign instead.', 409);
+  const activeCampaign = await findActiveReelCampaign(corporate.id);
+  if (activeCampaign) {
+    throw new AppError(
+      'You already have an active reel. You can add another after the current campaign ends.',
+      409
+    );
   }
 
   const uploadedFile = file || pickNetworkingReelFile(req);
@@ -1146,15 +1197,6 @@ async function createReelCampaign({ userId, payload, file, req }) {
         source: 'corporate',
         sponsored: true,
         status: 'active',
-        created_by: userId,
-        updated_by: userId,
-      })
-      .returning(['id']);
-
-    const [campaign] = await trx('reel_campaigns')
-      .insert({
-        reel_id: reel.id,
-        corporate_id: corporate.id,
         business_type: businessType,
         category_id: industryId,
         subcategory_id: subCategoryId,
@@ -1171,18 +1213,19 @@ async function createReelCampaign({ userId, payload, file, req }) {
         paid_amount: estimate.payment.totalPayable,
         payment_status: 'paid',
         paid_at: trx.fn.now(),
-        status: 'active',
+        created_by: userId,
+        updated_by: userId,
       })
       .returning(['id']);
 
     await recalculateActiveReelCampaignRanks(trx);
 
-    return { reelId: reel.id, campaignId: campaign.id };
+    return { reelId: reel.id };
   });
 
   const details = await getMyReelCampaign({
     userId,
-    campaignId: created.campaignId,
+    campaignId: created.reelId,
   });
 
   return {
@@ -1194,8 +1237,9 @@ async function createReelCampaign({ userId, payload, file, req }) {
 async function updateCampaignBid({ userId, campaignId, payload }) {
   const { corporate } = await loadCorporateByUserId(userId);
   const id = parsePositiveInt(campaignId, 'campaign id');
-  const existing = await db('reel_campaigns')
+  const existing = await db('reels')
     .where({ id, corporate_id: corporate.id })
+    .whereNull('deleted_at')
     .first();
 
   if (!existing) {
@@ -1227,7 +1271,7 @@ async function updateCampaignBid({ userId, campaignId, payload }) {
   const amountDue = money(Math.max(0, estimate.payment.totalPayable - alreadyPaid));
 
   await db.transaction(async (trx) => {
-    await trx('reel_campaigns')
+    await trx('reels')
       .where({ id })
       .update({
         daily_budget: estimate.dailyBudget,
@@ -1241,6 +1285,7 @@ async function updateCampaignBid({ userId, campaignId, payload }) {
         paid_amount: money(alreadyPaid + amountDue),
         payment_status: 'paid',
         paid_at: trx.fn.now(),
+        updated_by: userId,
         updated_at: trx.fn.now(),
       });
 
@@ -1256,36 +1301,36 @@ async function updateCampaignBid({ userId, campaignId, payload }) {
 }
 
 function myCampaignsBaseQuery(corporateId) {
-  return db('reel_campaigns as camp')
-    .innerJoin('reels as r', 'r.id', 'camp.reel_id')
-    .leftJoin('categories as ind', 'ind.id', 'camp.category_id')
-    .leftJoin('subcategories as sc', 'sc.id', 'camp.subcategory_id')
-    .leftJoin('states as st', 'st.id', 'camp.state_id')
-    .leftJoin('cities as city', 'city.id', 'camp.city_id')
-    .where('camp.corporate_id', corporateId)
+  return db('reels as r')
+    .leftJoin('categories as ind', 'ind.id', 'r.category_id')
+    .leftJoin('subcategories as sc', 'sc.id', 'r.subcategory_id')
+    .leftJoin('states as st', 'st.id', 'r.state_id')
+    .leftJoin('cities as city', 'city.id', 'r.city_id')
+    .where('r.corporate_id', corporateId)
     .whereNull('r.deleted_at')
+    .whereNotNull('r.payment_status')
     .select(
-      'camp.id as campaign_id',
-      'camp.reel_id',
-      'camp.status as campaign_status',
-      'camp.business_type',
-      'camp.category_id',
-      'camp.subcategory_id',
-      'camp.state_id',
-      'camp.city_id',
-      'camp.daily_budget',
-      'camp.duration_days',
-      'camp.starts_on',
-      'camp.ends_on',
-      'camp.total_amount',
-      'camp.rank',
-      'camp.platform_fee',
-      'camp.gst_amount',
-      'camp.payable_amount',
-      'camp.paid_amount',
-      'camp.payment_status',
-      'camp.paid_at',
-      'camp.created_at',
+      'r.id',
+      'r.id as reel_id',
+      'r.status',
+      'r.business_type',
+      'r.category_id',
+      'r.subcategory_id',
+      'r.state_id',
+      'r.city_id',
+      'r.daily_budget',
+      'r.duration_days',
+      'r.starts_on',
+      'r.ends_on',
+      'r.total_amount',
+      'r.rank',
+      'r.platform_fee',
+      'r.gst_amount',
+      'r.payable_amount',
+      'r.paid_amount',
+      'r.payment_status',
+      'r.paid_at',
+      'r.created_at',
       'r.video_uri',
       'r.creative_type',
       'r.description as reel_description',
@@ -1300,17 +1345,19 @@ function myCampaignsBaseQuery(corporateId) {
 
 async function listMyReels({ userId, query }) {
   const { corporate } = await loadCorporateByUserId(userId);
+  await expireCompletedReelCampaigns(db, corporate.id);
+
   const page = Math.max(Number(query.page || 1), 1);
   const limit = Math.max(Number(query.limit || 20), 1);
   const offset = (page - 1) * limit;
 
-  const totalResult = await db('reel_campaigns as camp')
-    .innerJoin('reels as r', 'r.id', 'camp.reel_id')
-    .where('camp.corporate_id', corporate.id)
-    .whereNull('r.deleted_at')
+  const totalResult = await db('reels')
+    .where({ corporate_id: corporate.id })
+    .whereNull('deleted_at')
+    .whereNotNull('payment_status')
     .count('* as count')
     .first();
-  const rows = await myCampaignsBaseQuery(corporate.id).orderBy('camp.id', 'desc').limit(limit).offset(offset);
+  const rows = await myCampaignsBaseQuery(corporate.id).orderBy('r.id', 'desc').limit(limit).offset(offset);
 
   return {
     items: rows.map((row) => mapCampaignRow(row)),
@@ -1325,19 +1372,15 @@ async function listMyReels({ userId, query }) {
 async function getMyReelCampaign({ userId, campaignId }) {
   const { corporate } = await loadCorporateByUserId(userId);
   const id = parsePositiveInt(campaignId, 'campaign id');
-  let row = await myCampaignsBaseQuery(corporate.id).where('camp.id', id).first();
+  let row = await myCampaignsBaseQuery(corporate.id).where('r.id', id).first();
 
   if (!row) {
     throw new AppError('Reel campaign not found', 404);
   }
 
-  if (
-    row.rank == null &&
-    row.campaign_status === 'active' &&
-    row.payment_status === 'paid'
-  ) {
+  if (row.rank == null && row.status === 'active' && row.payment_status === 'paid') {
     await recalculateActiveReelCampaignRanks();
-    row = await myCampaignsBaseQuery(corporate.id).where('camp.id', id).first();
+    row = await myCampaignsBaseQuery(corporate.id).where('r.id', id).first();
   }
 
   return mapCampaignRow(row);

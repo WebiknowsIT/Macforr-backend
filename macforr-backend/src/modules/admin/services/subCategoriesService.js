@@ -47,9 +47,10 @@ const base = createLookupMasterService({
       message: 'Cannot delete subcategory linked to corporates',
     },
     {
-      table: 'reel_campaigns',
+      table: 'reels',
       column: 'subcategory_id',
-      message: 'Cannot delete subcategory linked to reel campaigns',
+      whereNull: 'deleted_at',
+      message: 'Cannot delete subcategory linked to reels',
     },
   ],
 });

@@ -5541,7 +5541,7 @@
                       ]
                     },
                     "url": "{{baseUrl}}/api/corporate/networking/reels",
-                    "description": "Upload creative and pay/submit in one call. Each corporate can create only one reel. Returns numeric rank after payment."
+                    "description": "Upload creative and pay/submit in one call. Only one active reel per corporate at a time; after endsOn you can create another. Returns numeric rank after payment."
                   }
                 },
                 {
@@ -5569,7 +5569,7 @@
                       "raw": "{\n  \"dailyBudget\": 799,\n  \"durationDays\": 7\n}"
                     },
                     "url": "{{baseUrl}}/api/corporate/networking/reels/campaigns/1/bid",
-                    "description": "Increase daily budget. New dailyBudget must be higher than the current bid. Recalculates rank for all active campaigns."
+                    "description": "Increase daily budget for an active reel (use reel id). New dailyBudget must be higher than the current bid. Recalculates rank for all active reels."
                   }
                 },
                 {
@@ -5607,7 +5607,7 @@
                     "method": "GET",
                     "header": [],
                     "url": "{{baseUrl}}/api/corporate/networking/reels/campaigns/1",
-                    "description": "Review a reel campaign owned by the logged-in corporate."
+                    "description": "Review a reel owned by the logged-in corporate. Use the reel id from pay/submit or My reel campaigns."
                   }
                 },
                 {
