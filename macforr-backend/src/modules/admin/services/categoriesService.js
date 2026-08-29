@@ -18,9 +18,10 @@ module.exports = createLookupMasterService({
       message: 'Cannot delete category linked to subcategories',
     },
     {
-      table: 'reel_campaigns',
+      table: 'reels',
       column: 'category_id',
-      message: 'Cannot delete category linked to reel campaigns',
+      whereNull: 'deleted_at',
+      message: 'Cannot delete category linked to reels',
     },
   ],
 });

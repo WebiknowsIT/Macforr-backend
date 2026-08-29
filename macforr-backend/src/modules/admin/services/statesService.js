@@ -12,9 +12,10 @@ module.exports = createLookupMasterService({
       message: 'Cannot delete state linked to cities',
     },
     {
-      table: 'reel_campaigns',
+      table: 'reels',
       column: 'state_id',
-      message: 'Cannot delete state linked to reel campaigns',
+      whereNull: 'deleted_at',
+      message: 'Cannot delete state linked to reels',
     },
   ],
 });
