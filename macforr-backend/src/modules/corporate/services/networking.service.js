@@ -173,31 +173,32 @@ async function loadAudienceProfile(corporate) {
 function applyActiveCampaignAudienceFilter(queryBuilder, audience) {
   const today = todayIsoDate();
 
-  return queryBuilder.andWhere(function unpaidOrMatchingCampaign() {
-    this.whereNull('r.payment_status').orWhere(function matchingCampaign() {
-      this.where('r.status', 'active')
-        .andWhere('r.payment_status', 'paid')
-        .andWhere(function openOrCurrent() {
-          this.whereNull('r.ends_on').orWhere('r.ends_on', '>=', today);
-        })
-        .andWhere(function businessTypeMatch() {
-          this.whereNull('r.business_type')
-            .orWhere('r.business_type', 'both')
-            .orWhere('r.business_type', audience.businessTypeSlug || '');
-        })
-        .andWhere(function industryMatch() {
-          this.whereNull('r.category_id');
-          if (audience.industryId) {
-            this.orWhere('r.category_id', audience.industryId);
-          }
-        })
-        .andWhere(function subCategoryMatch() {
-          this.whereNull('r.subcategory_id');
-          if (audience.subCategoryId) {
-            this.orWhere('r.subcategory_id', audience.subCategoryId);
-          }
-        });
-    });
+  return queryBuilder.andWhere(function activePaidReel() {
+    this.where('r.status', 'active')
+      .andWhere('r.payment_status', 'paid')
+      .andWhere(function openOrCurrent() {
+        this.whereNull('r.ends_on').orWhere('r.ends_on', '>=', today);
+      });
+
+    if (audience.businessTypeSlug) {
+      this.andWhere(function businessTypeMatch() {
+        this.whereNull('r.business_type')
+          .orWhere('r.business_type', 'both')
+          .orWhere('r.business_type', audience.businessTypeSlug);
+      });
+    }
+
+    if (audience.industryId) {
+      this.andWhere(function industryMatch() {
+        this.whereNull('r.category_id').orWhere('r.category_id', audience.industryId);
+      });
+    }
+
+    if (audience.subCategoryId) {
+      this.andWhere(function subCategoryMatch() {
+        this.whereNull('r.subcategory_id').orWhere('r.subcategory_id', audience.subCategoryId);
+      });
+    }
   });
 }
 
