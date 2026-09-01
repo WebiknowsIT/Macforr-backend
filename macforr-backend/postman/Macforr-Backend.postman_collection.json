@@ -2388,7 +2388,36 @@
                 },
                 "method": "GET",
                 "header": [],
-                "url": "{{baseUrl}}/api/investor/profile"
+                "url": "{{baseUrl}}/api/investor/profile",
+                "description": "Settings screen profile. Returns 4 blocks: personalDetails, bankAccount, dematAccount, panCard."
+              }
+            },
+            {
+              "name": "Change bank account",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{investorAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"accountNumber\": \"123456789012\",\n  \"ifsc\": \"HDFC0001234\"\n}"
+                },
+                "url": "{{baseUrl}}/api/investor/profile/bank",
+                "description": "Replace the single active bank account. Calls the same Surepass bank verification used in KYC. Requires an existing verified bank from KYC."
               }
             }
           ]

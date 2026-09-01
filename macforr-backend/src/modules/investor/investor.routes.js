@@ -1,5 +1,6 @@
 const express = require('express');
 const investorAuthController = require('./controllers/auth.controller');
+const profileController = require('./controllers/profile.controller');
 const authMiddleware = require('../../shared/middlewares/auth.middleware');
 const roleMiddleware = require('../../shared/middlewares/role.middleware');
 const signupTokenMiddleware = require('../../shared/middlewares/signupToken.middleware');
@@ -32,7 +33,8 @@ router.post('/login', investorAuthController.login);
 router.post('/forgot-mpin', investorAuthController.requestForgotMpinOtp);
 router.post('/forgot-mpin/reset', investorAuthController.resetForgotMpin);
 router.post('/refresh-token', investorAuthController.refreshToken);
-router.get('/profile', authMiddleware, investorAuthController.getProfile);
+router.get('/profile', authMiddleware, profileController.getProfile);
+router.put('/profile/bank', authMiddleware, profileController.changeBankAccount);
 router.post('/logout', authMiddleware, investorAuthController.logout);
 
 // Investor KYC (individual + company; flow from panType)

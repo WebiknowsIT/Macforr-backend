@@ -34,6 +34,25 @@ function maskAccountNumber(accountNumber) {
   return `${'X'.repeat(Math.max(digits.length - 4, 0))}${digits.slice(-4)}`;
 }
 
+function buildBankFromVerification(verification) {
+  return {
+    verified: true,
+    accountNumberMasked: maskAccountNumber(verification.accountNumber),
+    ifsc: verification.ifsc,
+    fullName: verification.fullName || null,
+    micr: verification.ifscDetails?.micr || null,
+    branch: verification.ifscDetails?.branch || null,
+    bankName: verification.ifscDetails?.bank || null,
+    city: verification.ifscDetails?.city || null,
+    state: verification.ifscDetails?.state || null,
+    impsRefNo: verification.impsRefNo || null,
+    clientId: verification.clientId || null,
+    ifscDetails: verification.ifscDetails || null,
+    source: verification.source || 'surepass',
+    verifiedAt: new Date().toISOString(),
+  };
+}
+
 function assertDigilockerClientId(clientId) {
   const normalized = String(clientId || '').trim();
 
@@ -590,55 +609,125 @@ async function uploadCoi({
   };
 }
 
-async function verifyBank({ userId, accountNumber, ifsc, context, req }) {
+async function verifyBankAccount({
+  userId,
+  accountNumber,
+  ifsc,
+  context,
+  requireKycPrerequisites = true,
+}) {
   const { investor, kycRequest, meta, flow } = await loadInvestorKycContext(userId);
 
-  if (!meta.aadhaarVerified && !investor.aadhaar) {
-    throw new AppError('Please verify Aadhaar first', 400);
-  }
+  if (requireKycPrerequisites) {
+    if (!meta.aadhaarVerified && !investor.aadhaar) {
+      throw new AppError('Please verify Aadhaar first', 400);
+    }
 
-  if (flow === 'company' && !(meta.coi?.fileUrl && meta.coi?.signatureUrl)) {
-    throw new AppError('Please upload COI and authorized person signature first', 400);
+    if (flow === 'company' && !(meta.coi?.fileUrl && meta.coi?.signatureUrl)) {
+      throw new AppError('Please upload COI and authorized person signature first', 400);
+    }
   }
 
   const verification = await surepassService.bankVerify({ accountNumber, ifsc });
-
-  const bank = {
-    verified: true,
-    accountNumberMasked: maskAccountNumber(verification.accountNumber),
-    ifsc: verification.ifsc,
-    fullName: verification.fullName || null,
-    micr: verification.ifscDetails?.micr || null,
-    branch: verification.ifscDetails?.branch || null,
-    bankName: verification.ifscDetails?.bank || null,
-    city: verification.ifscDetails?.city || null,
-    state: verification.ifscDetails?.state || null,
-    impsRefNo: verification.impsRefNo || null,
-    clientId: verification.clientId || null,
-    ifscDetails: verification.ifscDetails || null,
-    source: verification.source || 'surepass',
-    verifiedAt: new Date().toISOString(),
-  };
+  const bank = buildBankFromVerification(verification);
 
   const nextMeta = await updateKycMeta(kycRequest.id, { bank });
 
   await createAuditLog({
     userId,
     userRole: 'investor',
-    module: 'kyc',
+    module: requireKycPrerequisites ? 'kyc' : 'profile',
     action: 'update',
     status: 'success',
     referenceId: kycRequest.id,
     referenceType: 'kyc_request',
-    meta: { stage: 'bank_verified', ifsc: bank.ifsc },
+    meta: {
+      stage: requireKycPrerequisites ? 'bank_verified' : 'bank_changed',
+      ifsc: bank.ifsc,
+    },
     ipAddress: context.ipAddress,
     userAgent: context.userAgent,
+  });
+
+  return {
+    bank,
+    nextMeta,
+    investor,
+    kycRequest,
+    flow,
+  };
+}
+
+async function verifyBank({ userId, accountNumber, ifsc, context, req }) {
+  const { bank, nextMeta, investor } = await verifyBankAccount({
+    userId,
+    accountNumber,
+    ifsc,
+    context,
+    requireKycPrerequisites: true,
   });
 
   return {
     ...buildTracker(nextMeta, investor, req),
     bank,
     nextStep: KYC_STEP.DEMAT,
+  };
+}
+
+async function changeBankAccount({ userId, accountNumber, ifsc, context, req }) {
+  const { meta } = await loadInvestorKycContext(userId);
+
+  if (!meta.bank?.verified) {
+    throw new AppError('Link a bank account during KYC before changing it from profile settings', 400);
+  }
+
+  const { bank, nextMeta, investor } = await verifyBankAccount({
+    userId,
+    accountNumber,
+    ifsc,
+    context,
+    requireKycPrerequisites: false,
+  });
+
+  return {
+    bankAccount: formatBankAccountBlock(bank),
+    bank,
+    kycStatus: investor.kyc_status || 'pending',
+    currentStep: buildTracker(nextMeta, investor, req).currentStep,
+  };
+}
+
+function formatBankAccountBlock(bank) {
+  if (!bank?.verified) {
+    return {
+      key: 'bankAccount',
+      title: 'Bank Account',
+      subtitle: 'Linked bank details',
+      linked: false,
+      accountNumberMasked: null,
+      ifsc: null,
+      bankName: null,
+      branch: null,
+      fullName: null,
+      city: null,
+      state: null,
+      verifiedAt: null,
+    };
+  }
+
+  return {
+    key: 'bankAccount',
+    title: 'Bank Account',
+    subtitle: 'Linked bank details',
+    linked: true,
+    accountNumberMasked: bank.accountNumberMasked || null,
+    ifsc: bank.ifsc || null,
+    bankName: bank.bankName || null,
+    branch: bank.branch || null,
+    fullName: bank.fullName || null,
+    city: bank.city || null,
+    state: bank.state || null,
+    verifiedAt: bank.verifiedAt || null,
   };
 }
 
@@ -875,6 +964,10 @@ module.exports = {
   handleDigilockerWebhook,
   uploadCoi,
   verifyBank,
+  changeBankAccount,
+  formatBankAccountBlock,
   verifyDemat,
   saveProfile,
+  parseMeta,
+  loadInvestorKycContext,
 };
