@@ -2442,7 +2442,7 @@
                 "method": "GET",
                 "header": [],
                 "url": {
-                  "raw": "{{baseUrl}}/api/investor/unlisted-shares?type=unlisted_share&page=1&limit=20",
+                  "raw": "{{baseUrl}}/api/investor/unlisted-shares?type=unlisted_share&search=tech&page=1&limit=20",
                   "host": [
                     "{{baseUrl}}"
                   ],
@@ -2457,6 +2457,11 @@
                       "value": "unlisted_share"
                     },
                     {
+                      "key": "search",
+                      "value": "tech",
+                      "description": "Search by share name or company name (aliases: q, name)"
+                    },
+                    {
                       "key": "page",
                       "value": "1"
                     },
@@ -2465,7 +2470,8 @@
                       "value": "20"
                     }
                   ]
-                }
+                },
+                "description": "List active unlisted shares. Use search, q, or name to filter by share/company name (case-insensitive partial match)."
               }
             },
             {

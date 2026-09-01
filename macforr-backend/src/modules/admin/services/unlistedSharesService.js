@@ -135,7 +135,7 @@ async function validateUnlistedSharePayload(payload, { isUpdate = false, existin
 async function listUnlistedShares({ query }) {
   const page = Math.max(Number(query.page || 1), 1);
   const limit = Math.max(Number(query.limit || 10), 1);
-  const search = String(query.search || '').trim().toLowerCase();
+  const search = String(query.search || query.q || query.name || '').trim().toLowerCase();
   const status = String(query.status || '').trim();
   const type = String(query.type || '').trim();
   const companyId = Number(query.companyId || query.company_id || 0);
@@ -146,8 +146,7 @@ async function listUnlistedShares({ query }) {
   if (search) {
     baseQuery = baseQuery.andWhere(function () {
       this.whereRaw('LOWER(a.name) like ?', [`%${search}%`])
-        .orWhereRaw('LOWER(c.name) like ?', [`%${search}%`])
-        .orWhereRaw('LOWER(s.name) like ?', [`%${search}%`]);
+        .orWhereRaw('LOWER(c.name) like ?', [`%${search}%`]);
     });
   }
 
@@ -200,6 +199,7 @@ async function listUnlistedShares({ query }) {
 
   return {
     filters: { types: UNLISTED_SHARE_TYPES, statuses: UNLISTED_SHARE_STATUSES },
+    search: search || null,
     items: rows.map((row) => formatUnlistedShareRow(row)),
     pagination: {
       page,
