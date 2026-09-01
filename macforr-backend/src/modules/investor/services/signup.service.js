@@ -8,7 +8,7 @@ const emailService = require('../../../shared/services/email.service');
 const surepassService = require('../../../shared/services/surepass.service');
 const authService = require('../../auth/auth.service');
 const { validateMpinPair } = require('../../../shared/utils/mpin');
-const { resolvePanEntity } = require('../../../shared/utils/pan');
+const { validatePan } = require('../../../shared/utils/pan');
 const {
   isAuthDevBypassEnabled,
   matchesDevOtp,
@@ -632,11 +632,8 @@ async function submitPan({ userId, fullName, pan, dob, context }) {
     throw new AppError('pan is required', 400);
   }
 
-  const panEntity = resolvePanEntity(pan);
-  let panVerification = null;
-  let verifiedFullName = fullName ? String(fullName).trim() : null;
+  const normalizedPan = validatePan(pan);
   let verifiedDob = null;
-  let cin = null;
 
   if (dob) {
     const parsedDob = new Date(dob);
@@ -646,29 +643,16 @@ async function submitPan({ userId, fullName, pan, dob, context }) {
     verifiedDob = parsedDob.toISOString().slice(0, 10);
   }
 
-  if (panEntity.panType === 'individual') {
-    if (!verifiedFullName) {
-      throw new AppError('fullName is required for individual PAN verification', 400);
-    }
+  const panVerification = await surepassService.panComprehensiveVerify({
+    pan: normalizedPan,
+    fullName: fullName ? String(fullName).trim() : null,
+    dob: verifiedDob,
+  });
 
-    if (!verifiedDob) {
-      throw new AppError('dob is required for individual PAN verification', 400);
-    }
-
-    panVerification = await surepassService.panVerify({
-      pan: panEntity.pan,
-      fullName: verifiedFullName,
-      dob: verifiedDob,
-    });
-
-    verifiedFullName = panVerification.fullName || verifiedFullName;
-    verifiedDob = panVerification.dob || verifiedDob;
-  } else {
-    panVerification = await surepassService.panToCin(panEntity.pan);
-    cin = panVerification.cin || null;
-    verifiedFullName =
-      verifiedFullName || panVerification.companyName || user.name || 'Pending';
-  }
+  const { panType, panCategory } = panVerification;
+  const cin = panVerification.cin || null;
+  const verifiedFullName = panVerification.fullName || fullName || user.name || 'Pending';
+  verifiedDob = panVerification.dob || verifiedDob;
 
   const trimmedName = verifiedFullName || user.name || 'Pending';
   const { firstName, middleName, lastName } = splitFullName(trimmedName);
@@ -692,8 +676,8 @@ async function submitPan({ userId, fullName, pan, dob, context }) {
         first_name: firstName,
         middle_name: middleName,
         last_name: lastName,
-        pan: panEntity.pan,
-        pan_type: panEntity.panType,
+        pan: normalizedPan,
+        pan_type: panType,
         cin,
         dob: verifiedDob,
         status: 'active',
@@ -717,8 +701,8 @@ async function submitPan({ userId, fullName, pan, dob, context }) {
     referenceType: 'user',
     meta: {
       stage: 'investor_signup_completed',
-      panType: panEntity.panType,
-      panCategory: panEntity.panCategory,
+      panType,
+      panCategory,
       cin,
       source: panVerification?.source || null,
     },
@@ -736,12 +720,12 @@ async function submitPan({ userId, fullName, pan, dob, context }) {
     nextStep: 'completed',
     referralCode,
     isMpinSet: true,
-    pan: panEntity.pan,
-    panType: panEntity.panType,
-    panCategory: panEntity.panCategory,
-    nextFlow: panEntity.nextFlow,
+    pan: normalizedPan,
+    panType,
+    panCategory,
+    nextFlow: panType,
     cin,
-    companyName: panEntity.panType === 'company' ? panVerification?.companyName || null : null,
+    companyName: panType === 'company' ? panVerification?.companyName || null : null,
     panVerified: true,
     panDetails: panVerification,
   };
