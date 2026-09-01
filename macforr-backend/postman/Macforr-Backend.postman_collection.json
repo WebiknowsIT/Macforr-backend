@@ -1628,10 +1628,10 @@
                 ],
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"fullName\": \"Jane Doe\",\n  \"pan\": \"ABCPG1234H\",\n  \"dob\": \"1990-01-15\"\n}"
+                  "raw": "{\n  \"pan\": \"ABCPG1234H\"\n}"
                 },
                 "url": "{{baseUrl}}/api/investor/signup/pan",
-                "description": "Final signup step. 4th PAN char routes verification: P → Surepass /api/v1/pan/pan-verify (requires fullName + dob); C/others → /api/v1/corporate/pan-to-cin (same as Corporate onboarding). Response: panType, nextFlow, cin (company), panDetails. Examples: ABCPG1234H individual, AAACM3484F company. Dev: SUREPASS_MOCK=true uses fixtures."
+                "description": "Final signup step. Calls Surepass PAN Comprehensive API with pan only. API category determines individual vs company flow (no manual PAN-type detection). Optional fullName/dob can be sent to cross-check individual PAN details. Response: panType, nextFlow, cin (company), panDetails. Examples: ABCPG1234H individual, AAMCM3175B company. Dev: SUREPASS_MOCK=true uses fixtures."
               },
               "event": [
                 {
@@ -1672,6 +1672,24 @@
           "name": "Auth",
           "description": "Login, token refresh, and logout. Save investorAccessToken and investorRefreshToken from login response.",
           "item": [
+            {
+              "name": "Check user exists",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"identifier\": \"investor@example.com\"\n}"
+                },
+                "url": "{{baseUrl}}/api/investor/check-user",
+                "description": "Pre-login check. Pass email OR mobile as identifier (also accepts email or phone fields). Returns message \"User found\" with data.exists=true when a completed investor account exists, otherwise \"User not available\" with data.exists=false."
+              }
+            },
             {
               "name": "Login — M-PIN",
               "request": {
@@ -2932,6 +2950,24 @@
           "description": "Login, token refresh, and logout. Save accessToken and refreshToken from login response.",
           "item": [
             {
+              "name": "Check user exists",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"identifier\": \"signupcorp@test.com\"\n}"
+                },
+                "url": "{{baseUrl}}/api/corporate/check-user",
+                "description": "Pre-login check. Pass email OR mobile as identifier (also accepts email or phone fields). Returns message \"User found\" with data.exists=true when a completed corporate account exists, otherwise \"User not available\" with data.exists=false."
+              }
+            },
+            {
               "name": "Login — M-PIN",
               "request": {
                 "method": "POST",
@@ -3527,7 +3563,7 @@
             },
             {
               "name": "1. PAN Verification",
-              "description": "Step 1 of 7. Surepass pan-to-cin.",
+              "description": "Step 1 of 7. Surepass PAN Comprehensive (category=company), or skip with isNri=true for NRI corporates.",
               "item": [
                 {
                   "name": "Verify company PAN",
@@ -3551,10 +3587,38 @@
                     ],
                     "body": {
                       "mode": "raw",
-                      "raw": "{\n  \"pan\": \"AAACM3484F\",\n  \"isSebiRegistered\": false\n}"
+                      "raw": "{\n  \"pan\": \"AAMCM3175B\",\n  \"isNri\": false\n}"
                     },
                     "url": "{{baseUrl}}/api/corporate/onboarding/pan/verify",
-                    "description": "Calls Surepass PAN-to-CIN. Optional isSebiRegistered matches the checkbox. Returns companyName, cin, and the 4-step onboarding tracker."
+                    "description": "Calls Surepass PAN Comprehensive API when isNri=false. Returns companyName, cin (via follow-up PAN-to-CIN when category=company), panType, and the onboarding tracker."
+                  }
+                },
+                {
+                  "name": "Continue as NRI (skip PAN)",
+                  "request": {
+                    "auth": {
+                      "type": "bearer",
+                      "bearer": [
+                        {
+                          "key": "token",
+                          "value": "{{corporateAccessToken}}",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "method": "POST",
+                    "header": [
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      }
+                    ],
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"isNri\": true\n}"
+                    },
+                    "url": "{{baseUrl}}/api/corporate/onboarding/pan/verify",
+                    "description": "NRI corporate flow. Skips PAN Comprehensive and later CIN/company-details verification. Sets corporates.is_nri=true and marks pan + company verification complete."
                   }
                 }
               ]

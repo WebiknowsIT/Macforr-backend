@@ -1,11 +1,13 @@
 const AppError = require('../errors/AppError');
 const dns = require('dns');
+const { resolvePanTypeFromCategory, validatePan } = require('../utils/pan');
 
 dns.setDefaultResultOrder('ipv4first');
 
 const DEFAULT_BASE_URL = 'https://sandbox.surepass.app';
 const PAN_TO_CIN_PATH = '/api/v1/corporate/pan-to-cin';
 const PAN_VERIFY_PATH = '/api/v1/pan/pan-verify';
+const PAN_COMPREHENSIVE_PATH = '/api/v1/pan/pan-comprehensive';
 
 function getConfig() {
   return {
@@ -34,7 +36,7 @@ function logSurepassMockWarning() {
   }
 
   console.warn(
-    '[SUREPASS_MOCK] ON — PAN verify, PAN-to-CIN, bank verify, pull-KRA, Digilocker, and CIN company-details use local fixtures (disabled when NODE_ENV=production)'
+    '[SUREPASS_MOCK] ON — PAN comprehensive, PAN-to-CIN, bank verify, pull-KRA, Digilocker, and CIN company-details use local fixtures (disabled when NODE_ENV=production)'
   );
 }
 
@@ -55,6 +57,76 @@ const MOCK_PAN_VERIFY_PAYLOAD = {
     name_match: true,
     status: 'valid',
     category: 'Individual',
+  },
+  status_code: 200,
+  success: true,
+  message: null,
+  message_code: 'success',
+};
+
+const MOCK_PAN_COMPREHENSIVE_INDIVIDUAL_PAYLOAD = {
+  data: {
+    client_id: 'pan_comprehensive_mock_individual',
+    pan_number: 'ABCPG1234H',
+    full_name: 'JANE DOE',
+    full_name_split: ['', 'JANE', 'DOE'],
+    masked_aadhaar: 'XXXXXXXX1234',
+    address: {
+      line_1: '',
+      line_2: '',
+      street_name: '',
+      zip: '',
+      city: '',
+      state: '',
+      country: '',
+      full: '',
+    },
+    email: null,
+    phone_number: null,
+    gender: 'female',
+    dob: '1990-01-15',
+    input_dob: null,
+    aadhaar_linked: true,
+    dob_verified: true,
+    dob_check: true,
+    category: 'individual',
+    status: 'valid',
+    less_info: false,
+  },
+  status_code: 200,
+  success: true,
+  message: null,
+  message_code: 'success',
+};
+
+const MOCK_PAN_COMPREHENSIVE_COMPANY_PAYLOAD = {
+  data: {
+    client_id: 'pan_comprehensive_mock_company',
+    pan_number: 'AAMCM3175B',
+    full_name: 'DAWNTECH ELECTRONICS PRIVATE LIMITED',
+    full_name_split: ['', '', 'DAWNTECH ELECTRONICS PRIVATE LIMITED'],
+    masked_aadhaar: null,
+    address: {
+      line_1: '',
+      line_2: '',
+      street_name: '',
+      zip: '',
+      city: '',
+      state: '',
+      country: '',
+      full: '',
+    },
+    email: null,
+    phone_number: null,
+    gender: '',
+    dob: '2018-12-21',
+    input_dob: null,
+    aadhaar_linked: null,
+    dob_verified: false,
+    dob_check: false,
+    category: 'company',
+    status: 'valid',
+    less_info: true,
   },
   status_code: 200,
   success: true,
@@ -188,6 +260,17 @@ function stubPanVerify({ pan, fullName, dob }) {
   payload.data.full_name = String(fullName || payload.data.full_name).trim().toUpperCase();
   payload.data.dob = dob || payload.data.dob;
   return withMockSource(parsePanVerify(payload, pan));
+}
+
+function stubPanComprehensive(panNumber, options = {}) {
+  const normalizedPan = String(panNumber || '').trim().toUpperCase();
+  const isIndividual = normalizedPan.charAt(3) === 'P';
+  const template = isIndividual
+    ? MOCK_PAN_COMPREHENSIVE_INDIVIDUAL_PAYLOAD
+    : MOCK_PAN_COMPREHENSIVE_COMPANY_PAYLOAD;
+  const payload = JSON.parse(JSON.stringify(template));
+  payload.data.pan_number = normalizedPan;
+  return withMockSource(parsePanComprehensive(payload, normalizedPan, options));
 }
 
 function firstString(...values) {
@@ -411,6 +494,123 @@ function parsePanVerify(payload, panNumber) {
     source: 'surepass',
     clientId: record.client_id || null,
   };
+}
+
+function normalizeCompareName(value) {
+  return String(value || '').trim().toUpperCase().replace(/\s+/g, ' ');
+}
+
+function normalizeCompareDate(value) {
+  if (!value) {
+    return null;
+  }
+
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) {
+    return null;
+  }
+
+  return parsed.toISOString().slice(0, 10);
+}
+
+function parsePanComprehensive(payload, panNumber, { fullName, dob } = {}) {
+  if (typeof payload?.result === 'string' && payload.result.trim()) {
+    throw new AppError(payload.result.trim(), 422);
+  }
+
+  const record = extractRecord(payload);
+  const resolvedPan = firstString(record.pan_number, record.pan, panNumber);
+  const fullNameFromApi = firstString(
+    record.full_name,
+    record.name,
+    record.registered_name,
+    record.full_name_as_per_pan
+  );
+
+  if (!fullNameFromApi && !resolvedPan) {
+    throw new AppError(payload?.message || 'No PAN record found', 422);
+  }
+
+  const status = firstString(record.status, 'valid');
+  if (status && status.toLowerCase() !== 'valid') {
+    throw new AppError(`PAN status is ${status}`, 422);
+  }
+
+  const category = firstString(record.category, record.pan_type, 'individual');
+  const { panType, panCategory } = resolvePanTypeFromCategory(category);
+  const dobFromApi = normalizeCompareDate(firstString(record.dob, record.date_of_birth));
+
+  if (fullName) {
+    const providedName = normalizeCompareName(fullName);
+    const apiName = normalizeCompareName(fullNameFromApi);
+
+    if (providedName && apiName && providedName !== apiName) {
+      throw new AppError('PAN name does not match the provided full name', 422);
+    }
+  }
+
+  if (dob) {
+    const providedDob = normalizeCompareDate(dob);
+    if (providedDob && dobFromApi && providedDob !== dobFromApi) {
+      throw new AppError('PAN date of birth does not match the provided DOB', 422);
+    }
+  }
+
+  return {
+    pan: resolvedPan,
+    fullName: fullNameFromApi,
+    dob: dobFromApi,
+    category,
+    panType,
+    panCategory,
+    companyName: panType === 'company' ? fullNameFromApi : null,
+    cin: null,
+    aadhaarLinked:
+      record.aadhaar_linked === undefined ? null : Boolean(record.aadhaar_linked),
+    status,
+    lessInfo: record.less_info === undefined ? null : Boolean(record.less_info),
+    source: 'surepass',
+    clientId: record.client_id || null,
+    raw: record,
+  };
+}
+
+async function enrichCompanyPanWithCin(result) {
+  if (result.panType !== 'company') {
+    return result;
+  }
+
+  try {
+    const cinDetails = await panToCin(result.pan);
+    return {
+      ...result,
+      cin: cinDetails.cin || result.cin || null,
+      companyName: cinDetails.companyName || result.companyName || result.fullName,
+    };
+  } catch (error) {
+    return result;
+  }
+}
+
+async function panComprehensiveVerify({ pan, fullName, dob }) {
+  const normalizedPan = validatePan(pan);
+  const options = { fullName, dob };
+
+  let result;
+  if (canUseStub()) {
+    result = stubPanComprehensive(normalizedPan, options);
+  } else {
+    const payload = await surepassRequest({
+      path: PAN_COMPREHENSIVE_PATH,
+      body: { id_number: normalizedPan },
+      errorMessage: 'Unable to reach PAN verification service',
+    });
+
+    result = parsePanComprehensive(payload, normalizedPan, options);
+    result.source = 'surepass';
+  }
+
+  return enrichCompanyPanWithCin(result);
 }
 
 async function panVerify({ pan, fullName, dob }) {
@@ -816,6 +1016,7 @@ async function pullKra({ pan, dob }) {
 module.exports = {
   panToCin,
   panVerify,
+  panComprehensiveVerify,
   companyDetails,
   bankVerify,
   pullKra,

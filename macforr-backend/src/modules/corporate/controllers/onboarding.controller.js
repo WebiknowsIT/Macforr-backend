@@ -22,22 +22,18 @@ const getStatus = asyncHandler(async (req, res) => {
 
 const verifyPan = asyncHandler(async (req, res) => {
   const pan = req.body.pan || req.body.pan_number;
-  const isSebiRegistered = req.body.isSebiRegistered ?? req.body.is_sebi_registered;
-
-  if (!pan) {
-    throw new AppError('pan is required', 400);
-  }
+  const isNri = req.body.isNri ?? req.body.is_nri ?? req.body.isSebiRegistered ?? req.body.is_sebi_registered;
 
   const data = await onboardingService.verifyPan({
     userId: req.user.id,
     pan,
-    isSebiRegistered,
+    isNri,
     context: buildRequestContext(req),
   });
 
   res.json({
     success: true,
-    message: 'PAN verified successfully',
+    message: data.isNri ? 'NRI onboarding selected — PAN and company verification skipped' : 'PAN verified successfully',
     data,
   });
 });

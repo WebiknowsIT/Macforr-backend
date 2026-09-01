@@ -63,6 +63,10 @@ function parseBoolean(value) {
   return false;
 }
 
+function isNriCorporate(corporate, meta = {}) {
+  return Boolean(corporate?.is_nri || meta.isNri || meta.isSebiRegistered);
+}
+
 function parseMeta(meta) {
   if (!meta) return {};
   if (typeof meta === 'object') return meta;
@@ -552,7 +556,7 @@ function buildTrackerFromContext(corporate, meta) {
   return {
     ...buildOnboardingTracker({
       kycStep: corporate.kyc_step,
-      panVerified: Boolean(meta.panVerified || corporate.pan),
+      panVerified: Boolean(meta.panVerified || corporate.pan || isNriCorporate(corporate, meta)),
       ownerComplete: owner.complete,
       documentsComplete: getDocumentsCompletion(meta),
       profileMediaComplete: getProfileMediaCompletion(meta),
@@ -677,8 +681,8 @@ async function getStatus({ userId, req }) {
     pan: corporate.pan || null,
     cin: corporate.cin || panDetails.cin || null,
     companyName: panDetails.companyName || (corporate.company_name === 'Pending' ? null : corporate.company_name),
-    isSebiRegistered: Boolean(corporate.is_sebi_registered),
-    panVerified: Boolean(meta.panVerified || corporate.pan),
+    isNri: isNriCorporate(corporate, meta),
+    panVerified: Boolean(meta.panVerified || corporate.pan || isNriCorporate(corporate, meta)),
     panDetails,
     authorizedPerson: meta.authorizedPerson || null,
     aadhaarVerified: Boolean(meta.aadhaarVerified || corporate.aadhaar_masked),
@@ -701,14 +705,75 @@ async function getStatus({ userId, req }) {
   };
 }
 
-async function verifyPan({ userId, pan, isSebiRegistered = false, context }) {
+async function verifyPan({ userId, pan, isNri = false, context }) {
   const { corporate, kycRequest } = await loadCorporateContext(userId);
   assertOnboardingEditable(corporate, kycRequest);
 
-  const normalizedPan = validatePan(pan);
-  const panDetails = await surepassService.panToCin(normalizedPan);
+  const nri = parseBoolean(isNri);
   const nextStep = Math.max(corporate.kyc_step, KYC_STEP.PAN);
-  const sebiRegistered = parseBoolean(isSebiRegistered);
+
+  if (nri) {
+    await db('corporates')
+      .where({ id: corporate.id })
+      .update({
+        is_nri: true,
+        kyc_step: nextStep,
+        updated_at: db.fn.now(),
+      });
+
+    await updateKycMeta(kycRequest.id, {
+      isNri: true,
+      panVerified: true,
+      panSkipped: true,
+      companyDetailsVerified: true,
+      companyDetailsSkipped: true,
+      panVerifiedAt: new Date().toISOString(),
+      companyDetailsVerifiedAt: new Date().toISOString(),
+    });
+
+    await createAuditLog({
+      userId,
+      userRole: 'corporate',
+      module: 'onboarding',
+      action: 'update',
+      status: 'success',
+      referenceId: kycRequest.id,
+      referenceType: 'kyc_request',
+      meta: { stage: 'pan_skipped_nri', isNri: true },
+      ipAddress: context.ipAddress,
+      userAgent: context.userAgent,
+    });
+
+    return {
+      ...buildOnboardingTracker({
+        kycStep: nextStep,
+        panVerified: true,
+        ownerComplete: false,
+        documentsComplete: false,
+      }),
+      isNri: true,
+      panVerified: true,
+      panSkipped: true,
+      companyDetailsVerified: true,
+      companyDetailsSkipped: true,
+      pan: null,
+      cin: null,
+      companyName: null,
+      panDetails: null,
+    };
+  }
+
+  if (!pan) {
+    throw new AppError('pan is required unless isNri is true', 400);
+  }
+
+  const normalizedPan = validatePan(pan);
+  const panDetails = await surepassService.panComprehensiveVerify({ pan: normalizedPan });
+
+  if (panDetails.panType !== 'company') {
+    throw new AppError('Corporate onboarding requires a company PAN', 422);
+  }
+
   const panCompanyName = panDetails.companyName
     ? String(panDetails.companyName).trim()
     : null;
@@ -734,7 +799,7 @@ async function verifyPan({ userId, pan, isSebiRegistered = false, context }) {
       .update({
         pan: normalizedPan,
         cin: panDetails.cin || corporate.cin || null,
-        is_sebi_registered: sebiRegistered,
+        is_nri: false,
         company_name:
           shouldReplacePendingCompanyName && panCompanyName
             ? panCompanyName
@@ -770,9 +835,10 @@ async function verifyPan({ userId, pan, isSebiRegistered = false, context }) {
   });
 
   await updateKycMeta(kycRequest.id, {
+    isNri: false,
     panVerified: true,
+    panSkipped: false,
     panDetails,
-    isSebiRegistered: sebiRegistered,
     panVerifiedAt: new Date().toISOString(),
   });
 
@@ -804,13 +870,17 @@ async function verifyPan({ userId, pan, isSebiRegistered = false, context }) {
     pan: normalizedPan,
     cin: panDetails.cin || null,
     companyName: panDetails.companyName || null,
-    isSebiRegistered: sebiRegistered,
+    isNri: false,
     panVerified: true,
     panDetails,
   };
 }
 
 function assertPanVerified(corporate, meta) {
+  if (isNriCorporate(corporate, meta)) {
+    return;
+  }
+
   if (!corporate.pan && !meta.panVerified) {
     throw new AppError('Please complete PAN verification first', 400);
   }
@@ -1182,7 +1252,11 @@ function assertOwnerComplete(corporate, meta) {
   }
 }
 
-function assertCinVerified(meta) {
+function assertCinVerified(meta, corporate = {}) {
+  if (isNriCorporate(corporate, meta)) {
+    return;
+  }
+
   if (!meta.companyDetailsVerified) {
     throw new AppError('Please verify CIN first', 400);
   }
@@ -1262,10 +1336,13 @@ async function formatOrganizationDocuments(corporate, meta, req) {
   const documents = await listOrganizationDocuments(corporate.id, req);
 
   return {
-    cinVerified: Boolean(meta.companyDetailsVerified),
+    cinVerified: Boolean(meta.companyDetailsVerified || isNriCorporate(corporate, meta)),
     complete: getDocumentsCompletion(meta),
     documentTypes: ORGANIZATION_DOCUMENT_TYPES,
-    companyDetails: meta.companyDetailsVerified ? formatCompanyDetails(corporate) : null,
+    companyDetails:
+      meta.companyDetailsVerified && !isNriCorporate(corporate, meta)
+        ? formatCompanyDetails(corporate)
+        : null,
     documents,
   };
 }
@@ -1277,6 +1354,16 @@ async function verifyCin({ userId, cin, context }) {
   const meta = parseMeta(kycRequest.meta);
   assertPanVerified(corporate, meta);
   assertOwnerComplete(corporate, meta);
+
+  if (isNriCorporate(corporate, meta)) {
+    return {
+      ...buildTrackerFromContext(corporate, meta),
+      isNri: true,
+      cinVerified: true,
+      skipped: true,
+      organizationDocuments: await formatOrganizationDocuments(corporate, meta, null),
+    };
+  }
 
   if (!cin && !corporate.cin) {
     throw new AppError('cin is required', 400);
@@ -1397,7 +1484,7 @@ async function uploadOrganizationDocument({ userId, file, documentType, label, r
 
   const meta = parseMeta(kycRequest.meta);
   assertOwnerComplete(corporate, meta);
-  assertCinVerified(meta);
+  assertCinVerified(meta, corporate);
 
   const type = String(documentType || '').trim().toLowerCase();
   const typeConfig = ORGANIZATION_DOCUMENT_TYPES.find((item) => item.key === type);
@@ -1520,7 +1607,7 @@ async function completeOrganizationDocuments({ userId, context }) {
 
   const meta = parseMeta(kycRequest.meta);
   assertOwnerComplete(corporate, meta);
-  assertCinVerified(meta);
+  assertCinVerified(meta, corporate);
 
   const nextStep = Math.max(corporate.kyc_step, KYC_STEP.DOCUMENTS);
 

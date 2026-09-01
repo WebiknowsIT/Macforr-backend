@@ -46,9 +46,33 @@ function resolvePanEntity(pan) {
   };
 }
 
+function resolvePanTypeFromCategory(category) {
+  const normalized = String(category || '').trim().toLowerCase();
+
+  if (normalized === 'individual' || normalized === 'person') {
+    return {
+      panType: 'individual',
+      panCategory: 'person',
+    };
+  }
+
+  if (normalized === 'company') {
+    return {
+      panType: 'company',
+      panCategory: 'company',
+    };
+  }
+
+  return {
+    panType: 'company',
+    panCategory: PAN_CATEGORY_BY_CODE[normalized.toUpperCase()] || 'other',
+  };
+}
+
 module.exports = {
   PAN_CATEGORY_BY_CODE,
   normalizePan,
   validatePan,
   resolvePanEntity,
+  resolvePanTypeFromCategory,
 };
