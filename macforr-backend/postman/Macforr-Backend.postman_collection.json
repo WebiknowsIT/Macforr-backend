@@ -1673,6 +1673,24 @@
           "description": "Login, token refresh, and logout. Save investorAccessToken and investorRefreshToken from login response.",
           "item": [
             {
+              "name": "Check user exists",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"identifier\": \"investor@example.com\"\n}"
+                },
+                "url": "{{baseUrl}}/api/investor/check-user",
+                "description": "Pre-login check. Pass email OR mobile as identifier (also accepts email or phone fields). Returns message \"User found\" with data.exists=true when a completed investor account exists, otherwise \"User not available\" with data.exists=false."
+              }
+            },
+            {
               "name": "Login — M-PIN",
               "request": {
                 "method": "POST",
@@ -2931,6 +2949,24 @@
           "name": "Auth",
           "description": "Login, token refresh, and logout. Save accessToken and refreshToken from login response.",
           "item": [
+            {
+              "name": "Check user exists",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"identifier\": \"signupcorp@test.com\"\n}"
+                },
+                "url": "{{baseUrl}}/api/corporate/check-user",
+                "description": "Pre-login check. Pass email OR mobile as identifier (also accepts email or phone fields). Returns message \"User found\" with data.exists=true when a completed corporate account exists, otherwise \"User not available\" with data.exists=false."
+              }
+            },
             {
               "name": "Login — M-PIN",
               "request": {

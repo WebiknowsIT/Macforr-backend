@@ -824,6 +824,55 @@ async function corporateMpinLogin({ identifier, mpin, context }) {
   });
 }
 
+const SIGNUP_COMPLETED_STEP = 6;
+
+async function isLoginEligibleUser(user) {
+  if (!user || user.status !== 'active') {
+    return false;
+  }
+
+  if (user.role === 'investor') {
+    const investor = await db('investors')
+      .where({ user_id: user.id })
+      .whereNull('deleted_at')
+      .first();
+
+    return Boolean(investor && investor.signup_step >= SIGNUP_COMPLETED_STEP);
+  }
+
+  if (user.role === 'corporate') {
+    const corporate = await db('corporates')
+      .where({ user_id: user.id })
+      .whereNull('deleted_at')
+      .first();
+
+    return Boolean(corporate && corporate.signup_step >= SIGNUP_COMPLETED_STEP);
+  }
+
+  return false;
+}
+
+async function checkUserExists({ identifier, email, phone, role }) {
+  const loginIdentifier = identifier || email || phone;
+  const normalizedRole = String(role || '').trim().toLowerCase();
+
+  if (!loginIdentifier) {
+    throw new AppError('identifier (email or mobile) is required', 400);
+  }
+
+  if (!OTP_ROLES.includes(normalizedRole)) {
+    throw new AppError('Role must be investor or corporate', 400);
+  }
+
+  const user = await findUserByIdentifier(loginIdentifier, [normalizedRole]);
+  const exists = user ? await isLoginEligibleUser(user) : false;
+
+  return {
+    exists,
+    identifierType: isEmail(loginIdentifier) ? 'email' : 'phone',
+  };
+}
+
 async function getProfile(userId) {
   const user = await db('users')
     .where({ id: userId })
@@ -1336,6 +1385,7 @@ async function issueUserSession(user, context) {
 module.exports = {
   adminLogin,
   changePassword,
+  checkUserExists,
   corporateMpinLogin,
   getProfile,
   investorMpinLogin,

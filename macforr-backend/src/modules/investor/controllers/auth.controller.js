@@ -10,6 +10,26 @@ function buildRequestContext(req) {
   };
 }
 
+const checkUserExists = asyncHandler(async (req, res) => {
+  const { identifier, email, phone } = req.body;
+  const loginIdentifier = identifier || email || phone;
+
+  if (!loginIdentifier) {
+    throw new AppError('identifier (email or mobile) is required', 400);
+  }
+
+  const data = await authService.checkUserExists({
+    identifier: loginIdentifier,
+    role: 'investor',
+  });
+
+  res.json({
+    success: true,
+    message: data.exists ? 'User found' : 'User not available',
+    data,
+  });
+});
+
 const login = asyncHandler(async (req, res) => {
   const { identifier, email, phone, mpin } = req.body;
   const loginIdentifier = identifier || email || phone;
@@ -122,6 +142,7 @@ const logout = asyncHandler(async (req, res) => {
 });
 
 module.exports = {
+  checkUserExists,
   getProfile,
   login,
   logout,

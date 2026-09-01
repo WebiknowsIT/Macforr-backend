@@ -84,6 +84,7 @@ router.post('/signup/verify-email-otp', signupTokenMiddleware, signupController.
 router.post('/signup/mpin', signupTokenMiddleware, signupController.setMpin);
 router.get('/signup/status', signupTokenMiddleware, signupController.getSignupStatus);
 
+router.post('/check-user', corporateAuthController.checkUserExists);
 router.post('/login', corporateAuthController.login);
 router.post('/forgot-mpin', corporateAuthController.requestForgotMpinOtp);
 router.post('/forgot-mpin/reset', corporateAuthController.resetForgotMpin);
