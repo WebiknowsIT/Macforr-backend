@@ -54,7 +54,115 @@ async function loadPricingTiers(unlistedShareId) {
     .orderBy('min_qty', 'asc');
 }
 
-function formatUnlistedShareRow(row, pricingTiers = null) {
+function flattenShareholdingPatternInput(patterns = []) {
+  if (!Array.isArray(patterns)) {
+    return [];
+  }
+
+  const rows = [];
+
+  patterns.forEach((entry, entryIndex) => {
+    if (entry?.items && Array.isArray(entry.items)) {
+      const fiscalYear = String(entry.fiscalYear || entry.fiscal_year || '').trim();
+      if (!fiscalYear) {
+        return;
+      }
+
+      entry.items.forEach((item, itemIndex) => {
+        const category = String(item.category || '').trim();
+        const percentage = Number(item.percentage);
+        if (!category || !Number.isFinite(percentage)) {
+          return;
+        }
+
+        rows.push({
+          fiscal_year: fiscalYear,
+          category,
+          percentage,
+          sort_order: Number(item.sortOrder ?? item.sort_order ?? itemIndex),
+        });
+      });
+      return;
+    }
+
+    const fiscalYear = String(entry.fiscalYear || entry.fiscal_year || '').trim();
+    const category = String(entry.category || '').trim();
+    const percentage = Number(entry.percentage);
+
+    if (!fiscalYear || !category || !Number.isFinite(percentage)) {
+      return;
+    }
+
+    rows.push({
+      fiscal_year: fiscalYear,
+      category,
+      percentage,
+      sort_order: Number(entry.sortOrder ?? entry.sort_order ?? entryIndex),
+    });
+  });
+
+  return rows.filter((row) => row.percentage >= 0 && row.percentage <= 100);
+}
+
+async function syncShareholdingPatterns(trx, unlistedShareId, patterns) {
+  await trx('unlisted_share_shareholding_patterns')
+    .where({ unlisted_share_id: unlistedShareId })
+    .del();
+
+  const mapped = flattenShareholdingPatternInput(patterns);
+
+  if (mapped.length) {
+    await trx('unlisted_share_shareholding_patterns').insert(
+      mapped.map((row) => ({
+        unlisted_share_id: unlistedShareId,
+        ...row,
+      }))
+    );
+  }
+}
+
+async function loadShareholdingPatterns(unlistedShareId) {
+  return db('unlisted_share_shareholding_patterns')
+    .where({ unlisted_share_id: unlistedShareId })
+    .orderBy('fiscal_year', 'desc')
+    .orderBy('sort_order', 'asc')
+    .orderBy('id', 'asc');
+}
+
+function groupShareholdingPatterns(rows = []) {
+  const grouped = new Map();
+
+  rows.forEach((row) => {
+    const fiscalYear = row.fiscal_year;
+    if (!grouped.has(fiscalYear)) {
+      grouped.set(fiscalYear, []);
+    }
+
+    grouped.get(fiscalYear).push({
+      id: row.id,
+      category: row.category,
+      percentage: Number(row.percentage),
+      sortOrder: row.sort_order,
+    });
+  });
+
+  return [...grouped.entries()].map(([fiscalYear, items]) => ({
+    fiscalYear,
+    items,
+  }));
+}
+
+function formatShareholdingPatternBlock(rows = []) {
+  const years = groupShareholdingPatterns(rows);
+
+  return {
+    title: 'Shareholding Pattern',
+    label: 'OWNERSHIP',
+    years,
+  };
+}
+
+function formatUnlistedShareRow(row, pricingTiers = null, shareholdingPatterns = null) {
   const share = {
     id: row.id,
     companyId: row.unlisted_company_id,
@@ -86,6 +194,10 @@ function formatUnlistedShareRow(row, pricingTiers = null) {
       isActive: Boolean(tier.is_active),
       sortOrder: tier.sort_order,
     }));
+  }
+
+  if (shareholdingPatterns !== null) {
+    share.shareholdingPattern = formatShareholdingPatternBlock(shareholdingPatterns);
   }
 
   return share;
@@ -135,7 +247,7 @@ async function validateUnlistedSharePayload(payload, { isUpdate = false, existin
 async function listUnlistedShares({ query }) {
   const page = Math.max(Number(query.page || 1), 1);
   const limit = Math.max(Number(query.limit || 10), 1);
-  const search = String(query.search || '').trim().toLowerCase();
+  const search = String(query.search || query.q || query.name || '').trim().toLowerCase();
   const status = String(query.status || '').trim();
   const type = String(query.type || '').trim();
   const companyId = Number(query.companyId || query.company_id || 0);
@@ -146,8 +258,7 @@ async function listUnlistedShares({ query }) {
   if (search) {
     baseQuery = baseQuery.andWhere(function () {
       this.whereRaw('LOWER(a.name) like ?', [`%${search}%`])
-        .orWhereRaw('LOWER(c.name) like ?', [`%${search}%`])
-        .orWhereRaw('LOWER(s.name) like ?', [`%${search}%`]);
+        .orWhereRaw('LOWER(c.name) like ?', [`%${search}%`]);
     });
   }
 
@@ -200,6 +311,7 @@ async function listUnlistedShares({ query }) {
 
   return {
     filters: { types: UNLISTED_SHARE_TYPES, statuses: UNLISTED_SHARE_STATUSES },
+    search: search || null,
     items: rows.map((row) => formatUnlistedShareRow(row)),
     pagination: {
       page,
@@ -240,7 +352,8 @@ async function getUnlistedShareDetails(unlistedShareId) {
   }
 
   const pricingTiers = await loadPricingTiers(unlistedShareId);
-  return formatUnlistedShareRow(fullRow, pricingTiers);
+  const shareholdingPatterns = await loadShareholdingPatterns(unlistedShareId);
+  return formatUnlistedShareRow(fullRow, pricingTiers, shareholdingPatterns);
 }
 
 async function addUnlistedShare({ payload, actor, context }) {
@@ -269,6 +382,10 @@ async function addUnlistedShare({ payload, actor, context }) {
 
     if (payload.pricingTiers !== undefined) {
       await syncPricingTiers(trx, inserted.id, payload.pricingTiers);
+    }
+
+    if (payload.shareholdingPattern !== undefined) {
+      await syncShareholdingPatterns(trx, inserted.id, payload.shareholdingPattern);
     }
 
     return inserted;
@@ -347,6 +464,10 @@ async function updateUnlistedShare({ unlistedShareId, payload, actor, context })
     if (payload.pricingTiers !== undefined) {
       await syncPricingTiers(trx, unlistedShareId, payload.pricingTiers);
     }
+
+    if (payload.shareholdingPattern !== undefined) {
+      await syncShareholdingPatterns(trx, unlistedShareId, payload.shareholdingPattern);
+    }
   });
 
   await createAuditLog({
@@ -404,5 +525,7 @@ module.exports = {
   getUnlistedShareDetails,
   listUnlistedShares,
   loadPricingTiers,
+  loadShareholdingPatterns,
+  formatShareholdingPatternBlock,
   updateUnlistedShare,
 };

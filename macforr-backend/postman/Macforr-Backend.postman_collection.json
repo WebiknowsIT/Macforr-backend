@@ -2388,7 +2388,36 @@
                 },
                 "method": "GET",
                 "header": [],
-                "url": "{{baseUrl}}/api/investor/profile"
+                "url": "{{baseUrl}}/api/investor/profile",
+                "description": "Settings screen profile. Returns 4 blocks: personalDetails, bankAccount, dematAccount, panCard."
+              }
+            },
+            {
+              "name": "Change bank account",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{investorAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"accountNumber\": \"123456789012\",\n  \"ifsc\": \"HDFC0001234\"\n}"
+                },
+                "url": "{{baseUrl}}/api/investor/profile/bank",
+                "description": "Replace the single active bank account. Calls the same Surepass bank verification used in KYC. Requires an existing verified bank from KYC."
               }
             }
           ]
@@ -2413,7 +2442,7 @@
                 "method": "GET",
                 "header": [],
                 "url": {
-                  "raw": "{{baseUrl}}/api/investor/unlisted-shares?type=unlisted_share&page=1&limit=20",
+                  "raw": "{{baseUrl}}/api/investor/unlisted-shares?type=unlisted_share&search=tech&page=1&limit=20",
                   "host": [
                     "{{baseUrl}}"
                   ],
@@ -2428,6 +2457,11 @@
                       "value": "unlisted_share"
                     },
                     {
+                      "key": "search",
+                      "value": "tech",
+                      "description": "Search by share name or company name (aliases: q, name)"
+                    },
+                    {
                       "key": "page",
                       "value": "1"
                     },
@@ -2436,7 +2470,8 @@
                       "value": "20"
                     }
                   ]
-                }
+                },
+                "description": "List active unlisted shares. Use search, q, or name to filter by share/company name (case-insensitive partial match)."
               }
             },
             {
@@ -2455,7 +2490,7 @@
                 "method": "GET",
                 "header": [],
                 "url": "{{baseUrl}}/api/investor/unlisted-shares/1",
-                "description": "Full unlisted share + company + latest insight."
+                "description": "Full unlisted share + company + latest insight + shareholdingPattern block (ownership breakdown by fiscal year)."
               }
             },
             {

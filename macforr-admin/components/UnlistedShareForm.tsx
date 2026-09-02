@@ -49,6 +49,12 @@ const tierSchema = z.object({
   ratePerShare: z.coerce.number().min(0, 'Rate must be 0 or more'),
 })
 
+const shareholdingRowSchema = z.object({
+  fiscalYear: z.string().trim().min(2, 'Fiscal year is required'),
+  category: z.string().trim().min(1, 'Category is required'),
+  percentage: z.coerce.number().min(0, 'Min 0%').max(100, 'Max 100%'),
+})
+
 const unlistedShareSchema = z
   .object({
     companyId: z.string().optional(),
@@ -62,6 +68,7 @@ const unlistedShareSchema = z
     displayOrder: z.coerce.number().min(0),
     status: z.enum(['active', 'inactive', 'blocked']),
     pricingTiers: z.array(tierSchema),
+    shareholdingRows: z.array(shareholdingRowSchema),
   })
   .superRefine((data, ctx) => {
     if (!data.companyId) {
@@ -74,6 +81,46 @@ const unlistedShareSchema = z
   })
 
 type UnlistedShareFormValues = z.infer<typeof unlistedShareSchema>
+
+function flattenShareholdingPattern(
+  pattern?: { years?: Array<{ fiscalYear: string; items: Array<{ category: string; percentage: number }> }> }
+) {
+  if (!pattern?.years?.length) {
+    return []
+  }
+
+  return pattern.years.flatMap((year) =>
+    year.items.map((item) => ({
+      fiscalYear: year.fiscalYear,
+      category: item.category,
+      percentage: item.percentage,
+    }))
+  )
+}
+
+function groupShareholdingRows(
+  rows: Array<{ fiscalYear: string; category: string; percentage: number }>
+) {
+  const grouped = new Map<string, Array<{ category: string; percentage: number; sortOrder: number }>>()
+
+  rows.forEach((row) => {
+    const fiscalYear = row.fiscalYear.trim()
+    if (!grouped.has(fiscalYear)) {
+      grouped.set(fiscalYear, [])
+    }
+
+    grouped.get(fiscalYear)?.push({
+      category: row.category.trim(),
+      percentage: row.percentage,
+      sortOrder: grouped.get(fiscalYear)?.length || 0,
+    })
+  })
+
+  return [...grouped.entries()].map(([fiscalYear, items]) => ({
+    fiscalYear,
+    items,
+  }))
+}
 
 type UnlistedShareFormProps = {
   mode: 'create' | 'edit'
@@ -100,10 +147,12 @@ export default function UnlistedShareForm({ mode, shareId }: UnlistedShareFormPr
       displayOrder: 0,
       status: 'active',
       pricingTiers: [{ minQty: 1, maxQty: '', ratePerShare: 0 }],
+      shareholdingRows: [],
     },
   })
 
   const tiersField = useFieldArray({ control: form.control, name: 'pricingTiers' })
+  const shareholdingField = useFieldArray({ control: form.control, name: 'shareholdingRows' })
 
   useEffect(() => {
     async function loadCompanies() {
@@ -147,6 +196,7 @@ export default function UnlistedShareForm({ mode, shareId }: UnlistedShareFormPr
                 ratePerShare: tier.ratePerShare,
               }))
             : [{ minQty: 1, maxQty: '', ratePerShare: share.price }],
+          shareholdingRows: flattenShareholdingPattern(share.shareholdingPattern),
         })
       } catch (error) {
         toast.error(
@@ -180,6 +230,7 @@ export default function UnlistedShareForm({ mode, shareId }: UnlistedShareFormPr
           ratePerShare: tier.ratePerShare,
           sortOrder: index,
         })),
+        shareholdingPattern: groupShareholdingRows(values.shareholdingRows),
       }
 
       if (mode === 'create') {
@@ -451,6 +502,91 @@ export default function UnlistedShareForm({ mode, shareId }: UnlistedShareFormPr
                   size="icon"
                   className="mt-8"
                   onClick={() => tiersField.remove(index)}
+                >
+                  <Trash2 className="h-4 w-4" />
+                </Button>
+              </div>
+            ))}
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between">
+            <div>
+              <CardTitle>Shareholding pattern</CardTitle>
+              <p className="mt-1 text-sm text-slate-500">
+                Add ownership breakdown by fiscal year (shown on investor share detail).
+              </p>
+            </div>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() =>
+                shareholdingField.append({
+                  fiscalYear: 'FY26',
+                  category: '',
+                  percentage: 0,
+                })
+              }
+            >
+              <Plus className="mr-1 h-4 w-4" /> Add row
+            </Button>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            {shareholdingField.fields.length === 0 ? (
+              <p className="text-sm text-slate-500">No shareholding rows added yet.</p>
+            ) : null}
+            {shareholdingField.fields.map((field, index) => (
+              <div
+                key={field.id}
+                className="grid gap-3 rounded-lg border border-slate-100 p-4 md:grid-cols-[1fr_2fr_1fr_auto]"
+              >
+                <FormField
+                  control={form.control}
+                  name={`shareholdingRows.${index}.fiscalYear`}
+                  render={({ field: inputField }) => (
+                    <FormItem>
+                      <FormLabel>Fiscal year</FormLabel>
+                      <FormControl>
+                        <Input placeholder="FY26" {...inputField} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name={`shareholdingRows.${index}.category`}
+                  render={({ field: inputField }) => (
+                    <FormItem>
+                      <FormLabel>Category</FormLabel>
+                      <FormControl>
+                        <Input placeholder="Individuals" {...inputField} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name={`shareholdingRows.${index}.percentage`}
+                  render={({ field: inputField }) => (
+                    <FormItem>
+                      <FormLabel>Percentage (%)</FormLabel>
+                      <FormControl>
+                        <Input type="number" step="0.01" min={0} max={100} {...inputField} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  className="mt-8"
+                  onClick={() => shareholdingField.remove(index)}
                 >
                   <Trash2 className="h-4 w-4" />
                 </Button>

@@ -55,14 +55,18 @@ async function getLatestInsightForUnlistedShare({ unlistedShareId, companyId }) 
 }
 
 async function listInvestorUnlistedShares({ query }) {
+  const search = String(query.search || query.q || query.name || '').trim();
+
   const data = await listUnlistedShares({
     query: {
       ...query,
+      search,
       status: 'active',
     },
   });
 
   return {
+    search: data.search,
     items: data.items.map((share) => ({
       id: share.id,
       type: share.type,
@@ -100,6 +104,11 @@ async function getInvestorUnlistedShareDetail(unlistedShareId) {
     unlistedShare,
     company,
     latestInsight,
+    shareholdingPattern: unlistedShare.shareholdingPattern || {
+      title: 'Shareholding Pattern',
+      label: 'OWNERSHIP',
+      years: [],
+    },
   };
 }
 
