@@ -2490,7 +2490,7 @@
                 "method": "GET",
                 "header": [],
                 "url": "{{baseUrl}}/api/investor/unlisted-shares/1",
-                "description": "Full unlisted share + company + latest insight."
+                "description": "Full unlisted share + company + latest insight + shareholdingPattern block (ownership breakdown by fiscal year)."
               }
             },
             {

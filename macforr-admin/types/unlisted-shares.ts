@@ -11,6 +11,24 @@ export type UnlistedSharePricingTier = {
   sortOrder?: number
 }
 
+export type ShareholdingPatternItem = {
+  id?: number
+  category: string
+  percentage: number
+  sortOrder?: number
+}
+
+export type ShareholdingPatternYear = {
+  fiscalYear: string
+  items: ShareholdingPatternItem[]
+}
+
+export type ShareholdingPatternBlock = {
+  title: string
+  label: string
+  years: ShareholdingPatternYear[]
+}
+
 export type UnlistedShare = {
   id: number
   companyId: number | null
@@ -32,6 +50,7 @@ export type UnlistedShare = {
   createdAt: string
   updatedAt?: string
   pricingTiers?: UnlistedSharePricingTier[]
+  shareholdingPattern?: ShareholdingPatternBlock
 }
 
 export type CompanyOption = {
@@ -60,6 +79,7 @@ export type UnlistedShareMutationPayload = {
     ratePerShare: number
     sortOrder?: number
   }>
+  shareholdingPattern?: ShareholdingPatternYear[]
 }
 
 export type PaginatedUnlistedSharesResponse = {

@@ -104,6 +104,11 @@ async function getInvestorUnlistedShareDetail(unlistedShareId) {
     unlistedShare,
     company,
     latestInsight,
+    shareholdingPattern: unlistedShare.shareholdingPattern || {
+      title: 'Shareholding Pattern',
+      label: 'OWNERSHIP',
+      years: [],
+    },
   };
 }
 
