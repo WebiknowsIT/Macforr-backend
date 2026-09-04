@@ -1702,10 +1702,10 @@
                 ],
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"identifier\": \"investor@example.com\",\n  \"mpin\": \"1234\"\n}"
+                  "raw": "{\n  \"identifier\": \"investor@example.com\",\n  \"mpin\": \"1234\",\n  \"fingerprint\": false\n}"
                 },
                 "url": "{{baseUrl}}/api/investor/login",
-                "description": "identifier = email OR mobile (+91 / 10-digit both accepted). Body: { identifier, mpin }. Also accepts email or phone as aliases. Tests script saves investorAccessToken / investorRefreshToken."
+                "description": "identifier = email OR mobile (+91 / 10-digit both accepted). Body: { identifier, mpin } or { identifier, fingerprint: true } (mpin may be null). Also accepts email or phone as aliases. Tests script saves investorAccessToken / investorRefreshToken."
               },
               "event": [
                 {
@@ -3014,10 +3014,10 @@
                 ],
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"identifier\": \"signupcorp@test.com\",\n  \"mpin\": \"5678\"\n}"
+                  "raw": "{\n  \"identifier\": \"signupcorp@test.com\",\n  \"mpin\": \"5678\",\n  \"fingerprint\": false\n}"
                 },
                 "url": "{{baseUrl}}/api/corporate/login",
-                "description": "identifier = email OR mobile (+91 / 10-digit both accepted). Body: { identifier, mpin }. Also accepts email or phone as aliases. Tests script saves corporateAccessToken / corporateRefreshToken."
+                "description": "identifier = email OR mobile (+91 / 10-digit both accepted). Body: { identifier, mpin } or { identifier, fingerprint: true } (mpin may be null). Also accepts email or phone as aliases. Tests script saves corporateAccessToken / corporateRefreshToken."
               },
               "event": [
                 {
