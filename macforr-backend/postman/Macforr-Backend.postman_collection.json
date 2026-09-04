@@ -1487,6 +1487,46 @@
               ]
             },
             {
+              "name": "2b. Resend OTP (phone or email)",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{investorSignupToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"channel\": \"phone\"\n}"
+                },
+                "url": "{{baseUrl}}/api/investor/signup/resend-otp",
+                "description": "Regenerates signup OTP when previous one expired (or anytime while pending). channel optional: phone|sms|email — if omitted, inferred from signup step. Requires Bearer investorSignupToken. Dev: data.otp.otp has the new OTP."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const json = pm.response.json();",
+                      "if (json?.data?.signupToken) pm.collectionVariables.set('investorSignupToken', json.data.signupToken);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
               "name": "3. Email (send OTP)",
               "request": {
                 "auth": {
@@ -2848,6 +2888,46 @@
                 },
                 "url": "{{baseUrl}}/api/corporate/signup/verify-phone-otp",
                 "description": "Use Bearer corporateSignupToken. Tests script refreshes corporateSignupToken if the response returns a new one."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const json = pm.response.json();",
+                      "if (json?.data?.signupToken) pm.collectionVariables.set('corporateSignupToken', json.data.signupToken);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "2b. Resend OTP (phone or email)",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{corporateSignupToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"channel\": \"phone\"\n}"
+                },
+                "url": "{{baseUrl}}/api/corporate/signup/resend-otp",
+                "description": "Regenerates signup OTP when previous one expired (or anytime while pending). channel optional: phone|sms|email — if omitted, inferred from signup step. Requires Bearer corporateSignupToken. Dev: data.otp.otp has the new OTP."
               },
               "event": [
                 {

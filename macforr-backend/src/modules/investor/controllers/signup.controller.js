@@ -52,6 +52,24 @@ const verifyPhoneOtp = asyncHandler(async (req, res) => {
   });
 });
 
+const resendOtp = asyncHandler(async (req, res) => {
+  const data = await signupService.resendOtp({
+    userId: req.signupUserId,
+    channel: req.body.channel || req.body.type,
+    context: buildRequestContext(req),
+  });
+
+  const channel = data.channel || 'phone';
+  res.json({
+    success: true,
+    message:
+      channel === 'email'
+        ? 'OTP resent to your email'
+        : 'OTP resent to your mobile number',
+    data,
+  });
+});
+
 const submitEmail = asyncHandler(async (req, res) => {
   const { email } = req.body;
 
@@ -152,6 +170,7 @@ const getSignupStatus = asyncHandler(async (req, res) => {
 module.exports = {
   submitPhone,
   verifyPhoneOtp,
+  resendOtp,
   submitEmail,
   verifyEmailOtp,
   setMpin,
