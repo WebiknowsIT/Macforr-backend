@@ -31,16 +31,22 @@ const checkUserExists = asyncHandler(async (req, res) => {
 });
 
 const login = asyncHandler(async (req, res) => {
-  const { identifier, email, phone, mpin } = req.body;
+  const { identifier, email, phone, mpin, fingerprint } = req.body;
   const loginIdentifier = identifier || email || phone;
+  const isFingerprint = fingerprint === true || fingerprint === 'true' || fingerprint === 1 || fingerprint === '1';
 
-  if (!loginIdentifier || !mpin) {
-    throw new AppError('identifier (email or mobile) and mpin are required', 400);
+  if (!loginIdentifier) {
+    throw new AppError('identifier (email or mobile) is required', 400);
+  }
+
+  if (!isFingerprint && !mpin) {
+    throw new AppError('identifier (email or mobile) and mpin are required (or fingerprint: true)', 400);
   }
 
   const data = await authService.investorMpinLogin({
     identifier: loginIdentifier,
-    mpin,
+    mpin: isFingerprint ? null : mpin,
+    fingerprint: isFingerprint,
     context: buildRequestContext(req),
   });
 

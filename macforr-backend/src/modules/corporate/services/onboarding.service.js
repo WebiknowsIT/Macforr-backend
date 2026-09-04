@@ -678,6 +678,7 @@ async function getStatus({ userId, req }) {
 
   return {
     ...tracker,
+    corporateId: Number(corporate.id),
     pan: corporate.pan || null,
     cin: corporate.cin || panDetails.cin || null,
     companyName: panDetails.companyName || (corporate.company_name === 'Pending' ? null : corporate.company_name),

@@ -722,7 +722,7 @@ async function verifyOtp({ identifier, role, otp, context }) {
   return session;
 }
 
-async function mpinLogin({ identifier, mpin, role, context }) {
+async function mpinLogin({ identifier, mpin, fingerprint = false, role, context }) {
   const lookup = resolveLoginLookup(identifier);
 
   if (!lookup) {
@@ -730,6 +730,7 @@ async function mpinLogin({ identifier, mpin, role, context }) {
   }
 
   const normalizedIdentifier = lookup.values[0];
+  const loginType = fingerprint ? 'fingerprint' : 'mpin';
 
   const userQuery = db('users').where({ role }).whereNull('deleted_at');
 
@@ -747,7 +748,7 @@ async function mpinLogin({ identifier, mpin, role, context }) {
       module: 'auth',
       action: 'login',
       status: 'failed',
-      meta: { identifier: normalizedIdentifier, reason: 'user_not_found', loginType: 'mpin' },
+      meta: { identifier: normalizedIdentifier, reason: 'user_not_found', loginType },
       ipAddress: context.ipAddress,
       userAgent: context.userAgent,
     });
@@ -759,32 +760,37 @@ async function mpinLogin({ identifier, mpin, role, context }) {
     throw new AppError('User account is not active', 403);
   }
 
-  const normalizedMpin = validateMpin(mpin);
-  const isDevMpin = matchesDevMpin(normalizedMpin);
+  if (!fingerprint) {
+    const normalizedMpin = validateMpin(mpin);
+    const isDevMpin = matchesDevMpin(normalizedMpin);
 
-  if (!user.mpin_hash && !isDevMpin) {
+    if (!user.mpin_hash && !isDevMpin) {
+      throw new AppError('M-PIN is not set for this account', 403);
+    }
+
+    const isMpinValid =
+      isDevMpin ||
+      (user.mpin_hash ? await bcrypt.compare(normalizedMpin, user.mpin_hash) : false);
+
+    if (!isMpinValid) {
+      await createAuditLog({
+        userId: user.id,
+        userRole: user.role,
+        module: 'auth',
+        action: 'login',
+        status: 'failed',
+        referenceId: user.id,
+        referenceType: 'user',
+        meta: { reason: 'invalid_mpin', loginType },
+        ipAddress: context.ipAddress,
+        userAgent: context.userAgent,
+      });
+
+      throw new AppError('Invalid credentials', 401);
+    }
+  } else if (!user.mpin_hash) {
+    // Fingerprint login still requires a completed account (M-PIN was set at signup).
     throw new AppError('M-PIN is not set for this account', 403);
-  }
-
-  const isMpinValid =
-    isDevMpin ||
-    (user.mpin_hash ? await bcrypt.compare(normalizedMpin, user.mpin_hash) : false);
-
-  if (!isMpinValid) {
-    await createAuditLog({
-      userId: user.id,
-      userRole: user.role,
-      module: 'auth',
-      action: 'login',
-      status: 'failed',
-      referenceId: user.id,
-      referenceType: 'user',
-      meta: { reason: 'invalid_mpin', loginType: 'mpin' },
-      ipAddress: context.ipAddress,
-      userAgent: context.userAgent,
-    });
-
-    throw new AppError('Invalid credentials', 401);
   }
 
   const profile = await checkProfileStatus(user);
@@ -798,7 +804,7 @@ async function mpinLogin({ identifier, mpin, role, context }) {
     status: 'success',
     referenceId: user.id,
     referenceType: 'user',
-    meta: { loginType: 'mpin' },
+    meta: { loginType },
     ipAddress: context.ipAddress,
     userAgent: context.userAgent,
   });
@@ -806,19 +812,21 @@ async function mpinLogin({ identifier, mpin, role, context }) {
   return session;
 }
 
-async function investorMpinLogin({ identifier, email, mpin, context }) {
+async function investorMpinLogin({ identifier, email, mpin, fingerprint = false, context }) {
   return mpinLogin({
     identifier: identifier || email,
     mpin,
+    fingerprint,
     role: 'investor',
     context,
   });
 }
 
-async function corporateMpinLogin({ identifier, mpin, context }) {
+async function corporateMpinLogin({ identifier, mpin, fingerprint = false, context }) {
   return mpinLogin({
     identifier,
     mpin,
+    fingerprint,
     role: 'corporate',
     context,
   });
