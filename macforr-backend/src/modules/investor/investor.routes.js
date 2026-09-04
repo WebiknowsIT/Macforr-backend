@@ -22,6 +22,7 @@ const investorAccess = [authMiddleware, roleMiddleware('investor')];
 
 router.post('/signup/phone', signupController.submitPhone);
 router.post('/signup/verify-phone-otp', signupTokenMiddleware, signupController.verifyPhoneOtp);
+router.post('/signup/resend-otp', signupTokenMiddleware, signupController.resendOtp);
 router.post('/signup/email', signupTokenMiddleware, signupController.submitEmail);
 router.post('/signup/verify-email-otp', signupTokenMiddleware, signupController.verifyEmailOtp);
 router.post('/signup/mpin', signupTokenMiddleware, signupController.setMpin);

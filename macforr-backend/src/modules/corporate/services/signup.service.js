@@ -423,6 +423,106 @@ async function verifyPhoneOtp({ userId, otp, context }) {
   });
 }
 
+async function resendOtp({ userId, channel, context }) {
+  const { user, corporate } = await loadSignupUser(userId);
+
+  const requestedChannel = String(channel || '')
+    .trim()
+    .toLowerCase();
+
+  let resolvedChannel = requestedChannel;
+  if (!resolvedChannel) {
+    if (corporate.signup_step === SIGNUP_STEP.PHONE && !user.skip_mobile_otp) {
+      resolvedChannel = 'phone';
+    } else if (corporate.signup_step === SIGNUP_STEP.EMAIL) {
+      resolvedChannel = 'email';
+    } else {
+      throw new AppError('No pending OTP to resend for the current signup step', 400);
+    }
+  }
+
+  if (resolvedChannel === 'sms') {
+    resolvedChannel = 'phone';
+  }
+
+  if (!['phone', 'email'].includes(resolvedChannel)) {
+    throw new AppError('channel must be phone or email', 400);
+  }
+
+  let otpPayload;
+  let extra = {};
+
+  if (resolvedChannel === 'phone') {
+    if (user.skip_mobile_otp) {
+      throw new AppError('Phone OTP is not required for this number', 400);
+    }
+
+    if (corporate.signup_step !== SIGNUP_STEP.PHONE) {
+      throw new AppError('Phone OTP can only be resent while phone verification is pending', 400);
+    }
+
+    if (!user.phone) {
+      throw new AppError('Please submit phone number first', 400);
+    }
+
+    otpPayload = await issueOtp({
+      userId: user.id,
+      identifier: user.phone,
+      channel: 'phone',
+      purpose: OTP_PURPOSE.SIGNUP_PHONE,
+    });
+
+    extra = {
+      channel: 'phone',
+      phone: user.phone,
+      isdCode: user.phone_isd_code,
+      otp: otpPayload,
+    };
+  } else {
+    if (corporate.signup_step !== SIGNUP_STEP.EMAIL) {
+      throw new AppError('Email OTP can only be resent while email verification is pending', 400);
+    }
+
+    if (!user.email || isPendingSignupEmail(user.email)) {
+      throw new AppError('Please submit email first', 400);
+    }
+
+    otpPayload = await issueOtp({
+      userId: user.id,
+      identifier: user.email,
+      channel: 'email',
+      purpose: OTP_PURPOSE.SIGNUP_EMAIL,
+    });
+
+    extra = {
+      channel: 'email',
+      email: user.email,
+      otp: otpPayload,
+    };
+  }
+
+  await createAuditLog({
+    userId: user.id,
+    userRole: 'corporate',
+    module: 'auth',
+    action: 'update',
+    status: 'success',
+    referenceId: user.id,
+    referenceType: 'user',
+    meta: { stage: 'corporate_signup_resend_otp', channel: resolvedChannel },
+    ipAddress: context.ipAddress,
+    userAgent: context.userAgent,
+  });
+
+  return buildNextStepResponse({
+    signupStep: corporate.signup_step,
+    skipMobileOtp: user.skip_mobile_otp,
+    userId: user.id,
+    signupToken: buildSignupToken(user.id),
+    extra,
+  });
+}
+
 async function submitEmail({ userId, email, context }) {
   const { user, corporate } = await loadSignupUser(userId);
   const normalizedEmail = normalizeEmail(email);
@@ -645,6 +745,7 @@ async function getSignupStatus({ userId }) {
 module.exports = {
   submitPhone,
   verifyPhoneOtp,
+  resendOtp,
   submitEmail,
   verifyEmailOtp,
   setMpin,
