@@ -12,6 +12,7 @@ const {
   REEL_REPORT_DESCRIPTION_MAX_LENGTH,
   REEL_REPORT_REASONS,
   REEL_REPORT_THANK_YOU,
+  VISIBILITY_SCOPES,
 } = require('../constants/networkingCampaign');
 const {
   buildNetworkingReelUrl,
@@ -19,6 +20,7 @@ const {
   resolvePublicUploadUrl,
   toStoredUploadPath,
 } = require('../../../shared/middlewares/upload.middleware');
+const communitiesService = require('./communities.service');
 
 async function loadCorporateByUserId(userId) {
   const user = await db('users')
@@ -131,6 +133,8 @@ function mapReelFeedItem(row, savedReelIds, reportedReelIds = new Set()) {
     ...mediaFieldsForCreative(creativeType, row.video_uri),
     creativeType,
     sponsored: Boolean(row.sponsored),
+    visibilityScope: row.visibility_scope || 'public',
+    communityId: row.community_id != null ? String(row.community_id) : null,
     rank: row.rank != null ? Number(row.rank) : null,
     company: row.company_name,
     logo: resolvePublicUploadUrl(row.logo_url) || row.logo_url,
@@ -315,6 +319,9 @@ async function findActiveReelCampaign(corporateId, trx = db) {
   return trx('reels')
     .where({ corporate_id: corporateId, status: 'active' })
     .whereNull('deleted_at')
+    .andWhere(function publicScopeOnly() {
+      this.whereNull('visibility_scope').orWhere('visibility_scope', 'public');
+    })
     .andWhere(function openOrCurrent() {
       this.whereNull('ends_on').orWhere('ends_on', '>=', today);
     })
@@ -337,6 +344,9 @@ async function recalculateActiveReelCampaignRanks(trx = db) {
   const ranked = await trx('reels')
     .where({ status: 'active', payment_status: 'paid' })
     .whereNull('deleted_at')
+    .andWhere(function publicScopeOnly() {
+      this.whereNull('visibility_scope').orWhere('visibility_scope', 'public');
+    })
     .andWhere(function openOrCurrent() {
       this.whereNull('ends_on').orWhere('ends_on', '>=', today);
     })
@@ -466,7 +476,10 @@ async function listReels({ userId, query }) {
     .whereNull('r.deleted_at')
     .whereNull('c.deleted_at')
     .whereIn('r.status', ['active'])
-    .where('c.status', 'active');
+    .where('c.status', 'active')
+    .andWhere(function publicScopeOnly() {
+      this.whereNull('r.visibility_scope').orWhere('r.visibility_scope', 'public');
+    });
 
   baseQuery = applyActiveCampaignAudienceFilter(baseQuery, audience);
 
@@ -480,6 +493,8 @@ async function listReels({ userId, query }) {
       'r.creative_type',
       'r.description as reel_description',
       'r.sponsored',
+      'r.visibility_scope',
+      'r.community_id',
       'r.created_at',
       'r.rank',
       'c.company_name',
@@ -960,6 +975,7 @@ async function getReelOptions() {
   return {
     placement: 'reel',
     creativeTypes: CREATIVE_TYPES,
+    visibilityScopes: VISIBILITY_SCOPES,
     descriptionMaxLength: DESCRIPTION_MAX_LENGTH,
     recommendedCreative: {
       aspectRatio: '9:16',
@@ -1132,6 +1148,8 @@ function mapCampaignRow(row, extras = {}) {
     ...mediaFieldsForCreative(creativeType, row.video_uri),
     description: row.reel_description || row.description || null,
     sponsored: true,
+    visibilityScope: row.visibility_scope || 'public',
+    communityId: row.community_id != null ? String(row.community_id) : null,
     targeting: {
       businessType: row.business_type || null,
       categoryId: row.category_id ? Number(row.category_id) : null,
@@ -1149,7 +1167,7 @@ function mapCampaignRow(row, extras = {}) {
     },
     campaign: {
       dailyBudget: money(row.daily_budget),
-      durationDays: Number(row.duration_days),
+      durationDays: Number(row.duration_days || 0),
       totalAmount: money(row.total_amount),
       currency: 'INR',
       startsOn: toIsoDate(row.starts_on),
@@ -1169,18 +1187,54 @@ function mapCampaignRow(row, extras = {}) {
   };
 }
 
+function parseVisibilityScope(value) {
+  const scope = String(value || 'public').trim().toLowerCase();
+  if (!VISIBILITY_SCOPES.some((item) => item.key === scope)) {
+    throw new AppError('visibilityScope must be public or community', 400);
+  }
+  return scope;
+}
+
+async function createCommunityOnlyReel({ userId, corporate, payload, storedPath, creativeType }) {
+  const communityId = parsePositiveInt(
+    payload?.communityId || payload?.community_id,
+    'communityId'
+  );
+  await communitiesService.assertCommunityMembership(corporate.id, communityId);
+
+  const description = parseDescription(payload?.description);
+
+  const [reel] = await db('reels')
+    .insert({
+      corporate_id: corporate.id,
+      video_uri: storedPath,
+      creative_type: creativeType,
+      description,
+      source: 'corporate',
+      sponsored: true,
+      status: 'active',
+      visibility_scope: 'community',
+      community_id: communityId,
+      payment_status: null,
+      created_by: userId,
+      updated_by: userId,
+    })
+    .returning(['id']);
+
+  const details = await getMyReelCampaign({
+    userId,
+    campaignId: reel.id,
+  });
+
+  return {
+    ...details,
+    message: 'Community reel posted successfully',
+  };
+}
+
 async function createReelCampaign({ userId, payload, file, req }) {
   const { corporate } = await loadCorporateByUserId(userId);
-
-  await expireCompletedReelCampaigns(db, corporate.id);
-
-  const activeCampaign = await findActiveReelCampaign(corporate.id);
-  if (activeCampaign) {
-    throw new AppError(
-      'You already have an active reel. You can add another after the current campaign ends.',
-      409
-    );
-  }
+  const visibilityScope = parseVisibilityScope(payload?.visibilityScope || payload?.visibility);
 
   const uploadedFile = file || pickNetworkingReelFile(req);
   let storedPath = null;
@@ -1201,6 +1255,26 @@ async function createReelCampaign({ userId, payload, file, req }) {
 
   if (!CREATIVE_TYPES.includes(creativeType)) {
     creativeType = creativeTypeFromMime(uploadedFile?.mimetype) || 'video';
+  }
+
+  if (visibilityScope === 'community') {
+    return createCommunityOnlyReel({
+      userId,
+      corporate,
+      payload,
+      storedPath,
+      creativeType,
+    });
+  }
+
+  await expireCompletedReelCampaigns(db, corporate.id);
+
+  const activeCampaign = await findActiveReelCampaign(corporate.id);
+  if (activeCampaign) {
+    throw new AppError(
+      'You already have an active reel. You can add another after the current campaign ends.',
+      409
+    );
   }
 
   const description = parseDescription(payload?.description);
@@ -1238,6 +1312,8 @@ async function createReelCampaign({ userId, payload, file, req }) {
         source: 'corporate',
         sponsored: true,
         status: 'active',
+        visibility_scope: 'public',
+        community_id: null,
         business_type: businessType,
         category_id: industryId,
         subcategory_id: subCategoryId,
@@ -1349,7 +1425,9 @@ function myCampaignsBaseQuery(corporateId) {
     .leftJoin('cities as city', 'city.id', 'r.city_id')
     .where('r.corporate_id', corporateId)
     .whereNull('r.deleted_at')
-    .whereNotNull('r.payment_status')
+    .andWhere(function ownedCampaigns() {
+      this.whereNotNull('r.payment_status').orWhere('r.visibility_scope', 'community');
+    })
     .select(
       'r.id',
       'r.id as reel_id',
@@ -1371,10 +1449,12 @@ function myCampaignsBaseQuery(corporateId) {
       'r.paid_amount',
       'r.payment_status',
       'r.paid_at',
-      'r.created_at',
       'r.video_uri',
       'r.creative_type',
       'r.description as reel_description',
+      'r.visibility_scope',
+      'r.community_id',
+      'r.created_at',
       'ind.name as category_name',
       'ind.name as industry_name',
       'sc.name as subcategory_name',
@@ -1395,7 +1475,9 @@ async function listMyReels({ userId, query }) {
   const totalResult = await db('reels')
     .where({ corporate_id: corporate.id })
     .whereNull('deleted_at')
-    .whereNotNull('payment_status')
+    .andWhere(function ownedCampaigns() {
+      this.whereNotNull('payment_status').orWhere('visibility_scope', 'community');
+    })
     .count('* as count')
     .first();
   const rows = await myCampaignsBaseQuery(corporate.id).orderBy('r.id', 'desc').limit(limit).offset(offset);
@@ -1466,6 +1548,71 @@ async function getReelPerformance({ userId, campaignId }) {
   };
 }
 
+async function listCommunityReels({ userId, communityId, query }) {
+  const { corporate } = await loadCorporateByUserId(userId);
+  await communitiesService.assertCommunityMembership(corporate.id, communityId);
+
+  const page = Math.max(Number(query.page || 1), 1);
+  const limit = Math.max(Number(query.limit || 20), 1);
+  const offset = (page - 1) * limit;
+  const id = parsePositiveInt(communityId, 'community id');
+
+  const baseQuery = db('reels as r')
+    .innerJoin('corporates as c', 'c.id', 'r.corporate_id')
+    .leftJoin('subcategories as sc', 'sc.id', 'c.subcategory_id')
+    .leftJoin('categories as ind', 'ind.id', 'c.category_id')
+    .leftJoin('users as u', 'u.id', 'c.user_id')
+    .whereNull('r.deleted_at')
+    .whereNull('c.deleted_at')
+    .where('r.status', 'active')
+    .where('r.visibility_scope', 'community')
+    .where('r.community_id', id)
+    .where('c.status', 'active');
+
+  const totalResult = await baseQuery.clone().count('* as count').first();
+  const rows = await baseQuery
+    .clone()
+    .select(
+      'r.id',
+      'r.corporate_id',
+      'r.video_uri',
+      'r.creative_type',
+      'r.description as reel_description',
+      'r.sponsored',
+      'r.visibility_scope',
+      'r.community_id',
+      'r.created_at',
+      'r.rank',
+      'c.company_name',
+      'c.logo_url',
+      'c.description',
+      'c.head_office',
+      'c.address',
+      'sc.name as sub_category_name',
+      'ind.name as industry_name',
+      'u.email',
+      'u.phone'
+    )
+    .orderBy('r.id', 'desc')
+    .limit(limit)
+    .offset(offset);
+
+  const [savedReelIds, reportedReelIds] = await Promise.all([
+    listSavedReelIds(corporate.id),
+    listReportedReelIds(corporate.id),
+  ]);
+
+  return {
+    communityId: String(id),
+    items: rows.map((row) => mapReelFeedItem(row, savedReelIds, reportedReelIds)),
+    pagination: {
+      page,
+      limit,
+      total: Number(totalResult.count || 0),
+    },
+  };
+}
+
 module.exports = {
   createReelCampaign,
   estimateCampaign,
@@ -1476,6 +1623,7 @@ module.exports = {
   getReelReportReasons,
   reportReel,
   listBusinesses,
+  listCommunityReels,
   listMyReels,
   listReels,
   listSaved,

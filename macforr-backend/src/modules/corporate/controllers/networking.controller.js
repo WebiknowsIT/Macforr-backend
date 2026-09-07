@@ -246,6 +246,20 @@ const reportReel = asyncHandler(async (req, res) => {
   });
 });
 
+const listCommunityReels = asyncHandler(async (req, res) => {
+  const data = await networkingService.listCommunityReels({
+    userId: req.user.id,
+    communityId: req.params.id,
+    query: req.query,
+  });
+
+  res.json({
+    success: true,
+    message: 'Community reels fetched successfully',
+    data,
+  });
+});
+
 module.exports = {
   createReelCampaign,
   estimateCampaign,
@@ -255,6 +269,7 @@ module.exports = {
   getReelPerformance,
   getReelReportReasons,
   listBusinesses,
+  listCommunityReels,
   listMyReels,
   listReels,
   listSaved,
