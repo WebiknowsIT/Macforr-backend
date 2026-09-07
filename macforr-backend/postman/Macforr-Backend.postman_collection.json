@@ -5532,7 +5532,7 @@
         },
         {
           "name": "Networking",
-          "description": "Corporate networking: Reels and Discover Business. Requires completed signup and corporateAccessToken.",
+          "description": "Corporate networking: Reels (Sponsored), Discover Business, and Communities. Requires completed signup and corporateAccessToken.",
           "item": [
             {
               "name": "Reel",
@@ -5594,7 +5594,7 @@
                     "method": "GET",
                     "header": [],
                     "url": "{{baseUrl}}/api/corporate/networking/reels/options",
-                    "description": "Masters for Add Reel: creative types, targeting (goods/services/both, industries, states, cities), duration presets, default daily budget, and reportReasons for the Report modal."
+                    "description": "Masters for Add Reel: creative types, visibilityScopes (public|community), targeting, duration presets, default daily budget, and reportReasons."
                   }
                 },
                 {
@@ -5716,11 +5716,23 @@
                           "key": "durationDays",
                           "value": "7",
                           "type": "text"
+                        },
+                        {
+                          "key": "visibilityScope",
+                          "value": "public",
+                          "type": "text",
+                          "description": "public = Sponsored feed (default). community = visible inside selected community only (skips paid targeting)."
+                        },
+                        {
+                          "key": "communityId",
+                          "value": "",
+                          "type": "text",
+                          "description": "Required when visibilityScope=community. Must be a community the corporate belongs to."
                         }
                       ]
                     },
                     "url": "{{baseUrl}}/api/corporate/networking/reels",
-                    "description": "Upload creative and pay/submit in one call. Only one active reel per corporate at a time; after endsOn you can create another. Returns numeric rank after payment."
+                    "description": "Upload creative and pay/submit in one call. Use visibilityScope=public for Sponsored campaigns (only one active public reel at a time). Use visibilityScope=community + communityId for community-only reels (no bid/targeting required)."
                   }
                 },
                 {
@@ -6035,6 +6047,426 @@
                       ]
                     },
                     "description": "Saved Profile + Saved Media tabs."
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Communities",
+              "description": "Create communities, map companies as members, post announcements with image/document attachments, and list community-only reels.",
+              "item": [
+                {
+                  "name": "Create community",
+                  "request": {
+                    "auth": {
+                      "type": "bearer",
+                      "bearer": [
+                        {
+                          "key": "token",
+                          "value": "{{corporateAccessToken}}",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "method": "POST",
+                    "header": [
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      }
+                    ],
+                    "url": "{{baseUrl}}/api/corporate/networking/communities",
+                    "description": "Any corporate user can create a community. Creator becomes owner/member automatically.",
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"name\": \"Investment Funds\",\n  \"description\": \"Use this Chat to send important admin announcements to all your Members\"\n}"
+                    }
+                  }
+                },
+                {
+                  "name": "List my communities",
+                  "request": {
+                    "auth": {
+                      "type": "bearer",
+                      "bearer": [
+                        {
+                          "key": "token",
+                          "value": "{{corporateAccessToken}}",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/api/corporate/networking/communities?page=1&limit=20",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "api",
+                        "corporate",
+                        "networking",
+                        "communities"
+                      ],
+                      "query": [
+                        {
+                          "key": "page",
+                          "value": "1"
+                        },
+                        {
+                          "key": "limit",
+                          "value": "20"
+                        },
+                        {
+                          "key": "search",
+                          "value": "",
+                          "description": "Optional name/description search"
+                        }
+                      ]
+                    },
+                    "description": "Communities the logged-in corporate belongs to."
+                  }
+                },
+                {
+                  "name": "Community detail",
+                  "request": {
+                    "auth": {
+                      "type": "bearer",
+                      "bearer": [
+                        {
+                          "key": "token",
+                          "value": "{{corporateAccessToken}}",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "method": "GET",
+                    "header": [],
+                    "url": "{{baseUrl}}/api/corporate/networking/communities/1",
+                    "description": "Welcome/detail payload including member count and role."
+                  }
+                },
+                {
+                  "name": "List members",
+                  "request": {
+                    "auth": {
+                      "type": "bearer",
+                      "bearer": [
+                        {
+                          "key": "token",
+                          "value": "{{corporateAccessToken}}",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/api/corporate/networking/communities/1/members?page=1&limit=50",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "api",
+                        "corporate",
+                        "networking",
+                        "communities",
+                        "1",
+                        "members"
+                      ],
+                      "query": [
+                        {
+                          "key": "page",
+                          "value": "1"
+                        },
+                        {
+                          "key": "limit",
+                          "value": "50"
+                        },
+                        {
+                          "key": "search",
+                          "value": ""
+                        }
+                      ]
+                    },
+                    "description": ""
+                  }
+                },
+                {
+                  "name": "Member candidates",
+                  "request": {
+                    "auth": {
+                      "type": "bearer",
+                      "bearer": [
+                        {
+                          "key": "token",
+                          "value": "{{corporateAccessToken}}",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/api/corporate/networking/communities/1/member-candidates?page=1&limit=20&search=",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "api",
+                        "corporate",
+                        "networking",
+                        "communities",
+                        "1",
+                        "member-candidates"
+                      ],
+                      "query": [
+                        {
+                          "key": "page",
+                          "value": "1"
+                        },
+                        {
+                          "key": "limit",
+                          "value": "20"
+                        },
+                        {
+                          "key": "search",
+                          "value": ""
+                        }
+                      ]
+                    },
+                    "description": "Search companies that can be added (excludes existing members). Owner/admin only."
+                  }
+                },
+                {
+                  "name": "Add members",
+                  "request": {
+                    "auth": {
+                      "type": "bearer",
+                      "bearer": [
+                        {
+                          "key": "token",
+                          "value": "{{corporateAccessToken}}",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "method": "POST",
+                    "header": [
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      }
+                    ],
+                    "url": "{{baseUrl}}/api/corporate/networking/communities/1/members",
+                    "description": "Map companies into the community. Owner/admin only.",
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"corporateIds\": [2, 3, 4]\n}"
+                    }
+                  }
+                },
+                {
+                  "name": "Remove member",
+                  "request": {
+                    "auth": {
+                      "type": "bearer",
+                      "bearer": [
+                        {
+                          "key": "token",
+                          "value": "{{corporateAccessToken}}",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "method": "DELETE",
+                    "header": [],
+                    "url": "{{baseUrl}}/api/corporate/networking/communities/1/members/2",
+                    "description": "Remove a mapped company. Owner cannot be removed."
+                  }
+                },
+                {
+                  "name": "List posts",
+                  "request": {
+                    "auth": {
+                      "type": "bearer",
+                      "bearer": [
+                        {
+                          "key": "token",
+                          "value": "{{corporateAccessToken}}",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/api/corporate/networking/communities/1/posts?page=1&limit=20",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "api",
+                        "corporate",
+                        "networking",
+                        "communities",
+                        "1",
+                        "posts"
+                      ],
+                      "query": [
+                        {
+                          "key": "page",
+                          "value": "1"
+                        },
+                        {
+                          "key": "limit",
+                          "value": "20"
+                        }
+                      ]
+                    },
+                    "description": "Community announcements feed (members only)."
+                  }
+                },
+                {
+                  "name": "Create post with attachment",
+                  "request": {
+                    "auth": {
+                      "type": "bearer",
+                      "bearer": [
+                        {
+                          "key": "token",
+                          "value": "{{corporateAccessToken}}",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "method": "POST",
+                    "header": [],
+                    "url": "{{baseUrl}}/api/corporate/networking/communities/1/posts",
+                    "description": "Any community member can post text and/or an image/document attachment.",
+                    "body": {
+                      "mode": "formdata",
+                      "formdata": [
+                        {
+                          "key": "message",
+                          "value": "Join our quarterly investment outlook session this Friday.",
+                          "type": "text"
+                        },
+                        {
+                          "key": "file",
+                          "type": "file",
+                          "src": [],
+                          "description": "Optional image or document (max 20MB)"
+                        }
+                      ]
+                    }
+                  }
+                },
+                {
+                  "name": "Delete post",
+                  "request": {
+                    "auth": {
+                      "type": "bearer",
+                      "bearer": [
+                        {
+                          "key": "token",
+                          "value": "{{corporateAccessToken}}",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "method": "DELETE",
+                    "header": [],
+                    "url": "{{baseUrl}}/api/corporate/networking/communities/1/posts/1",
+                    "description": "Author or owner/admin can delete a post."
+                  }
+                },
+                {
+                  "name": "Community reels",
+                  "request": {
+                    "auth": {
+                      "type": "bearer",
+                      "bearer": [
+                        {
+                          "key": "token",
+                          "value": "{{corporateAccessToken}}",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/api/corporate/networking/communities/1/reels?page=1&limit=20",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "api",
+                        "corporate",
+                        "networking",
+                        "communities",
+                        "1",
+                        "reels"
+                      ],
+                      "query": [
+                        {
+                          "key": "page",
+                          "value": "1"
+                        },
+                        {
+                          "key": "limit",
+                          "value": "20"
+                        }
+                      ]
+                    },
+                    "description": "Reels posted with visibilityScope=community for this community."
+                  }
+                },
+                {
+                  "name": "Post community-only reel",
+                  "request": {
+                    "auth": {
+                      "type": "bearer",
+                      "bearer": [
+                        {
+                          "key": "token",
+                          "value": "{{corporateAccessToken}}",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "method": "POST",
+                    "header": [],
+                    "url": "{{baseUrl}}/api/corporate/networking/reels",
+                    "description": "Create a sponsored reel visible only inside the selected community. Does not consume the single active public campaign slot.",
+                    "body": {
+                      "mode": "formdata",
+                      "formdata": [
+                        {
+                          "key": "file",
+                          "type": "file",
+                          "src": [],
+                          "description": "9:16 image or video"
+                        },
+                        {
+                          "key": "description",
+                          "value": "Visible only to Investment Funds members",
+                          "type": "text"
+                        },
+                        {
+                          "key": "visibilityScope",
+                          "value": "community",
+                          "type": "text"
+                        },
+                        {
+                          "key": "communityId",
+                          "value": "1",
+                          "type": "text"
+                        }
+                      ]
+                    }
                   }
                 }
               ]

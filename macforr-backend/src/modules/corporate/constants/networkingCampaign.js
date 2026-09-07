@@ -1,4 +1,8 @@
 const CREATIVE_TYPES = ['image', 'video'];
+const VISIBILITY_SCOPES = [
+  { key: 'public', label: 'Visible in Sponsored feed' },
+  { key: 'community', label: 'Visible inside community only' },
+];
 const BUSINESS_TYPE_TARGETS = [
   { key: 'goods', label: 'Goods' },
   { key: 'services', label: 'Services' },
@@ -54,6 +58,7 @@ module.exports = {
   BUSINESS_TYPE_TARGETS,
   CAMPAIGN_STATUSES,
   CREATIVE_TYPES,
+  VISIBILITY_SCOPES,
   DEFAULT_DAILY_BUDGET,
   DEFAULT_DURATION_DAYS,
   DESCRIPTION_MAX_LENGTH,

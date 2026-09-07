@@ -13,6 +13,7 @@ const investorsController = require('./controllers/investors.controller');
 const loansController = require('./controllers/loans.controller');
 const corporateCardsController = require('./controllers/corporateCards.controller');
 const networkingController = require('./controllers/networking.controller');
+const communitiesController = require('./controllers/communities.controller');
 const ordersController = require('./controllers/orders.controller');
 const profileController = require('./controllers/profile.controller');
 const { createDevicesController } = require('../auth/controllers/devices.controller');
@@ -28,6 +29,7 @@ const {
   uploadOnboardingFinancialDocument,
   uploadOnboardingDebtDocument,
   uploadNetworkingReelCreative,
+  uploadCommunityAttachment,
   handleMulterUpload,
 } = require('../../shared/middlewares/upload.middleware');
 const {
@@ -420,4 +422,38 @@ router.post('/networking/businesses/:id/save', ...corporateAccess, networkingCon
 router.delete('/networking/businesses/:id/save', ...corporateAccess, networkingController.unsaveBusiness);
 
 router.get('/networking/saved', ...corporateAccess, networkingController.listSaved);
+
+router.post('/networking/communities', ...corporateAccess, communitiesController.createCommunity);
+router.get('/networking/communities', ...corporateAccess, communitiesController.listCommunities);
+router.get('/networking/communities/:id', ...corporateAccess, communitiesController.getCommunity);
+router.get('/networking/communities/:id/members', ...corporateAccess, communitiesController.listMembers);
+router.get(
+  '/networking/communities/:id/member-candidates',
+  ...corporateAccess,
+  communitiesController.listMemberCandidates
+);
+router.post('/networking/communities/:id/members', ...corporateAccess, communitiesController.addMembers);
+router.delete(
+  '/networking/communities/:id/members/:corporateId',
+  ...corporateAccess,
+  communitiesController.removeMember
+);
+router.get('/networking/communities/:id/posts', ...corporateAccess, communitiesController.listPosts);
+router.post(
+  '/networking/communities/:id/posts',
+  ...corporateAccess,
+  handleMulterUpload(uploadCommunityAttachment, 'Attachment must be 20MB or smaller.'),
+  communitiesController.createPost
+);
+router.delete(
+  '/networking/communities/:id/posts/:postId',
+  ...corporateAccess,
+  communitiesController.deletePost
+);
+router.get(
+  '/networking/communities/:id/reels',
+  ...corporateAccess,
+  networkingController.listCommunityReels
+);
+
 module.exports = router;

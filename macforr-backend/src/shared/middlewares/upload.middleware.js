@@ -19,6 +19,7 @@ const INVESTORS_DIR = path.join(UPLOAD_ROOT, 'investors');
 const INVESTOR_KYC_CML_DIR = path.join(UPLOAD_ROOT, 'investor-kyc-cml');
 const INVESTOR_KYC_COI_DIR = path.join(UPLOAD_ROOT, 'investor-kyc-coi');
 const NETWORKING_REELS_DIR = path.join(UPLOAD_ROOT, 'networking-reels');
+const COMMUNITY_ATTACHMENTS_DIR = path.join(UPLOAD_ROOT, 'community-attachments');
 
 /** Shared logo / profile image limits (loans, corporates, investors) */
 const LOAN_LOGO_MAX_BYTES = 2 * 1024 * 1024; // 2MB
@@ -49,6 +50,7 @@ function ensureUploadDirs() {
     INVESTOR_KYC_CML_DIR,
     INVESTOR_KYC_COI_DIR,
     NETWORKING_REELS_DIR,
+    COMMUNITY_ATTACHMENTS_DIR,
   ].forEach((dir) => {
     if (!fs.existsSync(dir)) {
       fs.mkdirSync(dir, { recursive: true });
@@ -913,6 +915,80 @@ function deleteLocalNetworkingReel(fileUrl) {
   return deleteLocalUpload(fileUrl, '/uploads/networking-reels/', NETWORKING_REELS_DIR);
 }
 
+const COMMUNITY_ATTACHMENT_MIME_TYPES = new Set([
+  'image/jpeg',
+  'image/jpg',
+  'image/png',
+  'image/webp',
+  'image/gif',
+  'application/pdf',
+  'application/msword',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  'application/vnd.ms-excel',
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  'application/vnd.ms-powerpoint',
+  'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+  'text/plain',
+]);
+
+const communityAttachmentStorage = multer.diskStorage({
+  destination(_req, _file, cb) {
+    ensureUploadDirs();
+    cb(null, COMMUNITY_ATTACHMENTS_DIR);
+  },
+  filename(_req, file, cb) {
+    const ext = path.extname(file.originalname || '').toLowerCase() || '.bin';
+    const safeExt = /^\.(jpe?g|png|webp|gif|pdf|doc|docx|xls|xlsx|ppt|pptx|txt)$/i.test(ext)
+      ? ext
+      : '.bin';
+    const unique = `${Date.now()}-${Math.round(Math.random() * 1e9)}`;
+    cb(null, `${unique}${safeExt}`);
+  },
+});
+
+function communityAttachmentFileFilter(_req, file, cb) {
+  if (!COMMUNITY_ATTACHMENT_MIME_TYPES.has(file.mimetype)) {
+    cb(new AppError('Attachment must be an image or document (PDF/DOC/XLS/PPT/TXT).', 400));
+    return;
+  }
+  cb(null, true);
+}
+
+const uploadCommunityAttachment = multer({
+  storage: communityAttachmentStorage,
+  fileFilter: communityAttachmentFileFilter,
+  limits: {
+    fileSize: 20 * 1024 * 1024,
+  },
+}).fields([
+  { name: 'file', maxCount: 1 },
+  { name: 'attachment', maxCount: 1 },
+  { name: 'image', maxCount: 1 },
+  { name: 'document', maxCount: 1 },
+]);
+
+function pickCommunityAttachmentFile(req) {
+  if (req?.file) return req.file;
+  const files = req?.files;
+  if (!files) return null;
+  if (Array.isArray(files)) return files[0] || null;
+  return (
+    files.file?.[0] ||
+    files.attachment?.[0] ||
+    files.image?.[0] ||
+    files.document?.[0] ||
+    null
+  );
+}
+
+function buildCommunityAttachmentUrl(_req, filename) {
+  return `/uploads/community-attachments/${filename}`;
+}
+
+function deleteLocalCommunityAttachment(fileUrl) {
+  return deleteLocalUpload(fileUrl, '/uploads/community-attachments/', COMMUNITY_ATTACHMENTS_DIR);
+}
+
 const CML_MIME_TYPES = new Set([
   'application/pdf',
   'image/jpeg',
@@ -1123,6 +1199,10 @@ module.exports = {
   uploadInvestorKycCoi,
   uploadNetworkingReelCreative,
   pickNetworkingReelFile,
+  uploadCommunityAttachment,
+  pickCommunityAttachmentFile,
+  buildCommunityAttachmentUrl,
+  deleteLocalCommunityAttachment,
   buildUploadedFileUrl,
   buildCorporateProfileDocUrl,
   buildOnboardingSignatureUrl,
