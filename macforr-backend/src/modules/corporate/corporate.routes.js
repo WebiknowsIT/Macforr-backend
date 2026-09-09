@@ -450,10 +450,5 @@ router.delete(
   ...corporateAccess,
   communitiesController.deletePost
 );
-router.get(
-  '/networking/communities/:id/reels',
-  ...corporateAccess,
-  networkingController.listCommunityReels
-);
 
 module.exports = router;

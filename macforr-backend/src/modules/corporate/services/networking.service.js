@@ -466,7 +466,11 @@ async function listReels({ userId, query }) {
   const page = Math.max(Number(query.page || 1), 1);
   const limit = Math.max(Number(query.limit || 20), 1);
   const offset = (page - 1) * limit;
-  const audience = await loadAudienceProfile(corporate);
+  const communityIdRaw = query.communityId || query.community_id || null;
+  const communityId =
+    communityIdRaw !== null && communityIdRaw !== undefined && String(communityIdRaw).trim() !== ''
+      ? parsePositiveInt(communityIdRaw, 'communityId')
+      : null;
 
   let baseQuery = db('reels as r')
     .innerJoin('corporates as c', 'c.id', 'r.corporate_id')
@@ -476,12 +480,20 @@ async function listReels({ userId, query }) {
     .whereNull('r.deleted_at')
     .whereNull('c.deleted_at')
     .whereIn('r.status', ['active'])
-    .where('c.status', 'active')
-    .andWhere(function publicScopeOnly() {
+    .where('c.status', 'active');
+
+  if (communityId) {
+    await communitiesService.assertCommunityMembership(corporate.id, communityId);
+    baseQuery = baseQuery
+      .where('r.visibility_scope', 'community')
+      .where('r.community_id', communityId);
+  } else {
+    const audience = await loadAudienceProfile(corporate);
+    baseQuery = baseQuery.andWhere(function publicScopeOnly() {
       this.whereNull('r.visibility_scope').orWhere('r.visibility_scope', 'public');
     });
-
-  baseQuery = applyActiveCampaignAudienceFilter(baseQuery, audience);
+    baseQuery = applyActiveCampaignAudienceFilter(baseQuery, audience);
+  }
 
   const totalResult = await baseQuery.clone().count('* as count').first();
   const rows = await baseQuery
@@ -507,8 +519,13 @@ async function listReels({ userId, query }) {
       'u.email',
       'u.phone'
     )
-    .orderBy('r.rank', 'asc')
-    .orderBy('r.id', 'desc')
+    .modify((qb) => {
+      if (communityId) {
+        qb.orderBy('r.id', 'desc');
+      } else {
+        qb.orderBy('r.rank', 'asc').orderBy('r.id', 'desc');
+      }
+    })
     .limit(limit)
     .offset(offset);
 
@@ -518,6 +535,7 @@ async function listReels({ userId, query }) {
   ]);
 
   return {
+    ...(communityId ? { communityId: String(communityId) } : {}),
     items: rows.map((row) => mapReelFeedItem(row, savedReelIds, reportedReelIds)),
     pagination: {
       page,
@@ -1548,71 +1566,6 @@ async function getReelPerformance({ userId, campaignId }) {
   };
 }
 
-async function listCommunityReels({ userId, communityId, query }) {
-  const { corporate } = await loadCorporateByUserId(userId);
-  await communitiesService.assertCommunityMembership(corporate.id, communityId);
-
-  const page = Math.max(Number(query.page || 1), 1);
-  const limit = Math.max(Number(query.limit || 20), 1);
-  const offset = (page - 1) * limit;
-  const id = parsePositiveInt(communityId, 'community id');
-
-  const baseQuery = db('reels as r')
-    .innerJoin('corporates as c', 'c.id', 'r.corporate_id')
-    .leftJoin('subcategories as sc', 'sc.id', 'c.subcategory_id')
-    .leftJoin('categories as ind', 'ind.id', 'c.category_id')
-    .leftJoin('users as u', 'u.id', 'c.user_id')
-    .whereNull('r.deleted_at')
-    .whereNull('c.deleted_at')
-    .where('r.status', 'active')
-    .where('r.visibility_scope', 'community')
-    .where('r.community_id', id)
-    .where('c.status', 'active');
-
-  const totalResult = await baseQuery.clone().count('* as count').first();
-  const rows = await baseQuery
-    .clone()
-    .select(
-      'r.id',
-      'r.corporate_id',
-      'r.video_uri',
-      'r.creative_type',
-      'r.description as reel_description',
-      'r.sponsored',
-      'r.visibility_scope',
-      'r.community_id',
-      'r.created_at',
-      'r.rank',
-      'c.company_name',
-      'c.logo_url',
-      'c.description',
-      'c.head_office',
-      'c.address',
-      'sc.name as sub_category_name',
-      'ind.name as industry_name',
-      'u.email',
-      'u.phone'
-    )
-    .orderBy('r.id', 'desc')
-    .limit(limit)
-    .offset(offset);
-
-  const [savedReelIds, reportedReelIds] = await Promise.all([
-    listSavedReelIds(corporate.id),
-    listReportedReelIds(corporate.id),
-  ]);
-
-  return {
-    communityId: String(id),
-    items: rows.map((row) => mapReelFeedItem(row, savedReelIds, reportedReelIds)),
-    pagination: {
-      page,
-      limit,
-      total: Number(totalResult.count || 0),
-    },
-  };
-}
-
 module.exports = {
   createReelCampaign,
   estimateCampaign,
@@ -1623,7 +1576,6 @@ module.exports = {
   getReelReportReasons,
   reportReel,
   listBusinesses,
-  listCommunityReels,
   listMyReels,
   listReels,
   listSaved,
