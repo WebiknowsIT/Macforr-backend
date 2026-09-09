@@ -5572,10 +5572,16 @@
                         {
                           "key": "limit",
                           "value": "20"
+                        },
+                        {
+                          "key": "communityId",
+                          "value": "",
+                          "description": "Optional. When set, returns community-only reels for that community (caller must be a member). Omit for public Sponsored feed.",
+                          "disabled": true
                         }
                       ]
                     },
-                    "description": "For You reels feed. Company/logo/location/category/description/contact/email come from corporate + user. Placement is reel (not story). Each item includes saved and reported flags."
+                    "description": "Sponsored/For You reels feed. Optional communityId returns community-only reels for members. Without communityId, only public sponsored campaigns are returned. Each item includes saved and reported flags."
                   }
                 },
                 {
@@ -6053,7 +6059,7 @@
             },
             {
               "name": "Communities",
-              "description": "Create communities, map companies as members, post announcements with image/document attachments, and list community-only reels.",
+              "description": "Create communities, map companies as members, and post announcements with image/document attachments. Community reels use GET/POST /networking/reels with communityId / visibilityScope.",
               "item": [
                 {
                   "name": "Create community",
@@ -6380,93 +6386,6 @@
                     "header": [],
                     "url": "{{baseUrl}}/api/corporate/networking/communities/1/posts/1",
                     "description": "Author or owner/admin can delete a post."
-                  }
-                },
-                {
-                  "name": "Community reels",
-                  "request": {
-                    "auth": {
-                      "type": "bearer",
-                      "bearer": [
-                        {
-                          "key": "token",
-                          "value": "{{corporateAccessToken}}",
-                          "type": "string"
-                        }
-                      ]
-                    },
-                    "method": "GET",
-                    "header": [],
-                    "url": {
-                      "raw": "{{baseUrl}}/api/corporate/networking/communities/1/reels?page=1&limit=20",
-                      "host": [
-                        "{{baseUrl}}"
-                      ],
-                      "path": [
-                        "api",
-                        "corporate",
-                        "networking",
-                        "communities",
-                        "1",
-                        "reels"
-                      ],
-                      "query": [
-                        {
-                          "key": "page",
-                          "value": "1"
-                        },
-                        {
-                          "key": "limit",
-                          "value": "20"
-                        }
-                      ]
-                    },
-                    "description": "Reels posted with visibilityScope=community for this community."
-                  }
-                },
-                {
-                  "name": "Post community-only reel",
-                  "request": {
-                    "auth": {
-                      "type": "bearer",
-                      "bearer": [
-                        {
-                          "key": "token",
-                          "value": "{{corporateAccessToken}}",
-                          "type": "string"
-                        }
-                      ]
-                    },
-                    "method": "POST",
-                    "header": [],
-                    "url": "{{baseUrl}}/api/corporate/networking/reels",
-                    "description": "Create a sponsored reel visible only inside the selected community. Does not consume the single active public campaign slot.",
-                    "body": {
-                      "mode": "formdata",
-                      "formdata": [
-                        {
-                          "key": "file",
-                          "type": "file",
-                          "src": [],
-                          "description": "9:16 image or video"
-                        },
-                        {
-                          "key": "description",
-                          "value": "Visible only to Investment Funds members",
-                          "type": "text"
-                        },
-                        {
-                          "key": "visibilityScope",
-                          "value": "community",
-                          "type": "text"
-                        },
-                        {
-                          "key": "communityId",
-                          "value": "1",
-                          "type": "text"
-                        }
-                      ]
-                    }
                   }
                 }
               ]
