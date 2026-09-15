@@ -1,0 +1,470 @@
+const db = require('../../../config/db');
+const AppError = require('../../../shared/errors/AppError');
+const safegold = require('../../../shared/integrations/safegold/safegold.client');
+
+function toNumber(value) {
+  const n = Number(value);
+  return Number.isFinite(n) ? n : null;
+}
+
+function roundDown4(value) {
+  return Math.floor(Number(value) * 10000) / 10000;
+}
+
+function roundUp2(value) {
+  return Math.ceil(Number(value) * 100) / 100;
+}
+
+function buildDisplayName(user, investor) {
+  const parts = [investor?.first_name, investor?.middle_name, investor?.last_name]
+    .map((part) => String(part || '').trim())
+    .filter(Boolean);
+  if (parts.length) return parts.join(' ');
+  return String(user?.name || '').trim() || null;
+}
+
+async function loadInvestorContext(userId) {
+  const user = await db('users')
+    .where({ id: userId, role: 'investor' })
+    .whereNull('deleted_at')
+    .first();
+
+  if (!user) {
+    throw new AppError('Investor user not found', 404);
+  }
+
+  const investor = await db('investors')
+    .where({ user_id: user.id })
+    .whereNull('deleted_at')
+    .first();
+
+  if (!investor) {
+    throw new AppError('Investor profile not found', 404);
+  }
+
+  return { user, investor };
+}
+
+async function getMappedSafeGoldUser(userId) {
+  return db('investor_safegold_users')
+    .where({ user_id: userId })
+    .whereNull('deleted_at')
+    .first();
+}
+
+async function requireMappedSafeGoldUser(userId) {
+  const mapped = await getMappedSafeGoldUser(userId);
+  if (!mapped) {
+    throw new AppError('SafeGold wallet not registered. Call POST /gold/register first.', 404);
+  }
+  return mapped;
+}
+
+function extractSafeGoldUserId(payload) {
+  const id =
+    payload?.id ??
+    payload?.user_id ??
+    payload?.customer_user_id ??
+    payload?.data?.id ??
+    payload?.data?.user_id;
+
+  const n = toNumber(id);
+  if (!n) {
+    throw new AppError('SafeGold user id missing in response', 502, payload);
+  }
+  return n;
+}
+
+/**
+ * Register investor on SafeGold (idempotent via local mapping).
+ * Body overrides: name, mobileNo, email, pinCode, deliveryAddress
+ */
+async function register({ userId, payload = {} }) {
+  const existing = await getMappedSafeGoldUser(userId);
+  if (existing) {
+    const wallet = await safegold.getUser(existing.safegold_user_id);
+    return {
+      alreadyRegistered: true,
+      safegoldUserId: existing.safegold_user_id,
+      wallet,
+    };
+  }
+
+  const { user, investor } = await loadInvestorContext(userId);
+
+  const name =
+    String(payload.name || buildDisplayName(user, investor) || '').trim() || 'Investor';
+  const mobileNo = String(payload.mobileNo || payload.mobile_no || user.phone || '')
+    .replace(/\D/g, '')
+    .slice(-10);
+  const email = String(payload.email || user.email || '').trim();
+  const pinCode = String(payload.pinCode || payload.pin_code || payload.pincode || '').trim();
+  const deliveryAddress = String(
+    payload.deliveryAddress || payload.delivery_address || 'Not provided'
+  ).trim();
+
+  if (!mobileNo || mobileNo.length !== 10) {
+    throw new AppError('Valid 10-digit mobile number is required for SafeGold registration', 400);
+  }
+  if (!pinCode || !/^\d{6}$/.test(pinCode)) {
+    throw new AppError('Valid 6-digit pinCode is required for SafeGold registration', 400);
+  }
+
+  const sgPayload = {
+    name,
+    mobile_no: mobileNo,
+    email: email || undefined,
+    pin_code: pinCode,
+    delivery_address: deliveryAddress,
+  };
+
+  const response = await safegold.createUser(sgPayload);
+  const safegoldUserId = extractSafeGoldUserId(response);
+
+  await db('investor_safegold_users').insert({
+    user_id: userId,
+    safegold_user_id: safegoldUserId,
+    name,
+    mobile_no: mobileNo,
+    email: email || null,
+    pin_code: pinCode,
+    delivery_address: deliveryAddress,
+    raw_response: response,
+  });
+
+  return {
+    alreadyRegistered: false,
+    safegoldUserId,
+    wallet: response,
+  };
+}
+
+async function getWallet({ userId }) {
+  const mapped = await requireMappedSafeGoldUser(userId);
+  const wallet = await safegold.getUser(mapped.safegold_user_id);
+  return {
+    safegoldUserId: mapped.safegold_user_id,
+    wallet,
+  };
+}
+
+async function listTransactions({ userId }) {
+  const mapped = await requireMappedSafeGoldUser(userId);
+  const items = await safegold.listUserTransactions(mapped.safegold_user_id);
+  return {
+    safegoldUserId: mapped.safegold_user_id,
+    items,
+  };
+}
+
+async function getBuyPrice() {
+  return safegold.getBuyPrice();
+}
+
+async function getSellPrice() {
+  return safegold.getSellPrice();
+}
+
+/**
+ * Compute buy grams / price from SafeGold live rate.
+ * Pass either goldAmount (grams) or amountInr (rupees inclusive of GST intent).
+ */
+function computeBuyQuote({ currentPrice, applicableTax, goldAmount, amountInr }) {
+  const rate = toNumber(currentPrice);
+  const taxPct = toNumber(applicableTax) ?? 3;
+  if (!rate || rate <= 0) {
+    throw new AppError('Invalid SafeGold buy price', 502);
+  }
+
+  const rateInclGst = roundUp2(rate * (1 + taxPct / 100));
+
+  if (goldAmount != null && goldAmount !== '') {
+    const grams = roundDown4(toNumber(goldAmount));
+    if (!grams || grams <= 0) {
+      throw new AppError('Valid goldAmount (grams) is required', 400);
+    }
+    return {
+      goldAmount: grams,
+      buyPrice: roundUp2(grams * rateInclGst),
+      rateExGst: rate,
+      rateInclGst,
+      applicableTax: taxPct,
+    };
+  }
+
+  const inr = toNumber(amountInr);
+  if (!inr || inr <= 0) {
+    throw new AppError('Provide goldAmount (grams) or amountInr', 400);
+  }
+
+  const grams = roundDown4(inr / rateInclGst);
+  if (!grams || grams <= 0) {
+    throw new AppError('Amount too small to buy gold', 400);
+  }
+
+  return {
+    goldAmount: grams,
+    buyPrice: roundUp2(grams * rateInclGst),
+    rateExGst: rate,
+    rateInclGst,
+    applicableTax: taxPct,
+  };
+}
+
+function computeSellQuote({ currentPrice, goldAmount }) {
+  const rate = toNumber(currentPrice);
+  const grams = roundDown4(toNumber(goldAmount));
+  if (!rate || rate <= 0) {
+    throw new AppError('Invalid SafeGold sell price', 502);
+  }
+  if (!grams || grams <= 0) {
+    throw new AppError('Valid goldAmount (grams) is required', 400);
+  }
+
+  return {
+    goldAmount: grams,
+    sellPrice: roundUp2(grams * rate),
+    rateExGst: rate,
+  };
+}
+
+async function buyVerify({ userId, payload = {} }) {
+  const mapped = await requireMappedSafeGoldUser(userId);
+  const price = await safegold.getBuyPrice();
+
+  const rateId = payload.rateId ?? payload.rate_id ?? price.rate_id;
+  const hasGrams = payload.goldAmount != null || payload.gold_amount != null;
+  const quote = computeBuyQuote({
+    currentPrice: price.current_price,
+    applicableTax: price.applicable_tax,
+    goldAmount: hasGrams ? (payload.goldAmount ?? payload.gold_amount) : undefined,
+    amountInr: hasGrams
+      ? undefined
+      : (payload.amountInr ?? payload.amount_inr ?? payload.buyPrice ?? payload.buy_price),
+  });
+
+  const verifyBody = {
+    rate_id: String(rateId),
+    gold_amount: String(quote.goldAmount),
+    buy_price: String(quote.buyPrice),
+  };
+
+  const response = await safegold.buyGoldVerify(mapped.safegold_user_id, verifyBody);
+  const txId = toNumber(response?.tx_id ?? response?.id ?? response?.buy_tx_id);
+
+  const inserted = await db('investor_gold_transactions')
+    .insert({
+      user_id: userId,
+      safegold_user_id: mapped.safegold_user_id,
+      type: 'buy',
+      safegold_tx_id: txId,
+      rate_id: String(rateId),
+      gold_amount: quote.goldAmount,
+      price: quote.buyPrice,
+      status: 'verified',
+      verify_response: response,
+    })
+    .returning('id');
+
+  const localTxId = inserted?.[0]?.id ?? inserted?.[0] ?? null;
+
+  return {
+    localTxId,
+    safegoldUserId: mapped.safegold_user_id,
+    txId,
+    quote: {
+      ...quote,
+      rateId,
+      rateValidity: price.rate_validity || null,
+    },
+    safegold: response,
+  };
+}
+
+async function buyConfirm({ userId, payload = {} }) {
+  const mapped = await requireMappedSafeGoldUser(userId);
+  const txId = toNumber(payload.txId ?? payload.tx_id);
+  if (!txId) {
+    throw new AppError('txId is required', 400);
+  }
+
+  const pinCode = String(
+    payload.pincode || payload.pinCode || payload.pin_code || mapped.pin_code || ''
+  ).trim();
+  if (!pinCode || !/^\d{6}$/.test(pinCode)) {
+    throw new AppError('Valid 6-digit pincode is required', 400);
+  }
+
+  const response = await safegold.buyGoldConfirm(mapped.safegold_user_id, {
+    tx_id: txId,
+    pincode: pinCode,
+  });
+
+  await db('investor_gold_transactions')
+    .where({ user_id: userId, safegold_tx_id: txId, type: 'buy' })
+    .whereNull('deleted_at')
+    .update({
+      status: 'confirmed',
+      confirm_response: response,
+      updated_at: db.fn.now(),
+    });
+
+  return {
+    safegoldUserId: mapped.safegold_user_id,
+    txId,
+    safegold: response,
+  };
+}
+
+async function buyStatus({ userId, txId }) {
+  const mapped = await requireMappedSafeGoldUser(userId);
+  const id = toNumber(txId);
+  if (!id) throw new AppError('Valid txId is required', 400);
+
+  const response = await safegold.buyOrderStatus(id);
+
+  await db('investor_gold_transactions')
+    .where({ user_id: userId, safegold_tx_id: id, type: 'buy' })
+    .whereNull('deleted_at')
+    .update({
+      status: String(response?.status ?? response?.order_status ?? 'unknown'),
+      status_response: response,
+      updated_at: db.fn.now(),
+    });
+
+  return {
+    safegoldUserId: mapped.safegold_user_id,
+    txId: id,
+    safegold: response,
+  };
+}
+
+async function getInvoice({ userId, txId }) {
+  await requireMappedSafeGoldUser(userId);
+  const id = toNumber(txId);
+  if (!id) throw new AppError('Valid txId is required', 400);
+  const response = await safegold.fetchInvoice(id);
+  return { txId: id, safegold: response };
+}
+
+async function sellVerify({ userId, payload = {} }) {
+  const mapped = await requireMappedSafeGoldUser(userId);
+  const price = await safegold.getSellPrice();
+  const rateId = payload.rateId ?? payload.rate_id ?? price.rate_id;
+
+  const quote = computeSellQuote({
+    currentPrice: price.current_price ?? price.sell_price ?? price.price,
+    goldAmount: payload.goldAmount ?? payload.gold_amount,
+  });
+
+  // Allow explicit sell_price override only when goldAmount provided and client wants exact match
+  const sellPrice =
+    payload.sellPrice != null || payload.sell_price != null
+      ? roundUp2(toNumber(payload.sellPrice ?? payload.sell_price))
+      : quote.sellPrice;
+
+  const verifyBody = {
+    rate_id: String(rateId),
+    gold_amount: String(quote.goldAmount),
+    sell_price: String(sellPrice),
+  };
+
+  const response = await safegold.sellGoldVerify(mapped.safegold_user_id, verifyBody);
+  const txId = toNumber(response?.tx_id ?? response?.id ?? response?.sell_tx_id);
+
+  const inserted = await db('investor_gold_transactions')
+    .insert({
+      user_id: userId,
+      safegold_user_id: mapped.safegold_user_id,
+      type: 'sell',
+      safegold_tx_id: txId,
+      rate_id: String(rateId),
+      gold_amount: quote.goldAmount,
+      price: sellPrice,
+      status: 'verified',
+      verify_response: response,
+    })
+    .returning('id');
+
+  const localTxId = inserted?.[0]?.id ?? inserted?.[0] ?? null;
+
+  return {
+    localTxId,
+    safegoldUserId: mapped.safegold_user_id,
+    txId,
+    quote: {
+      ...quote,
+      sellPrice,
+      rateId,
+      rateValidity: price.rate_validity || null,
+    },
+    safegold: response,
+  };
+}
+
+async function sellConfirm({ userId, payload = {} }) {
+  const mapped = await requireMappedSafeGoldUser(userId);
+  const txId = toNumber(payload.txId ?? payload.tx_id);
+  if (!txId) {
+    throw new AppError('txId is required', 400);
+  }
+
+  const response = await safegold.sellGoldConfirm(mapped.safegold_user_id, {
+    tx_id: String(txId),
+  });
+
+  await db('investor_gold_transactions')
+    .where({ user_id: userId, safegold_tx_id: txId, type: 'sell' })
+    .whereNull('deleted_at')
+    .update({
+      status: 'confirmed',
+      confirm_response: response,
+      updated_at: db.fn.now(),
+    });
+
+  return {
+    safegoldUserId: mapped.safegold_user_id,
+    txId,
+    safegold: response,
+  };
+}
+
+async function sellStatus({ userId, txId }) {
+  const mapped = await requireMappedSafeGoldUser(userId);
+  const id = toNumber(txId);
+  if (!id) throw new AppError('Valid txId is required', 400);
+
+  const response = await safegold.sellOrderStatus(id);
+
+  await db('investor_gold_transactions')
+    .where({ user_id: userId, safegold_tx_id: id, type: 'sell' })
+    .whereNull('deleted_at')
+    .update({
+      status: String(response?.status ?? response?.order_status ?? 'unknown'),
+      status_response: response,
+      updated_at: db.fn.now(),
+    });
+
+  return {
+    safegoldUserId: mapped.safegold_user_id,
+    txId: id,
+    safegold: response,
+  };
+}
+
+module.exports = {
+  register,
+  getWallet,
+  listTransactions,
+  getBuyPrice,
+  getSellPrice,
+  buyVerify,
+  buyConfirm,
+  buyStatus,
+  getInvoice,
+  sellVerify,
+  sellConfirm,
+  sellStatus,
+  computeBuyQuote,
+  computeSellQuote,
+};
