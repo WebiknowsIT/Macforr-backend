@@ -6052,18 +6052,73 @@
                       ]
                     },
                     "method": "PUT",
-                    "header": [
-                      {
-                        "key": "Content-Type",
-                        "value": "application/json"
-                      }
-                    ],
+                    "header": [],
                     "body": {
-                      "mode": "raw",
-                      "raw": "{\n  \"dailyBudget\": 799,\n  \"durationDays\": 7\n}"
+                      "mode": "formdata",
+                      "formdata": [
+                        {
+                          "key": "file",
+                          "type": "file",
+                          "src": [],
+                          "description": "Optional. Same as create — replace creative (JPG/PNG/WEBP/MP4/MOV/WEBM, max 50MB)."
+                        },
+                        {
+                          "key": "description",
+                          "value": "Updated reel pitch for our insurance solutions",
+                          "type": "text"
+                        },
+                        {
+                          "key": "businessType",
+                          "value": "goods",
+                          "type": "text"
+                        },
+                        {
+                          "key": "categoryId",
+                          "value": "1",
+                          "type": "text"
+                        },
+                        {
+                          "key": "subcategoryId",
+                          "value": "1",
+                          "type": "text"
+                        },
+                        {
+                          "key": "stateId",
+                          "value": "1",
+                          "type": "text"
+                        },
+                        {
+                          "key": "cityId",
+                          "value": "1",
+                          "type": "text"
+                        },
+                        {
+                          "key": "dailyBudget",
+                          "value": "799",
+                          "type": "text",
+                          "description": "Must be higher than current bid for public sponsored reels."
+                        },
+                        {
+                          "key": "durationDays",
+                          "value": "7",
+                          "type": "text"
+                        },
+                        {
+                          "key": "visibilityScope",
+                          "value": "public",
+                          "type": "text",
+                          "description": "public | community (same as create)"
+                        },
+                        {
+                          "key": "communityId",
+                          "value": "",
+                          "type": "text",
+                          "description": "Required when visibilityScope=community."
+                        }
+                      ]
                     },
-                    "url": "{{baseUrl}}/api/corporate/networking/reels/campaigns/1/bid",
-                    "description": "Increase daily budget for an active reel (use reel id). New dailyBudget must be higher than the current bid. Recalculates rank for all active reels."
+                    "url": "{{baseUrl}}/api/corporate/networking/reels/1/bid",
+                    "description": "Edit active reel with the same fields as create (file optional). Public paid: can raise dailyBudget/durationDays and update targeting. Community: file/description/communityId. JSON body still works if no file."
                   }
                 },
                 {
@@ -6100,7 +6155,7 @@
                     },
                     "method": "GET",
                     "header": [],
-                    "url": "{{baseUrl}}/api/corporate/networking/reels/campaigns/1",
+                    "url": "{{baseUrl}}/api/corporate/networking/reels/1",
                     "description": "Review a reel owned by the logged-in corporate. Use the reel id from pay/submit or My reel campaigns."
                   }
                 },
@@ -6119,7 +6174,7 @@
                     },
                     "method": "GET",
                     "header": [],
-                    "url": "{{baseUrl}}/api/corporate/networking/reels/campaigns/1/performance",
+                    "url": "{{baseUrl}}/api/corporate/networking/reels/1/performance",
                     "description": "Check Performance after campaign activation: saves, spend to date, days remaining, rank."
                   }
                 },

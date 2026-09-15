@@ -401,17 +401,21 @@ router.get('/networking/reels/report-reasons', ...corporateAccess, networkingCon
 router.post('/networking/reels/preview', ...corporateAccess, networkingController.previewReel);
 router.post('/networking/reels/estimate', ...corporateAccess, networkingController.estimateCampaign);
 router.get('/networking/reels/mine', ...corporateAccess, networkingController.listMyReels);
-router.get('/networking/reels/campaigns/:id/performance', ...corporateAccess, networkingController.getReelPerformance);
-router.put('/networking/reels/campaigns/:id/bid', ...corporateAccess, networkingController.updateCampaignBid);
-router.get('/networking/reels/campaigns/:id', ...corporateAccess, networkingController.getMyReelCampaign);
 router.post(
   '/networking/reels',
   ...corporateAccess,
   handleMulterUpload(uploadNetworkingReelCreative, 'Reel creative must be 50MB or smaller.'),
   networkingController.createReelCampaign
 );
-
 router.get('/networking/reels', ...corporateAccess, networkingController.listReels);
+router.get('/networking/reels/:id/performance', ...corporateAccess, networkingController.getReelPerformance);
+router.put(
+  '/networking/reels/:id/bid',
+  ...corporateAccess,
+  optionalNetworkingReelFile,
+  networkingController.updateCampaignBid
+);
+router.get('/networking/reels/:id', ...corporateAccess, networkingController.getMyReelCampaign);
 router.post('/networking/reels/:id/save', ...corporateAccess, networkingController.saveReel);
 router.delete('/networking/reels/:id/save', ...corporateAccess, networkingController.unsaveReel);
 router.post('/networking/reels/:id/report', ...corporateAccess, networkingController.reportReel);
