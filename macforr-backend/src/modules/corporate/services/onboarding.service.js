@@ -649,13 +649,7 @@ async function getTrackerForCorporate(corporate) {
 }
 
 function assertOnboardingEditable(corporate, kycRequest) {
-  if (corporate.kyc_status === 'approved') {
-    throw new AppError('Onboarding is already approved', 409);
-  }
-
-  if (kycRequest.status === 'submitted' || kycRequest.status === 'under_review') {
-    throw new AppError('Onboarding is under review and cannot be modified', 409);
-  }
+  // Onboarding fields stay editable at every stage (draft → review → approved).
 }
 
 async function updateKycMeta(kycRequestId, patch) {
