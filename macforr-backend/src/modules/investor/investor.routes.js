@@ -9,6 +9,7 @@ const kycController = require('./controllers/kyc.controller');
 const unlistedSharesController = require('./controllers/unlistedShares.controller');
 const insightsController = require('./controllers/insights.controller');
 const transactionsController = require('./controllers/transactions.controller');
+const goldController = require('./controllers/gold.controller');
 const { createDevicesController } = require('../auth/controllers/devices.controller');
 const {
   handleMulterUpload,
@@ -89,5 +90,19 @@ router.get('/transactions', authMiddleware, transactionsController.index);
 router.get('/transactions/:id', authMiddleware, transactionsController.show);
 router.post('/transactions/initiate', authMiddleware, transactionsController.initiate);
 router.post('/transactions/:id/status', authMiddleware, transactionsController.updateStatus);
+
+// SafeGold digital gold (Bearer = Macforr investor token; SafeGold token stays server-side)
+router.post('/gold/register', ...investorAccess, goldController.register);
+router.get('/gold/wallet', ...investorAccess, goldController.wallet);
+router.get('/gold/transactions', ...investorAccess, goldController.transactions);
+router.get('/gold/buy-price', ...investorAccess, goldController.buyPrice);
+router.post('/gold/buy/verify', ...investorAccess, goldController.buyVerify);
+router.post('/gold/buy/confirm', ...investorAccess, goldController.buyConfirm);
+router.get('/gold/buy/:txId/status', ...investorAccess, goldController.buyStatus);
+router.get('/gold/transactions/:txId/invoice', ...investorAccess, goldController.invoice);
+router.get('/gold/sell-price', ...investorAccess, goldController.sellPrice);
+router.post('/gold/sell/verify', ...investorAccess, goldController.sellVerify);
+router.post('/gold/sell/confirm', ...investorAccess, goldController.sellConfirm);
+router.get('/gold/sell/:txId/status', ...investorAccess, goldController.sellStatus);
 
 module.exports = router;
