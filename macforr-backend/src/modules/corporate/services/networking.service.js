@@ -1435,10 +1435,6 @@ async function updateCampaignBid({ userId, campaignId, payload, file, req }) {
     );
   }
 
-  if ((hasBudgetUpdate || hasDurationUpdate) && isCommunity && !hasVisibility) {
-    throw new AppError('Community reels do not support bid/budget updates', 400);
-  }
-
   const patch = {
     updated_by: userId,
     updated_at: db.fn.now(),
@@ -1466,35 +1462,32 @@ async function updateCampaignBid({ userId, campaignId, payload, file, req }) {
     await communitiesService.assertCommunityMembership(corporate.id, communityId);
     patch.community_id = communityId;
 
+    // Community reels are not sponsored-feed campaigns: drop payment/rank only.
+    // Keep (or update) targeting + budget fields from the request.
     if (hasVisibility && nextScope === 'community' && currentScope === 'public') {
       Object.assign(patch, {
         payment_status: null,
-        daily_budget: null,
-        duration_days: null,
-        starts_on: null,
-        ends_on: null,
-        total_amount: null,
         platform_fee: null,
         gst_amount: null,
         payable_amount: null,
         paid_amount: null,
         paid_at: null,
         rank: null,
-        business_type: null,
-        category_id: null,
-        subcategory_id: null,
-        state_id: null,
-        city_id: null,
       });
     }
   } else if (hasVisibility && nextScope === 'public') {
-    if (currentScope === 'community') {
-      throw new AppError(
-        'Switching a community reel to public requires creating a new sponsored campaign',
-        400
-      );
-    }
     patch.community_id = null;
+
+    if (currentScope === 'community') {
+      await expireCompletedReelCampaigns(db, corporate.id);
+      const activeCampaign = await findActiveReelCampaign(corporate.id);
+      if (activeCampaign && Number(activeCampaign.id) !== Number(id)) {
+        throw new AppError(
+          'You already have an active public reel. You can switch this one after the current campaign ends.',
+          409
+        );
+      }
+    }
   } else if (hasCommunityId && nextScope === 'public') {
     throw new AppError('communityId is only used when visibilityScope=community', 400);
   }
@@ -1507,92 +1500,115 @@ async function updateCampaignBid({ userId, campaignId, payload, file, req }) {
 
   const effectiveIsCommunity = nextScope === 'community';
 
-  if (!effectiveIsCommunity && (hasBudgetUpdate || hasDurationUpdate)) {
-    const nextBudget = hasBudgetUpdate
-      ? parseDailyBudget(payload.dailyBudget)
-      : money(existing.daily_budget);
-    const currentBudget = money(existing.daily_budget);
-    if (hasBudgetUpdate && nextBudget <= currentBudget) {
-      throw new AppError('New daily budget must be higher than the current bid', 400);
+  if (hasBudgetUpdate || hasDurationUpdate) {
+    if (effectiveIsCommunity) {
+      if (hasBudgetUpdate) {
+        patch.daily_budget = parseDailyBudget(payload.dailyBudget);
+      }
+      if (hasDurationUpdate) {
+        patch.duration_days = parseDurationDays(payload.durationDays);
+      }
+      if (hasBudgetUpdate || hasDurationUpdate) {
+        const estimate = buildEstimate({
+          dailyBudget: patch.daily_budget ?? existing.daily_budget ?? payload.dailyBudget,
+          durationDays: patch.duration_days ?? existing.duration_days ?? payload.durationDays,
+        });
+        patch.daily_budget = estimate.dailyBudget;
+        patch.duration_days = estimate.durationDays;
+        patch.starts_on = existing.starts_on || estimate.startsOn;
+        patch.ends_on = estimate.endsOn;
+        patch.total_amount = estimate.totalAmount;
+      }
+    } else {
+      const nextBudget = hasBudgetUpdate
+        ? parseDailyBudget(payload.dailyBudget)
+        : money(existing.daily_budget);
+      const currentBudget = money(existing.daily_budget);
+      const isFirstPublicActivation =
+        currentScope === 'community' || existing.payment_status !== 'paid';
+      if (hasBudgetUpdate && !isFirstPublicActivation && nextBudget <= currentBudget) {
+        throw new AppError('New daily budget must be higher than the current bid', 400);
+      }
+
+      const nextDuration = hasDurationUpdate
+        ? parseDurationDays(payload.durationDays)
+        : Number(existing.duration_days || DEFAULT_DURATION_DAYS);
+      if (
+        !isFirstPublicActivation &&
+        nextDuration < Number(existing.duration_days || 0)
+      ) {
+        throw new AppError('Duration cannot be reduced on a bid update', 400);
+      }
+
+      const estimate = buildEstimate({
+        dailyBudget: nextBudget,
+        durationDays: nextDuration,
+      });
+      const alreadyPaid = money(existing.paid_amount);
+      amountDue = money(Math.max(0, estimate.payment.totalPayable - alreadyPaid));
+
+      Object.assign(patch, {
+        daily_budget: estimate.dailyBudget,
+        duration_days: estimate.durationDays,
+        starts_on: existing.starts_on || estimate.startsOn,
+        ends_on: estimate.endsOn,
+        total_amount: estimate.totalAmount,
+        platform_fee: estimate.payment.platformFee,
+        gst_amount: estimate.payment.gstAmount,
+        payable_amount: estimate.payment.totalPayable,
+        paid_amount: money(alreadyPaid + amountDue),
+        payment_status: 'paid',
+        paid_at: db.fn.now(),
+      });
     }
-
-    const nextDuration = hasDurationUpdate
-      ? parseDurationDays(payload.durationDays)
-      : Number(existing.duration_days);
-    if (nextDuration < Number(existing.duration_days || 0)) {
-      throw new AppError('Duration cannot be reduced on a bid update', 400);
-    }
-
-    const estimate = buildEstimate({
-      dailyBudget: nextBudget,
-      durationDays: nextDuration,
-    });
-    const alreadyPaid = money(existing.paid_amount);
-    amountDue = money(Math.max(0, estimate.payment.totalPayable - alreadyPaid));
-
-    Object.assign(patch, {
-      daily_budget: estimate.dailyBudget,
-      duration_days: estimate.durationDays,
-      starts_on: existing.starts_on || estimate.startsOn,
-      ends_on: estimate.endsOn,
-      total_amount: estimate.totalAmount,
-      platform_fee: estimate.payment.platformFee,
-      gst_amount: estimate.payment.gstAmount,
-      payable_amount: estimate.payment.totalPayable,
-      paid_amount: money(alreadyPaid + amountDue),
-      payment_status: 'paid',
-      paid_at: db.fn.now(),
-    });
   }
 
   if (hasDescription) {
     patch.description = parseDescription(payload.description);
   }
 
-  if (!effectiveIsCommunity) {
-    if (hasBusinessType) {
-      patch.business_type = parseBusinessTypeTarget(payload.businessType);
-    }
+  if (hasBusinessType) {
+    patch.business_type = parseBusinessTypeTarget(payload.businessType);
+  }
 
-    let industryId = existing.category_id;
-    let subCategoryId = existing.subcategory_id;
-    let stateId = existing.state_id;
-    let cityId = existing.city_id;
+  let industryId = existing.category_id;
+  let subCategoryId = existing.subcategory_id;
+  let stateId = existing.state_id;
+  let cityId = existing.city_id;
 
-    if (hasCategory) {
-      industryId = parseOptionalFk(payload?.categoryId || payload?.industryId, 'categoryId');
-      if (!industryId) {
-        throw new AppError('categoryId is required when provided', 400);
-      }
-      patch.category_id = industryId;
+  if (hasCategory) {
+    industryId = parseOptionalFk(payload?.categoryId || payload?.industryId, 'categoryId');
+    if (!industryId) {
+      throw new AppError('categoryId is required when provided', 400);
     }
-    if (hasSubcategory) {
-      subCategoryId = parseOptionalFk(
-        payload?.subcategoryId || payload?.subCategoryId,
-        'subcategoryId'
-      );
-      patch.subcategory_id = subCategoryId;
+    patch.category_id = industryId;
+  }
+  if (hasSubcategory) {
+    subCategoryId = parseOptionalFk(
+      payload?.subcategoryId || payload?.subCategoryId,
+      'subcategoryId'
+    );
+    patch.subcategory_id = subCategoryId;
+  }
+  if (hasState) {
+    stateId = parseOptionalFk(payload?.stateId, 'stateId');
+    if (!stateId) {
+      throw new AppError('stateId is required when provided', 400);
     }
-    if (hasState) {
-      stateId = parseOptionalFk(payload?.stateId, 'stateId');
-      if (!stateId) {
-        throw new AppError('stateId is required when provided', 400);
-      }
-      patch.state_id = stateId;
-    }
-    if (hasCity) {
-      cityId = parseOptionalFk(payload?.cityId || payload?.coverageId, 'cityId');
-      patch.city_id = cityId;
-    }
+    patch.state_id = stateId;
+  }
+  if (hasCity) {
+    cityId = parseOptionalFk(payload?.cityId || payload?.coverageId, 'cityId');
+    patch.city_id = cityId;
+  }
 
-    if (hasCategory || hasSubcategory || hasState || hasCity) {
-      await resolveTargetLookups({
-        industryId: industryId != null ? Number(industryId) : null,
-        subCategoryId: subCategoryId != null ? Number(subCategoryId) : null,
-        stateId: stateId != null ? Number(stateId) : null,
-        cityId: cityId != null ? Number(cityId) : null,
-      });
-    }
+  if (hasCategory || hasSubcategory || hasState || hasCity) {
+    await resolveTargetLookups({
+      industryId: industryId != null ? Number(industryId) : null,
+      subCategoryId: subCategoryId != null ? Number(subCategoryId) : null,
+      stateId: stateId != null ? Number(stateId) : null,
+      cityId: cityId != null ? Number(cityId) : null,
+    });
   }
 
   await db.transaction(async (trx) => {
@@ -1609,7 +1625,7 @@ async function updateCampaignBid({ userId, campaignId, payload, file, req }) {
     ...details,
     amountDue,
     message:
-      hasBudgetUpdate || hasDurationUpdate
+      !effectiveIsCommunity && (hasBudgetUpdate || hasDurationUpdate)
         ? 'Bid updated successfully'
         : 'Campaign updated successfully',
   };
