@@ -1222,6 +1222,48 @@ async function createCommunityOnlyReel({ userId, corporate, payload, storedPath,
 
   const description = parseDescription(payload?.description);
 
+  const hasBusinessType =
+    payload?.businessType !== undefined &&
+    payload?.businessType !== null &&
+    String(payload.businessType).trim() !== '';
+  const businessType = hasBusinessType ? parseBusinessTypeTarget(payload.businessType) : null;
+
+  const industryId = parseOptionalFk(payload?.categoryId || payload?.industryId, 'categoryId');
+  const subCategoryId = parseOptionalFk(
+    payload?.subcategoryId || payload?.subCategoryId,
+    'subcategoryId'
+  );
+  const stateId = parseOptionalFk(payload?.stateId, 'stateId');
+  const cityId = parseOptionalFk(payload?.cityId || payload?.coverageId, 'cityId');
+
+  if (industryId || subCategoryId || stateId || cityId) {
+    await resolveTargetLookups({ industryId, subCategoryId, stateId, cityId });
+  }
+
+  const hasBudget =
+    payload?.dailyBudget !== undefined &&
+    payload?.dailyBudget !== null &&
+    String(payload.dailyBudget).trim() !== '';
+  const hasDuration =
+    payload?.durationDays !== undefined &&
+    payload?.durationDays !== null &&
+    String(payload.durationDays).trim() !== '';
+
+  let campaignFields = {};
+  if (hasBudget || hasDuration) {
+    const estimate = buildEstimate({
+      dailyBudget: hasBudget ? payload.dailyBudget : undefined,
+      durationDays: hasDuration ? payload.durationDays : undefined,
+    });
+    campaignFields = {
+      daily_budget: estimate.dailyBudget,
+      duration_days: estimate.durationDays,
+      starts_on: estimate.startsOn,
+      ends_on: estimate.endsOn,
+      total_amount: estimate.totalAmount,
+    };
+  }
+
   const [reel] = await db('reels')
     .insert({
       corporate_id: corporate.id,
@@ -1233,6 +1275,12 @@ async function createCommunityOnlyReel({ userId, corporate, payload, storedPath,
       status: 'active',
       visibility_scope: 'community',
       community_id: communityId,
+      business_type: businessType,
+      category_id: industryId,
+      subcategory_id: subCategoryId,
+      state_id: stateId,
+      city_id: cityId,
+      ...campaignFields,
       payment_status: null,
       created_by: userId,
       updated_by: userId,
