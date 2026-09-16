@@ -6179,6 +6179,25 @@
                   }
                 },
                 {
+                  "name": "Delete reel",
+                  "request": {
+                    "auth": {
+                      "type": "bearer",
+                      "bearer": [
+                        {
+                          "key": "token",
+                          "value": "{{corporateAccessToken}}",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "method": "DELETE",
+                    "header": [],
+                    "url": "{{baseUrl}}/api/corporate/networking/reels/1",
+                    "description": "Soft-delete own reel/campaign by id. Removes from feed and recalculates public campaign ranks when applicable."
+                  }
+                },
+                {
                   "name": "Save reel",
                   "request": {
                     "auth": {

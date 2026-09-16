@@ -1723,6 +1723,46 @@ async function getMyReelCampaign({ userId, campaignId }) {
   return mapCampaignRow(row);
 }
 
+async function deleteReel({ userId, reelId }) {
+  const { corporate } = await loadCorporateByUserId(userId);
+  const id = parsePositiveInt(reelId, 'reel id');
+
+  const existing = await db('reels')
+    .where({ id, corporate_id: corporate.id })
+    .whereNull('deleted_at')
+    .first();
+
+  if (!existing) {
+    throw new AppError('Reel not found', 404);
+  }
+
+  const wasRankedPublic =
+    existing.status === 'active' &&
+    existing.payment_status === 'paid' &&
+    (!existing.visibility_scope || existing.visibility_scope === 'public');
+
+  await db.transaction(async (trx) => {
+    await trx('reels')
+      .where({ id })
+      .update({
+        status: 'cancelled',
+        rank: null,
+        deleted_at: trx.fn.now(),
+        updated_by: userId,
+        updated_at: trx.fn.now(),
+      });
+
+    if (wasRankedPublic) {
+      await recalculateActiveReelCampaignRanks(trx);
+    }
+  });
+
+  return {
+    id: String(id),
+    deleted: true,
+  };
+}
+
 async function getReelPerformance({ userId, campaignId }) {
   const campaign = await getMyReelCampaign({ userId, campaignId });
   const today = todayIsoDate();
@@ -1764,6 +1804,7 @@ async function getReelPerformance({ userId, campaignId }) {
 
 module.exports = {
   createReelCampaign,
+  deleteReel,
   estimateCampaign,
   getBusinessDetails,
   getMyReelCampaign,
