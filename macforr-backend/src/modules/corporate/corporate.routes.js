@@ -416,6 +416,7 @@ router.put(
   networkingController.updateCampaignBid
 );
 router.get('/networking/reels/:id', ...corporateAccess, networkingController.getMyReelCampaign);
+router.delete('/networking/reels/:id', ...corporateAccess, networkingController.deleteReel);
 router.post('/networking/reels/:id/save', ...corporateAccess, networkingController.saveReel);
 router.delete('/networking/reels/:id/save', ...corporateAccess, networkingController.unsaveReel);
 router.post('/networking/reels/:id/report', ...corporateAccess, networkingController.reportReel);

@@ -133,6 +133,19 @@ const getReelPerformance = asyncHandler(async (req, res) => {
   });
 });
 
+const deleteReel = asyncHandler(async (req, res) => {
+  const data = await networkingService.deleteReel({
+    userId: req.user.id,
+    reelId: req.params.id,
+  });
+
+  res.json({
+    success: true,
+    message: 'Reel deleted successfully',
+    data,
+  });
+});
+
 const listBusinesses = asyncHandler(async (req, res) => {
   const data = await networkingService.listBusinesses({
     userId: req.user.id,
@@ -250,6 +263,7 @@ const reportReel = asyncHandler(async (req, res) => {
 
 module.exports = {
   createReelCampaign,
+  deleteReel,
   estimateCampaign,
   getBusinessDetails,
   getMyReelCampaign,
