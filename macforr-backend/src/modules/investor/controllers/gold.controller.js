@@ -1,4 +1,5 @@
 const goldService = require('../services/gold.service');
+const goldSipService = require('../services/goldSip.service');
 const asyncHandler = require('../../../shared/utils/asyncHandler');
 const AppError = require('../../../shared/errors/AppError');
 
@@ -39,6 +40,26 @@ const transactions = asyncHandler(async (req, res) => {
   res.json({
     success: true,
     message: 'Gold transactions fetched successfully',
+    data,
+  });
+});
+
+const overview = asyncHandler(async (req, res) => {
+  const data = await goldSipService.getOverview();
+  res.json({
+    success: true,
+    message: 'Digital gold overview fetched successfully',
+    data,
+  });
+});
+
+const priceHistory = asyncHandler(async (req, res) => {
+  const data = await goldSipService.getPriceHistory({
+    range: req.query.range || '1Y',
+  });
+  res.json({
+    success: true,
+    message: 'Gold price history fetched successfully',
     data,
   });
 });
@@ -145,10 +166,113 @@ const sellStatus = asyncHandler(async (req, res) => {
   });
 });
 
+const createSip = asyncHandler(async (req, res) => {
+  const data = await goldSipService.createSip({
+    userId: req.user.id,
+    payload: req.body || {},
+  });
+  const ok =
+    !data.firstInstallment || data.firstInstallment.transactionSuccessful !== false;
+  res.status(201).json({
+    success: ok,
+    message: data.message || 'SIP created successfully',
+    data,
+  });
+});
+
+const listSips = asyncHandler(async (req, res) => {
+  const data = await goldSipService.listSips({
+    userId: req.user.id,
+    query: req.query,
+  });
+  res.json({
+    success: true,
+    message: 'SIPs fetched successfully',
+    data,
+  });
+});
+
+const getSip = asyncHandler(async (req, res) => {
+  const data = await goldSipService.getSip({
+    userId: req.user.id,
+    sipId: parseId(req.params.id, 'sip id'),
+  });
+  res.json({
+    success: true,
+    message: 'SIP fetched successfully',
+    data,
+  });
+});
+
+const pauseSip = asyncHandler(async (req, res) => {
+  const data = await goldSipService.pauseSip({
+    userId: req.user.id,
+    sipId: parseId(req.params.id, 'sip id'),
+  });
+  res.json({
+    success: true,
+    message: 'SIP paused successfully',
+    data,
+  });
+});
+
+const resumeSip = asyncHandler(async (req, res) => {
+  const data = await goldSipService.resumeSip({
+    userId: req.user.id,
+    sipId: parseId(req.params.id, 'sip id'),
+  });
+  res.json({
+    success: true,
+    message: 'SIP resumed successfully',
+    data,
+  });
+});
+
+const cancelSip = asyncHandler(async (req, res) => {
+  const data = await goldSipService.cancelSip({
+    userId: req.user.id,
+    sipId: parseId(req.params.id, 'sip id'),
+  });
+  res.json({
+    success: true,
+    message: 'SIP cancelled successfully',
+    data,
+  });
+});
+
+const listSipInstallments = asyncHandler(async (req, res) => {
+  const data = await goldSipService.listInstallments({
+    userId: req.user.id,
+    sipId: parseId(req.params.id, 'sip id'),
+  });
+  res.json({
+    success: true,
+    message: 'SIP installments fetched successfully',
+    data,
+  });
+});
+
+const runSipInstallment = asyncHandler(async (req, res) => {
+  const data = await goldSipService.runInstallment({
+    userId: req.user.id,
+    sipId: parseId(req.params.id, 'sip id'),
+    payload: req.body || {},
+  });
+  res.status(data.transactionSuccessful ? 200 : 422).json({
+    success: Boolean(data.transactionSuccessful),
+    message: data.transactionSuccessful
+      ? 'SIP installment successful'
+      : 'SIP installment failed',
+    data,
+  });
+});
+
 module.exports = {
   register,
   wallet,
   transactions,
+  overview,
+  priceHistory,
   buyPrice,
   buyVerify,
   buyConfirm,
@@ -158,4 +282,12 @@ module.exports = {
   sellVerify,
   sellConfirm,
   sellStatus,
+  createSip,
+  listSips,
+  getSip,
+  pauseSip,
+  resumeSip,
+  cancelSip,
+  listSipInstallments,
+  runSipInstallment,
 };

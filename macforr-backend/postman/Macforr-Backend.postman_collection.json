@@ -35,6 +35,10 @@
       "value": ""
     },
     {
+      "key": "safegoldSipId",
+      "value": ""
+    },
+    {
       "key": "corporateAccessToken",
       "value": ""
     },
@@ -2804,8 +2808,46 @@
         },
         {
           "name": "Gold (SafeGold)",
-          "description": "Digital gold via SafeGold. Auth = Macforr investorAccessToken. Server uses SAFEGOLD_ACCESS_TOKEN + AES decrypt. Flow: register → buy-price → buy/verify → buy/confirm → status. pinCode required on register if not stored.",
+          "description": "Digital gold via SafeGold. Auth = Macforr investorAccessToken. Buy/sell use SafeGold APIs. SIP plans are Macforr-owned; each installment runs buy verify→confirm. Landing: overview + price-history.",
           "item": [
+            {
+              "name": "0. Overview (landing)",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{investorAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/api/investor/gold/overview",
+                "description": "Figma Digital Gold landing: live price, min ₹10, recommended chips, returns, comparison meta."
+              }
+            },
+            {
+              "name": "0b. Price history (chart)",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{investorAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/api/investor/gold/price-history?range=1Y",
+                "description": "Chart series for 1M|3M|1Y|3Y|5Y. Synthetic until SafeGold history API is available."
+              }
+            },
             {
               "name": "1. Register wallet",
               "request": {
@@ -3091,6 +3133,209 @@
                 "method": "GET",
                 "header": [],
                 "url": "{{baseUrl}}/api/investor/gold/sell/{{safegoldTxId}}/status"
+              }
+            },
+            {
+              "name": "13. Create SIP (monthly)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const json = pm.response.json();",
+                      "if (json?.data?.sip?.id) pm.collectionVariables.set('safegoldSipId', String(json.data.sip.id));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{investorAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"amountInr\": 500,\n  \"frequency\": \"monthly\",\n  \"dayOfMonth\": 10,\n  \"runFirstInstallment\": true,\n  \"pincode\": \"421503\"\n}"
+                },
+                "url": "{{baseUrl}}/api/investor/gold/sip",
+                "description": "Create Macforr SIP. frequency=daily|weekly|monthly. weekly needs paymentDays; monthly needs dayOfMonth (1-28). runFirstInstallment runs buy verify/confirm immediately (Figma success/fail modal)."
+              }
+            },
+            {
+              "name": "13b. Create SIP (weekly)",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{investorAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"amountInr\": 500,\n  \"frequency\": \"weekly\",\n  \"paymentDays\": [\"thu\", \"fri\"]\n}"
+                },
+                "url": "{{baseUrl}}/api/investor/gold/sip"
+              }
+            },
+            {
+              "name": "14. List SIPs",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{investorAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/api/investor/gold/sip"
+              }
+            },
+            {
+              "name": "15. SIP detail",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{investorAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/api/investor/gold/sip/{{safegoldSipId}}"
+              }
+            },
+            {
+              "name": "16. Run SIP installment",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{investorAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"paymentRef\": \"pg-txn-123\",\n  \"pincode\": \"421503\"\n}"
+                },
+                "url": "{{baseUrl}}/api/investor/gold/sip/{{safegoldSipId}}/installments/run",
+                "description": "After PG debit success: buy verify → confirm → status. On failure set refundSuggested=true for PG refund."
+              }
+            },
+            {
+              "name": "17. List SIP installments",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{investorAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/api/investor/gold/sip/{{safegoldSipId}}/installments"
+              }
+            },
+            {
+              "name": "18. Pause SIP",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{investorAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [],
+                "url": "{{baseUrl}}/api/investor/gold/sip/{{safegoldSipId}}/pause"
+              }
+            },
+            {
+              "name": "19. Resume SIP",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{investorAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [],
+                "url": "{{baseUrl}}/api/investor/gold/sip/{{safegoldSipId}}/resume"
+              }
+            },
+            {
+              "name": "20. Cancel SIP",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{investorAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [],
+                "url": "{{baseUrl}}/api/investor/gold/sip/{{safegoldSipId}}/cancel"
               }
             }
           ]
