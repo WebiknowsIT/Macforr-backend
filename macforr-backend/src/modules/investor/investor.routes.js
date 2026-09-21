@@ -93,6 +93,8 @@ router.post('/transactions/:id/status', authMiddleware, transactionsController.u
 
 // SafeGold digital gold (Bearer = Macforr investor token; SafeGold token stays server-side)
 router.post('/gold/register', ...investorAccess, goldController.register);
+router.get('/gold/overview', ...investorAccess, goldController.overview);
+router.get('/gold/price-history', ...investorAccess, goldController.priceHistory);
 router.get('/gold/wallet', ...investorAccess, goldController.wallet);
 router.get('/gold/transactions', ...investorAccess, goldController.transactions);
 router.get('/gold/buy-price', ...investorAccess, goldController.buyPrice);
@@ -104,5 +106,15 @@ router.get('/gold/sell-price', ...investorAccess, goldController.sellPrice);
 router.post('/gold/sell/verify', ...investorAccess, goldController.sellVerify);
 router.post('/gold/sell/confirm', ...investorAccess, goldController.sellConfirm);
 router.get('/gold/sell/:txId/status', ...investorAccess, goldController.sellStatus);
+
+// Gold SIP (Macforr-owned plan; each installment uses SafeGold buy APIs)
+router.post('/gold/sip', ...investorAccess, goldController.createSip);
+router.get('/gold/sip', ...investorAccess, goldController.listSips);
+router.get('/gold/sip/:id', ...investorAccess, goldController.getSip);
+router.post('/gold/sip/:id/pause', ...investorAccess, goldController.pauseSip);
+router.post('/gold/sip/:id/resume', ...investorAccess, goldController.resumeSip);
+router.post('/gold/sip/:id/cancel', ...investorAccess, goldController.cancelSip);
+router.get('/gold/sip/:id/installments', ...investorAccess, goldController.listSipInstallments);
+router.post('/gold/sip/:id/installments/run', ...investorAccess, goldController.runSipInstallment);
 
 module.exports = router;
