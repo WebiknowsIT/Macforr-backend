@@ -83,6 +83,21 @@ const getApplication = asyncHandler(async (req, res) => {
   });
 });
 
+const cancelApplication = asyncHandler(async (req, res) => {
+  const data = await loansService.cancelApplication({
+    userId: req.user.id,
+    applicationId: req.params.id,
+    payload: req.body,
+    context: buildRequestContext(req),
+  });
+
+  res.json({
+    success: true,
+    message: 'Loan application cancelled successfully',
+    data,
+  });
+});
+
 module.exports = {
   getFilters,
   listLoans,
@@ -90,4 +105,5 @@ module.exports = {
   applyForLoan,
   listApplications,
   getApplication,
+  cancelApplication,
 };

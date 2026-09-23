@@ -388,6 +388,11 @@ router.delete('/investors/:id', ...corporateAccess, investorsController.deleteIn
 router.get('/loans/filters', ...corporateAccess, loansController.getFilters);
 router.get('/loans/applications', ...corporateAccess, loansController.listApplications);
 router.get('/loans/applications/:id', ...corporateAccess, loansController.getApplication);
+router.post(
+  '/loans/applications/:id/cancel',
+  ...corporateAccess,
+  loansController.cancelApplication
+);
 router.get('/loans', ...corporateAccess, loansController.listLoans);
 router.get('/loans/:id', ...corporateAccess, loansController.getLoan);
 router.post('/loans/:id/apply', ...corporateAccess, loansController.applyForLoan);

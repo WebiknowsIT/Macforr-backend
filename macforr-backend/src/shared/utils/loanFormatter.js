@@ -192,6 +192,7 @@ function mapApplicationStatusForCorporate(status) {
     disbursed: 'fulfilled',
     active: 'active',
     closed: 'completed',
+    cancelled: 'cancelled',
   };
 
   return map[status] || status;
@@ -205,6 +206,14 @@ function buildApplicationProgress(status) {
     { key: 'decision', label: 'Approval / Decision' },
     { key: 'disbursal', label: 'Disbursal' },
   ];
+
+  if (status === 'cancelled') {
+    return steps.map((step, index) => ({
+      ...step,
+      status: index === 0 ? 'cancelled' : 'pending',
+      isCompleted: false,
+    }));
+  }
 
   const statusOrder = {
     applied: 0,

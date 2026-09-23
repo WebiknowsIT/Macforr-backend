@@ -5825,7 +5825,7 @@
         },
         {
           "name": "Loans",
-          "description": "Find loan options, view details, apply, and track applications. Matches corporate app Figma loan flow.",
+          "description": "Find loan options, view details, apply, cancel pending applications, and track applications. Matches corporate app Figma loan flow.",
           "item": [
             {
               "name": "Filters",
@@ -5944,6 +5944,34 @@
                 "header": [],
                 "url": "{{baseUrl}}/api/corporate/loans/applications/{{loanApplicationId}}",
                 "description": "Includes progressTracker timeline for status screen."
+              }
+            },
+            {
+              "name": "Cancel loan application",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{corporateAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"reason\": \"Changed plans\"\n}"
+                },
+                "url": "{{baseUrl}}/api/corporate/loans/applications/{{loanApplicationId}}/cancel",
+                "description": "Cancel a pending (applied) or in-review loan application. Optional reason. Cannot cancel approved / disbursed / closed applications."
               }
             }
           ]
