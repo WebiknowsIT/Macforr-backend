@@ -52,6 +52,58 @@ async function getMappedSafeGoldUser(userId) {
     .first();
 }
 
+function parseJsonMeta(meta) {
+  if (!meta) return {};
+  if (typeof meta === 'object') return meta;
+  try {
+    return JSON.parse(meta);
+  } catch {
+    return {};
+  }
+}
+
+function buildAddressFromParts(address) {
+  if (!address || typeof address !== 'object') return null;
+  const parts = [
+    address.house,
+    address.street,
+    address.landmark,
+    address.loc,
+    address.vtc,
+    address.po,
+    address.subdist,
+    address.dist,
+    address.state,
+    address.country,
+    address.zip,
+  ]
+    .map((part) => String(part || '').trim())
+    .filter(Boolean);
+  return parts.length ? parts.join(', ') : null;
+}
+
+/** DigiLocker Aadhaar zip + address stored on KYC complete. */
+async function loadAadhaarDeliveryFromKyc(userId) {
+  const row = await db('kyc_requests')
+    .where({ user_id: userId, user_type: 'investor' })
+    .whereNull('deleted_at')
+    .orderBy('id', 'desc')
+    .first();
+
+  if (!row) {
+    return { zip: null, fullAddress: null };
+  }
+
+  const details = parseJsonMeta(row.meta).aadhaarDetails || {};
+  const zip = String(details.zip || details.address?.zip || '').trim() || null;
+  const fullAddress =
+    String(details.fullAddress || '').trim() ||
+    buildAddressFromParts(details.address) ||
+    null;
+
+  return { zip, fullAddress };
+}
+
 async function requireMappedSafeGoldUser(userId) {
   const mapped = await getMappedSafeGoldUser(userId);
   if (!mapped) {
@@ -77,7 +129,8 @@ function extractSafeGoldUserId(payload) {
 
 /**
  * Register investor on SafeGold (idempotent via local mapping).
- * Body overrides: name, mobileNo, email, pinCode, deliveryAddress
+ * Body overrides: name, mobileNo, email, pinCode, deliveryAddress.
+ * pinCode / deliveryAddress fall back to DigiLocker Aadhaar (KYC meta).
  */
 async function register({ userId, payload = {} }) {
   const existing = await getMappedSafeGoldUser(userId);
@@ -91,6 +144,7 @@ async function register({ userId, payload = {} }) {
   }
 
   const { user, investor } = await loadInvestorContext(userId);
+  const aadhaarDelivery = await loadAadhaarDeliveryFromKyc(userId);
 
   const name =
     String(payload.name || buildDisplayName(user, investor) || '').trim() || 'Investor';
@@ -98,16 +152,24 @@ async function register({ userId, payload = {} }) {
     .replace(/\D/g, '')
     .slice(-10);
   const email = String(payload.email || user.email || '').trim();
-  const pinCode = String(payload.pinCode || payload.pin_code || payload.pincode || '').trim();
+  const pinCode = String(
+    payload.pinCode || payload.pin_code || payload.pincode || aadhaarDelivery.zip || ''
+  ).trim();
   const deliveryAddress = String(
-    payload.deliveryAddress || payload.delivery_address || 'Not provided'
+    payload.deliveryAddress ||
+      payload.delivery_address ||
+      aadhaarDelivery.fullAddress ||
+      'Not provided'
   ).trim();
 
   if (!mobileNo || mobileNo.length !== 10) {
     throw new AppError('Valid 10-digit mobile number is required for SafeGold registration', 400);
   }
   if (!pinCode || !/^\d{6}$/.test(pinCode)) {
-    throw new AppError('Valid 6-digit pinCode is required for SafeGold registration', 400);
+    throw new AppError(
+      'Valid 6-digit pinCode is required. Complete DigiLocker Aadhaar KYC or send pinCode in the body.',
+      400
+    );
   }
 
   const sgPayload = {

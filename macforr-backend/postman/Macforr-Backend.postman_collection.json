@@ -2870,10 +2870,10 @@
                 ],
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"pinCode\": \"421503\",\n  \"deliveryAddress\": \"test address\"\n}"
+                  "raw": "{}"
                 },
                 "url": "{{baseUrl}}/api/investor/gold/register",
-                "description": "Creates SafeGold user (or returns existing mapping). Uses investor name/phone/email; pinCode required."
+                "description": "Creates SafeGold user (or returns existing mapping). Uses investor name/phone/email. pinCode + deliveryAddress default from DigiLocker Aadhaar (KYC meta.zip / fullAddress); body overrides if sent."
               }
             },
             {
