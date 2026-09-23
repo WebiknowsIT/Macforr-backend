@@ -6308,7 +6308,7 @@
                       ]
                     },
                     "url": "{{baseUrl}}/api/corporate/networking/reels",
-                    "description": "Upload creative and pay/submit in one call. Use visibilityScope=public for Sponsored campaigns (only one active public reel at a time). Use visibilityScope=community + communityId for community-only reels (no bid/targeting required)."
+                    "description": "Upload creative and pay/submit in one call. Videos must be MP4/MOV/WEBM and max 2 minutes. Use visibilityScope=public for Sponsored campaigns (only one active public reel at a time). Use visibilityScope=community + communityId for community-only reels (no bid/targeting required)."
                   }
                 },
                 {
@@ -6391,7 +6391,7 @@
                       ]
                     },
                     "url": "{{baseUrl}}/api/corporate/networking/reels/1/bid",
-                    "description": "Edit active reel with the same fields as create (file optional). Public paid: can raise dailyBudget/durationDays and update targeting. Community: file/description/communityId. JSON body still works if no file."
+                    "description": "Edit active reel with the same fields as create (file optional). Videos max 2 minutes. Public paid: can raise dailyBudget/durationDays and update targeting. Community: file/description/communityId. JSON body still works if no file."
                   }
                 },
                 {

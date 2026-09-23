@@ -13,9 +13,11 @@ const {
   REEL_REPORT_REASONS,
   REEL_REPORT_THANK_YOU,
   VISIBILITY_SCOPES,
+  VIDEO_MAX_DURATION_SECONDS,
 } = require('../constants/networkingCampaign');
 const {
   buildNetworkingReelUrl,
+  deleteLocalNetworkingReel,
   pickNetworkingReelFile,
   resolvePublicUploadUrl,
   toStoredUploadPath,
@@ -1026,6 +1028,8 @@ async function getReelOptions() {
       height: 1920,
       imageFormats: ['JPG', 'PNG', 'WEBP'],
       videoFormats: ['MP4', 'MOV', 'WEBM'],
+      videoMaxDurationSeconds: VIDEO_MAX_DURATION_SECONDS,
+      videoMaxDurationLabel: '2 minutes',
     },
     businessTypes: BUSINESS_TYPE_TARGETS,
     categories: industries.map((industry) => ({
@@ -1063,6 +1067,44 @@ async function getReelOptions() {
   };
 }
 
+async function readVideoDurationSeconds(filePath) {
+  try {
+    const { parseFile } = await import('music-metadata');
+    const metadata = await parseFile(filePath, { duration: true });
+    const seconds = Number(metadata?.format?.duration);
+    return Number.isFinite(seconds) && seconds > 0 ? seconds : null;
+  } catch {
+    return null;
+  }
+}
+
+async function assertReelVideoDuration(file, storedPath) {
+  if (!file?.path) {
+    throw new AppError('Unable to read uploaded video', 400);
+  }
+
+  const durationSeconds = await readVideoDurationSeconds(file.path);
+  if (durationSeconds == null) {
+    deleteLocalNetworkingReel(storedPath);
+    throw new AppError(
+      'Unable to read video duration. Upload a valid MP4, MOV, or WEBM file (max 2 minutes).',
+      400
+    );
+  }
+
+  if (durationSeconds > VIDEO_MAX_DURATION_SECONDS + 0.25) {
+    deleteLocalNetworkingReel(storedPath);
+    const minutes = Math.floor(durationSeconds / 60);
+    const seconds = Math.round(durationSeconds % 60);
+    throw new AppError(
+      `Video must be 2 minutes or less (received ${minutes}:${String(seconds).padStart(2, '0')})`,
+      400
+    );
+  }
+
+  return Math.round(durationSeconds * 100) / 100;
+}
+
 async function uploadReelCreative({ file, req }) {
   if (!file) {
     throw new AppError('Creative file is required', 400);
@@ -1076,6 +1118,11 @@ async function uploadReelCreative({ file, req }) {
   const storedPath = buildNetworkingReelUrl(req, file.filename);
   const uri = resolvePublicUploadUrl(storedPath, req) || storedPath;
 
+  let durationSeconds = null;
+  if (creativeType === 'video') {
+    durationSeconds = await assertReelVideoDuration(file, storedPath);
+  }
+
   return {
     placement: 'reel',
     creativeType,
@@ -1084,6 +1131,7 @@ async function uploadReelCreative({ file, req }) {
     mimeType: file.mimetype,
     originalName: file.originalname || null,
     size: file.size || null,
+    durationSeconds,
   };
 }
 
