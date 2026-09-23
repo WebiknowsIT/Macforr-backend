@@ -1592,6 +1592,85 @@ async function deleteOrganizationDocument({ userId, documentId, req, context }) 
   return {
     ...buildTrackerFromContext(corporate, meta),
     deleted: true,
+    deletedIds: [String(document.id)],
+    organizationDocuments: await formatOrganizationDocuments(corporate, meta, req),
+  };
+}
+
+/**
+ * Delete organization document(s) of type `other` by id and/or label.
+ * Body/query: { documentType: "other", label?: "...", id?: 12 }
+ */
+async function deleteOtherOrganizationDocument({ userId, payload = {}, req, context }) {
+  const { corporate, kycRequest } = await loadCorporateContext(userId);
+  assertOnboardingEditable(corporate, kycRequest);
+
+  const meta = parseMeta(kycRequest.meta);
+  const type = String(payload.documentType || payload.type || '').trim().toLowerCase();
+  if (type !== 'other') {
+    throw new AppError(
+      'This endpoint deletes documentType=other only. Use DELETE /onboarding/documents/:id for other types.',
+      400
+    );
+  }
+
+  const documentId = payload.id != null && payload.id !== '' ? Number(payload.id) : null;
+  const label = String(payload.label || payload.documentName || '').trim();
+
+  if ((!Number.isInteger(documentId) || documentId <= 0) && !label) {
+    throw new AppError('Provide id and/or label to delete a documentType=other file', 400);
+  }
+
+  let query = db('corporate_documents')
+    .where({ corporate_id: corporate.id, type: 'other' })
+    .whereNull('deleted_at');
+
+  if (Number.isInteger(documentId) && documentId > 0) {
+    query = query.andWhere({ id: documentId });
+  }
+  if (label) {
+    query = query.andWhereRaw('LOWER(TRIM(label)) = ?', [label.toLowerCase()]);
+  }
+
+  const documents = await query.select('*');
+  if (!documents.length) {
+    throw new AppError('Other registration document not found', 404);
+  }
+
+  for (const document of documents) {
+    deleteLocalOnboardingDocument(document.file_url);
+  }
+
+  await db('corporate_documents')
+    .whereIn(
+      'id',
+      documents.map((row) => row.id)
+    )
+    .update({ deleted_at: db.fn.now(), updated_at: db.fn.now() });
+
+  await createAuditLog({
+    userId,
+    userRole: 'corporate',
+    module: 'onboarding',
+    action: 'delete',
+    status: 'success',
+    referenceId: documents[0].id,
+    referenceType: 'corporate_document',
+    meta: {
+      stage: 'organization_document_other_deleted',
+      type: 'other',
+      label: label || null,
+      deletedIds: documents.map((row) => row.id),
+    },
+    ipAddress: context.ipAddress,
+    userAgent: context.userAgent,
+  });
+
+  return {
+    ...buildTrackerFromContext(corporate, meta),
+    deleted: true,
+    deletedCount: documents.length,
+    deletedIds: documents.map((row) => String(row.id)),
     organizationDocuments: await formatOrganizationDocuments(corporate, meta, req),
   };
 }
@@ -3789,6 +3868,7 @@ module.exports = {
   verifyCin,
   uploadOrganizationDocument,
   deleteOrganizationDocument,
+  deleteOtherOrganizationDocument,
   completeOrganizationDocuments,
   listOnboardingMasters,
   saveCompanyProfile,

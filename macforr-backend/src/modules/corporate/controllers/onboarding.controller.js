@@ -163,6 +163,21 @@ const deleteOrganizationDocument = asyncHandler(async (req, res) => {
   });
 });
 
+const deleteOtherOrganizationDocument = asyncHandler(async (req, res) => {
+  const data = await onboardingService.deleteOtherOrganizationDocument({
+    userId: req.user.id,
+    payload: { ...req.query, ...req.body },
+    req,
+    context: buildRequestContext(req),
+  });
+
+  res.json({
+    success: true,
+    message: 'Other organization document deleted successfully',
+    data,
+  });
+});
+
 const completeOrganizationDocuments = asyncHandler(async (req, res) => {
   const data = await onboardingService.completeOrganizationDocuments({
     userId: req.user.id,
@@ -583,6 +598,7 @@ module.exports = {
   verifyCin,
   uploadOrganizationDocument,
   deleteOrganizationDocument,
+  deleteOtherOrganizationDocument,
   completeOrganizationDocuments,
   listMasters,
   saveCompanyProfile,

@@ -9,6 +9,8 @@ const BUSINESS_TYPE_TARGETS = [
   { key: 'both', label: 'Both' },
 ];
 const DESCRIPTION_MAX_LENGTH = 120;
+/** Max reel video playback length (seconds). */
+const VIDEO_MAX_DURATION_SECONDS = 120;
 const DEFAULT_DAILY_BUDGET = 499;
 const DEFAULT_DURATION_DAYS = 7;
 const DURATION_PRESETS = [1, 3, 7, 14];
@@ -69,4 +71,5 @@ module.exports = {
   REEL_REPORT_DESCRIPTION_MAX_LENGTH,
   REEL_REPORT_REASONS,
   REEL_REPORT_THANK_YOU,
+  VIDEO_MAX_DURATION_SECONDS,
 };

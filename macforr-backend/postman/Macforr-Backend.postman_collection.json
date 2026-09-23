@@ -2949,7 +2949,7 @@
                   "raw": "{\n  \"goldAmount\": \"1\"\n}"
                 },
                 "url": "{{baseUrl}}/api/investor/gold/buy/verify",
-                "description": "Pass goldAmount (grams) OR amountInr. Server fetches live rate, computes quote, calls SafeGold verify. Saves safegoldTxId."
+                "description": "Pass goldAmount (grams) OR amountInr. Returns SafeGold-style fields: tx_id, rate_id, sg_rate, partner_rate, gold_amount, buy_price, pre_gst_buy_price, gst_amount, user_id (plus camelCase aliases). Saves safegoldTxId."
               }
             },
             {
@@ -4481,7 +4481,7 @@
                   }
                 },
                 {
-                  "name": "3. Delete organization document",
+                  "name": "3. Delete organization document (by id)",
                   "request": {
                     "auth": {
                       "type": "bearer",
@@ -4496,7 +4496,35 @@
                     "method": "DELETE",
                     "header": [],
                     "url": "{{baseUrl}}/api/corporate/onboarding/documents/1",
-                    "description": "Trash icon on an uploaded file. Replace 1 with data.documents[].id from status."
+                    "description": "Trash icon on any uploaded file (incorporation/gst/iec/msme/other). Replace 1 with documents[].id from status."
+                  }
+                },
+                {
+                  "name": "3b. Delete other organization document",
+                  "request": {
+                    "auth": {
+                      "type": "bearer",
+                      "bearer": [
+                        {
+                          "key": "token",
+                          "value": "{{corporateAccessToken}}",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "method": "DELETE",
+                    "header": [
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      }
+                    ],
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"documentType\": \"other\",\n  \"label\": \"Please Specify The Document\"\n}"
+                    },
+                    "url": "{{baseUrl}}/api/corporate/onboarding/documents",
+                    "description": "Delete documentType=other by label and/or id. Example: { \"documentType\": \"other\", \"label\": \"...\" } or { \"documentType\": \"other\", \"id\": 12 }. Query params also accepted."
                   }
                 },
                 {
@@ -6280,7 +6308,7 @@
                       ]
                     },
                     "url": "{{baseUrl}}/api/corporate/networking/reels",
-                    "description": "Upload creative and pay/submit in one call. Use visibilityScope=public for Sponsored campaigns (only one active public reel at a time). Use visibilityScope=community + communityId for community-only reels (no bid/targeting required)."
+                    "description": "Upload creative and pay/submit in one call. Videos must be MP4/MOV/WEBM and max 2 minutes. Use visibilityScope=public for Sponsored campaigns (only one active public reel at a time). Use visibilityScope=community + communityId for community-only reels (no bid/targeting required)."
                   }
                 },
                 {
@@ -6363,7 +6391,7 @@
                       ]
                     },
                     "url": "{{baseUrl}}/api/corporate/networking/reels/1/bid",
-                    "description": "Edit active reel with the same fields as create (file optional). Public paid: can raise dailyBudget/durationDays and update targeting. Community: file/description/communityId. JSON body still works if no file."
+                    "description": "Edit active reel with the same fields as create (file optional). Videos max 2 minutes. Public paid: can raise dailyBudget/durationDays and update targeting. Community: file/description/communityId. JSON body still works if no file."
                   }
                 },
                 {

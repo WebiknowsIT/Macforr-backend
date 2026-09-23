@@ -28,6 +28,7 @@
     "jsonwebtoken": "^9.0.3",
     "knex": "^3.2.8",
     "multer": "^2.2.0",
+    "music-metadata": "^11.16.0",
     "nodemailer": "^8.0.7",
     "pg": "^8.20.0",
     "xlsx": "^0.18.5"
