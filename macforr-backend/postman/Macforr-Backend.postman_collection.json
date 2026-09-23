@@ -2870,10 +2870,10 @@
                 ],
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"pinCode\": \"421503\",\n  \"deliveryAddress\": \"test address\"\n}"
+                  "raw": "{}"
                 },
                 "url": "{{baseUrl}}/api/investor/gold/register",
-                "description": "Creates SafeGold user (or returns existing mapping). Uses investor name/phone/email; pinCode required."
+                "description": "Creates SafeGold user (or returns existing mapping). Uses investor name/phone/email. pinCode + deliveryAddress default from DigiLocker Aadhaar (KYC meta.zip / fullAddress); body overrides if sent."
               }
             },
             {
@@ -6531,7 +6531,7 @@
             },
             {
               "name": "Discover Business",
-              "description": "Discover businesses, business details, save/unsave profiles.",
+              "description": "Discover businesses, business details, save/unsave profiles. Only corporates that finished onboarding (debtComplete / onboardingComplete) appear; signup-only Pending profiles are excluded.",
               "item": [
                 {
                   "name": "Discover businesses",
@@ -6882,10 +6882,38 @@
                       }
                     ],
                     "url": "{{baseUrl}}/api/corporate/networking/communities/1/members",
-                    "description": "Map companies into the community. Owner/admin only.",
+                    "description": "Map companies into the community as members. Owner/admin only.",
                     "body": {
                       "mode": "raw",
                       "raw": "{\n  \"corporateIds\": [2, 3, 4]\n}"
+                    }
+                  }
+                },
+                {
+                  "name": "Add admins",
+                  "request": {
+                    "auth": {
+                      "type": "bearer",
+                      "bearer": [
+                        {
+                          "key": "token",
+                          "value": "{{corporateAccessToken}}",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "method": "POST",
+                    "header": [
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      }
+                    ],
+                    "url": "{{baseUrl}}/api/corporate/networking/communities/1/admins",
+                    "description": "Add companies as community admins (same community). Inserts new admins or promotes existing members. Admins can share announcements and community reels. Owner/admin only.",
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"corporateIds\": [2, 3]\n}"
                     }
                   }
                 },

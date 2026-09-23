@@ -354,6 +354,8 @@ async function persistAadhaarVerification({ investor, kycRequest, aadhaar, userI
     gender: aadhaar.gender || null,
     careOf: aadhaar.careOf || null,
     fullAddress: aadhaar.fullAddress || null,
+    zip: aadhaar.zip || null,
+    address: aadhaar.address || null,
     clientId: aadhaar.clientId || null,
   };
 

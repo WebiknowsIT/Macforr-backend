@@ -44,6 +44,25 @@ async function loadCorporateByUserId(userId) {
   return { user, corporate };
 }
 
+/** Discoverable = real company name + finished corporate onboarding (debt / onboardingComplete). */
+function applyDiscoverableBusinessFilter(qb, { alias = 'c' } = {}) {
+  return qb
+    .andWhereRaw(`${alias}.company_name IS NOT NULL AND TRIM(${alias}.company_name) <> ''`)
+    .andWhereRaw(`${alias}.company_name <> ?`, ['Pending'])
+    .whereExists(function () {
+      this.select(db.raw('1'))
+        .from('kyc_requests as kr')
+        .whereRaw(`kr.user_id = ${alias}.user_id`)
+        .where('kr.user_type', 'corporate')
+        .whereNull('kr.deleted_at')
+        .andWhere(function () {
+          this.whereRaw(`(kr.meta->>'onboardingComplete') = 'true'`).orWhereRaw(
+            `(kr.meta->>'debtComplete') = 'true'`
+          );
+        });
+    });
+}
+
 function formatPostedAgo(dateValue) {
   if (!dateValue) return null;
 
@@ -561,6 +580,8 @@ async function listBusinesses({ userId, query }) {
     .where('c.status', 'active')
     .andWhere('c.id', '!=', corporate.id);
 
+  baseQuery = applyDiscoverableBusinessFilter(baseQuery);
+
   if (search) {
     baseQuery = baseQuery.andWhere(function () {
       this.whereRaw('LOWER(c.company_name) like ?', [`%${search}%`])
@@ -592,12 +613,14 @@ async function listBusinesses({ userId, query }) {
 
   const savedIds = await listSavedCorporateIds(corporate.id);
 
-  const popular = await db('corporates')
-    .whereNull('deleted_at')
-    .where('status', 'active')
-    .andWhere('id', '!=', corporate.id)
-    .select('id', 'company_name as name', 'logo_url as logo')
-    .orderBy('id', 'desc')
+  const popular = await applyDiscoverableBusinessFilter(
+    db('corporates as c')
+      .whereNull('c.deleted_at')
+      .where('c.status', 'active')
+      .andWhere('c.id', '!=', corporate.id)
+  )
+    .select('c.id', 'c.company_name as name', 'c.logo_url as logo')
+    .orderBy('c.id', 'desc')
     .limit(8);
 
   return {
@@ -634,15 +657,17 @@ async function getBusinessDetails({ userId, businessId }) {
     throw new AppError('Valid business id is required', 400);
   }
 
-  const row = await db('corporates as c')
-    .leftJoin('users as u', 'u.id', 'c.user_id')
-    .leftJoin('categories as ind', 'ind.id', 'c.category_id')
-    .leftJoin('subcategories as sc', 'sc.id', 'c.subcategory_id')
-    .leftJoin('business_types as bt', 'bt.id', 'c.business_type_id')
-    .where('c.id', id)
-    .whereNull('c.deleted_at')
-    .whereNull('u.deleted_at')
-    .where('c.status', 'active')
+  const row = await applyDiscoverableBusinessFilter(
+    db('corporates as c')
+      .leftJoin('users as u', 'u.id', 'c.user_id')
+      .leftJoin('categories as ind', 'ind.id', 'c.category_id')
+      .leftJoin('subcategories as sc', 'sc.id', 'c.subcategory_id')
+      .leftJoin('business_types as bt', 'bt.id', 'c.business_type_id')
+      .where('c.id', id)
+      .whereNull('c.deleted_at')
+      .whereNull('u.deleted_at')
+      .where('c.status', 'active')
+  )
     .select(
       'c.id',
       'c.company_name',
@@ -708,14 +733,16 @@ async function listSaved({ userId, query }) {
   };
 
   if (type === 'profile' || type === 'all') {
-    const rows = await db('corporate_saves as cs')
-      .innerJoin('corporates as c', 'c.id', 'cs.saved_corporate_id')
-      .leftJoin('categories as ind', 'ind.id', 'c.category_id')
-      .leftJoin('subcategories as sc', 'sc.id', 'c.subcategory_id')
-      .where('cs.saver_corporate_id', corporate.id)
-      .where('cs.type', 'profile')
-      .whereNull('c.deleted_at')
-      .where('c.status', 'active')
+    const rows = await applyDiscoverableBusinessFilter(
+      db('corporate_saves as cs')
+        .innerJoin('corporates as c', 'c.id', 'cs.saved_corporate_id')
+        .leftJoin('categories as ind', 'ind.id', 'c.category_id')
+        .leftJoin('subcategories as sc', 'sc.id', 'c.subcategory_id')
+        .where('cs.saver_corporate_id', corporate.id)
+        .where('cs.type', 'profile')
+        .whereNull('c.deleted_at')
+        .where('c.status', 'active')
+    )
       .select(
         'c.id',
         'c.company_name',
@@ -797,11 +824,9 @@ async function saveBusiness({ userId, businessId }) {
     throw new AppError('Cannot save your own business profile', 400);
   }
 
-  const target = await db('corporates')
-    .where({ id })
-    .whereNull('deleted_at')
-    .where('status', 'active')
-    .first();
+  const target = await applyDiscoverableBusinessFilter(
+    db('corporates as c').where('c.id', id).whereNull('c.deleted_at').where('c.status', 'active')
+  ).first();
 
   if (!target) {
     throw new AppError('Business not found', 404);
@@ -1218,7 +1243,7 @@ async function createCommunityOnlyReel({ userId, corporate, payload, storedPath,
     payload?.communityId || payload?.community_id,
     'communityId'
   );
-  await communitiesService.assertCommunityMembership(corporate.id, communityId);
+  await communitiesService.assertCommunityContentPublisher(corporate.id, communityId);
 
   const description = parseDescription(payload?.description);
 
@@ -1507,7 +1532,7 @@ async function updateCampaignBid({ userId, campaignId, payload, file, req }) {
       throw new AppError('communityId is required when visibilityScope=community', 400);
     }
 
-    await communitiesService.assertCommunityMembership(corporate.id, communityId);
+    await communitiesService.assertCommunityContentPublisher(corporate.id, communityId);
     patch.community_id = communityId;
 
     // Community reels are not sponsored-feed campaigns: drop payment/rank only.

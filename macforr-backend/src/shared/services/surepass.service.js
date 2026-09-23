@@ -788,6 +788,14 @@ function stubDownloadAadhaar(clientId) {
     gender: 'M',
     careOf: null,
     fullAddress: 'Mumbai, Maharashtra, IN',
+    zip: '400001',
+    address: {
+      country: 'India',
+      dist: 'Mumbai',
+      state: 'Maharashtra',
+      house: 'Mumbai',
+      zip: '400001',
+    },
     xmlUrl: null,
     source: 'mock',
   };
@@ -818,6 +826,11 @@ async function downloadAadhaar(clientId) {
     ? record.digilocker_metadata
     : {};
 
+  const address =
+    xml.address && typeof xml.address === 'object' && !Array.isArray(xml.address)
+      ? xml.address
+      : null;
+
   return {
     clientId: record.client_id || normalizedClientId,
     fullName: firstString(xml.full_name, meta.name),
@@ -826,6 +839,8 @@ async function downloadAadhaar(clientId) {
     gender: firstString(xml.gender, meta.gender),
     careOf: firstString(xml.care_of, xml.father_name),
     fullAddress: firstString(xml.full_address),
+    zip: firstString(xml.zip, address?.zip),
+    address,
     xmlUrl: firstString(record.xml_url),
   };
 }

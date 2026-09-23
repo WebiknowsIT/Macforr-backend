@@ -438,6 +438,7 @@ router.get(
   communitiesController.listMemberCandidates
 );
 router.post('/networking/communities/:id/members', ...corporateAccess, communitiesController.addMembers);
+router.post('/networking/communities/:id/admins', ...corporateAccess, communitiesController.addAdmins);
 router.delete(
   '/networking/communities/:id/members/:corporateId',
   ...corporateAccess,

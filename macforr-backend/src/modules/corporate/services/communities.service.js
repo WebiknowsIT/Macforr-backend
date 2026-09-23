@@ -147,6 +147,18 @@ async function requireOwnerOrAdmin(communityId, corporateId) {
   return membership;
 }
 
+/** Owner/admin may share community announcements and community reels. */
+async function requireContentPublisher(communityId, corporateId) {
+  const membership = await requireMembership(communityId, corporateId);
+  if (!['owner', 'admin'].includes(membership.role)) {
+    throw new AppError(
+      'Only community owners or admins can share content in this community',
+      403
+    );
+  }
+  return membership;
+}
+
 async function countActiveMembers(communityId) {
   const row = await db('networking_community_members')
     .where({ community_id: communityId })
@@ -550,6 +562,125 @@ async function addMembers({ userId, communityId, payload }) {
   };
 }
 
+/**
+ * Add companies as community admins (same community).
+ * New companies are inserted as admin; existing members are promoted to admin.
+ * Admins can share community announcements and community reels.
+ */
+async function addAdmins({ userId, communityId, payload }) {
+  const { corporate } = await loadCorporateByUserId(userId);
+  const community = await getCommunityOrThrow(communityId);
+  await requireOwnerOrAdmin(community.id, corporate.id);
+
+  const corporateIds = parseCorporateIds(payload?.corporateIds || payload?.companyIds);
+  if (!corporateIds.length) {
+    throw new AppError('Select at least one company to add as admin', 400);
+  }
+
+  const existing = await db('corporates')
+    .whereIn('id', corporateIds)
+    .whereNull('deleted_at')
+    .where('status', 'active')
+    .select('id');
+
+  const existingIds = new Set(existing.map((row) => Number(row.id)));
+  const missing = corporateIds.filter((id) => !existingIds.has(id));
+  if (missing.length) {
+    throw new AppError(`Company not found: ${missing.join(', ')}`, 404);
+  }
+
+  const membershipRows = await db('networking_community_members')
+    .where({ community_id: community.id })
+    .whereIn('corporate_id', corporateIds)
+    .select('id', 'corporate_id', 'role', 'deleted_at');
+
+  const byCorporate = new Map(
+    membershipRows.map((row) => [Number(row.corporate_id), row])
+  );
+
+  const ownerCorporateId = Number(community.created_by_corporate_id);
+  const toInsert = [];
+  const promoted = [];
+  const restored = [];
+  const alreadyAdmin = [];
+  const skippedOwner = [];
+
+  await db.transaction(async (trx) => {
+    for (const id of corporateIds) {
+      if (id === ownerCorporateId) {
+        skippedOwner.push(id);
+        continue;
+      }
+
+      const row = byCorporate.get(id);
+      if (row && !row.deleted_at) {
+        if (row.role === 'admin') {
+          alreadyAdmin.push(id);
+          continue;
+        }
+        if (row.role === 'owner') {
+          skippedOwner.push(id);
+          continue;
+        }
+        await trx('networking_community_members')
+          .where({ id: row.id })
+          .update({
+            role: 'admin',
+            added_by_corporate_id: corporate.id,
+            updated_at: trx.fn.now(),
+          });
+        promoted.push(id);
+        continue;
+      }
+
+      if (row && row.deleted_at) {
+        await trx('networking_community_members')
+          .where({ id: row.id })
+          .update({
+            deleted_at: null,
+            role: 'admin',
+            added_by_corporate_id: corporate.id,
+            updated_at: trx.fn.now(),
+          });
+        restored.push(id);
+        continue;
+      }
+
+      toInsert.push({
+        community_id: community.id,
+        corporate_id: id,
+        role: 'admin',
+        added_by_corporate_id: corporate.id,
+      });
+    }
+
+    if (toInsert.length) {
+      await trx('networking_community_members').insert(toInsert);
+    }
+  });
+
+  const addedCount = toInsert.length + restored.length + promoted.length;
+  const memberCount = await countActiveMembers(community.id);
+
+  return {
+    communityId: String(community.id),
+    addedCount,
+    insertedCount: toInsert.length,
+    promotedCount: promoted.length,
+    restoredCount: restored.length,
+    alreadyAdminCount: alreadyAdmin.length,
+    skippedOwnerCount: skippedOwner.length,
+    adminCorporateIds: [...toInsert.map((r) => r.corporate_id), ...promoted, ...restored].map(
+      String
+    ),
+    memberCount,
+    message:
+      addedCount === 1
+        ? '1 community admin added'
+        : `${addedCount} community admins added`,
+  };
+}
+
 async function removeMember({ userId, communityId, memberCorporateId }) {
   const { corporate } = await loadCorporateByUserId(userId);
   const community = await getCommunityOrThrow(communityId);
@@ -582,7 +713,7 @@ async function removeMember({ userId, communityId, memberCorporateId }) {
 async function createPost({ userId, communityId, payload, file, req }) {
   const { corporate } = await loadCorporateByUserId(userId);
   const community = await getCommunityOrThrow(communityId);
-  await requireMembership(community.id, corporate.id);
+  await requireContentPublisher(community.id, corporate.id);
 
   const message = String(payload?.message || payload?.text || '').trim();
   if (message.length > POST_MESSAGE_MAX) {
@@ -719,9 +850,17 @@ async function assertCommunityMembership(corporateId, communityId) {
   return community;
 }
 
+async function assertCommunityContentPublisher(corporateId, communityId) {
+  const community = await getCommunityOrThrow(communityId);
+  await requireContentPublisher(community.id, corporateId);
+  return community;
+}
+
 module.exports = {
   MEMBER_ROLES,
+  addAdmins,
   addMembers,
+  assertCommunityContentPublisher,
   assertCommunityMembership,
   createCommunity,
   createPost,

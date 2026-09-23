@@ -83,6 +83,20 @@ const addMembers = asyncHandler(async (req, res) => {
   });
 });
 
+const addAdmins = asyncHandler(async (req, res) => {
+  const data = await communitiesService.addAdmins({
+    userId: req.user.id,
+    communityId: req.params.id,
+    payload: req.body,
+  });
+
+  res.status(201).json({
+    success: true,
+    message: data.message || 'Community admins added successfully',
+    data,
+  });
+});
+
 const removeMember = asyncHandler(async (req, res) => {
   const data = await communitiesService.removeMember({
     userId: req.user.id,
@@ -142,6 +156,7 @@ const deletePost = asyncHandler(async (req, res) => {
 });
 
 module.exports = {
+  addAdmins,
   addMembers,
   createCommunity,
   createPost,
