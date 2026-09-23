@@ -36,9 +36,9 @@ function rateValidityMinutesFromNow(minutes = 7) {
 
 function stubBuyPrice() {
   return {
-    current_price: 3170.34,
+    current_price: 5206.96,
     applicable_tax: 3,
-    rate_id: 23453469,
+    rate_id: 'mock-buy-rate-1',
     rate_validity: rateValidityMinutesFromNow(7),
     _mock: true,
   };
@@ -106,18 +106,30 @@ function stubListUserTransactions(safegoldUserId) {
 
 function stubBuyGoldVerify(safegoldUserId, payload = {}) {
   const txId = mockState.nextTxId++;
+  const goldAmount = Number(payload.gold_amount || 0);
+  const buyPrice = Number(payload.buy_price || 0);
+  const rate = Number(stubBuyPrice().current_price);
+  const preGstBuyPrice = Math.ceil(goldAmount * rate * 100) / 100;
+  const gstAmount = Math.round((buyPrice - preGstBuyPrice) * 100) / 100 || Math.round(preGstBuyPrice * 0.03 * 100) / 100;
+  const resolvedBuyPrice = buyPrice || Math.round((preGstBuyPrice + gstAmount) * 100) / 100;
+
   const record = {
     tx_id: txId,
+    rate_id: payload.rate_id != null ? String(payload.rate_id) : '',
+    sg_rate: String(rate),
+    partner_rate: String(rate),
+    gold_amount: String(goldAmount),
+    buy_price: String(resolvedBuyPrice),
+    pre_gst_buy_price: preGstBuyPrice,
+    gst_amount: gstAmount > 0 ? gstAmount : Math.round(preGstBuyPrice * 0.03 * 100) / 100,
+    user_id: String(safegoldUserId),
     safegold_user_id: Number(safegoldUserId),
     type: 'buy',
-    rate_id: payload.rate_id,
-    gold_amount: payload.gold_amount,
-    buy_price: payload.buy_price,
     status: 0,
     _mock: true,
   };
   mockState.txs.set(txId, record);
-  return { tx_id: txId, status: 0, _mock: true };
+  return { ...record };
 }
 
 function stubBuyGoldConfirm(safegoldUserId, payload = {}) {

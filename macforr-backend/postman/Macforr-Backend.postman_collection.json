@@ -2949,7 +2949,7 @@
                   "raw": "{\n  \"goldAmount\": \"1\"\n}"
                 },
                 "url": "{{baseUrl}}/api/investor/gold/buy/verify",
-                "description": "Pass goldAmount (grams) OR amountInr. Server fetches live rate, computes quote, calls SafeGold verify. Saves safegoldTxId."
+                "description": "Pass goldAmount (grams) OR amountInr. Returns SafeGold-style fields: tx_id, rate_id, sg_rate, partner_rate, gold_amount, buy_price, pre_gst_buy_price, gst_amount, user_id (plus camelCase aliases). Saves safegoldTxId."
               }
             },
             {

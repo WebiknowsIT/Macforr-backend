@@ -245,9 +245,13 @@ function computeBuyQuote({ currentPrice, applicableTax, goldAmount, amountInr })
     if (!grams || grams <= 0) {
       throw new AppError('Valid goldAmount (grams) is required', 400);
     }
+    const preGstBuyPrice = roundUp2(grams * rate);
+    const buyPrice = roundUp2(grams * rateInclGst);
     return {
       goldAmount: grams,
-      buyPrice: roundUp2(grams * rateInclGst),
+      buyPrice,
+      preGstBuyPrice,
+      gstAmount: roundUp2(buyPrice - preGstBuyPrice),
       rateExGst: rate,
       rateInclGst,
       applicableTax: taxPct,
@@ -264,9 +268,13 @@ function computeBuyQuote({ currentPrice, applicableTax, goldAmount, amountInr })
     throw new AppError('Amount too small to buy gold', 400);
   }
 
+  const preGstBuyPrice = roundUp2(grams * rate);
+  const buyPrice = roundUp2(grams * rateInclGst);
   return {
     goldAmount: grams,
-    buyPrice: roundUp2(grams * rateInclGst),
+    buyPrice,
+    preGstBuyPrice,
+    gstAmount: roundUp2(buyPrice - preGstBuyPrice),
     rateExGst: rate,
     rateInclGst,
     applicableTax: taxPct,
@@ -287,6 +295,65 @@ function computeSellQuote({ currentPrice, goldAmount }) {
     goldAmount: grams,
     sellPrice: roundUp2(grams * rate),
     rateExGst: rate,
+  };
+}
+
+/**
+ * Normalize SafeGold buy-gold-verify payload into Macforr API shape.
+ * SafeGold example:
+ * { tx_id, rate_id, sg_rate, partner_rate, gold_amount, buy_price,
+ *   pre_gst_buy_price, gst_amount, user_id }
+ */
+function mapBuyVerifyResponse(response, { quote, rateId, safegoldUserId, localTxId }) {
+  const txId = toNumber(response?.tx_id ?? response?.id ?? response?.buy_tx_id);
+  const goldAmount = toNumber(response?.gold_amount) ?? quote.goldAmount;
+  const buyPrice = toNumber(response?.buy_price) ?? quote.buyPrice;
+  const preGstBuyPrice =
+    toNumber(response?.pre_gst_buy_price) ??
+    quote.preGstBuyPrice ??
+    roundUp2(goldAmount * (toNumber(response?.partner_rate ?? response?.sg_rate) || quote.rateExGst));
+  const gstAmount =
+    toNumber(response?.gst_amount) ??
+    quote.gstAmount ??
+    roundUp2(Math.max(0, buyPrice - preGstBuyPrice));
+  const sgRate = toNumber(response?.sg_rate) ?? quote.rateExGst;
+  const partnerRate = toNumber(response?.partner_rate) ?? quote.rateExGst;
+  const resolvedRateId =
+    response?.rate_id != null && String(response.rate_id).trim() !== ''
+      ? String(response.rate_id)
+      : String(rateId ?? '');
+
+  return {
+    localTxId,
+    txId,
+    rateId: resolvedRateId,
+    sgRate,
+    partnerRate,
+    goldAmount,
+    buyPrice,
+    preGstBuyPrice,
+    gstAmount,
+    safegoldUserId: toNumber(response?.user_id) || safegoldUserId,
+    // SafeGold snake_case mirror (same fields as partner API)
+    tx_id: txId,
+    rate_id: resolvedRateId,
+    sg_rate: sgRate != null ? String(sgRate) : null,
+    partner_rate: partnerRate != null ? String(partnerRate) : null,
+    gold_amount: goldAmount != null ? String(goldAmount) : null,
+    buy_price: buyPrice != null ? String(buyPrice) : null,
+    pre_gst_buy_price: preGstBuyPrice,
+    gst_amount: gstAmount,
+    user_id: String(toNumber(response?.user_id) || safegoldUserId || ''),
+    quote: {
+      ...quote,
+      rateId: resolvedRateId,
+      goldAmount,
+      buyPrice,
+      preGstBuyPrice,
+      gstAmount,
+      rateExGst: partnerRate ?? quote.rateExGst,
+    },
+    safegold: response,
   };
 }
 
@@ -314,33 +381,33 @@ async function buyVerify({ userId, payload = {} }) {
   const response = await safegold.buyGoldVerify(mapped.safegold_user_id, verifyBody);
   const txId = toNumber(response?.tx_id ?? response?.id ?? response?.buy_tx_id);
 
+  const mappedVerify = mapBuyVerifyResponse(response, {
+    quote: {
+      ...quote,
+      rateValidity: price.rate_validity || null,
+    },
+    rateId,
+    safegoldUserId: mapped.safegold_user_id,
+    localTxId: null,
+  });
+
   const inserted = await db('investor_gold_transactions')
     .insert({
       user_id: userId,
       safegold_user_id: mapped.safegold_user_id,
       type: 'buy',
       safegold_tx_id: txId,
-      rate_id: String(rateId),
-      gold_amount: quote.goldAmount,
-      price: quote.buyPrice,
+      rate_id: mappedVerify.rateId,
+      gold_amount: mappedVerify.goldAmount,
+      price: mappedVerify.buyPrice,
       status: 'verified',
       verify_response: response,
     })
     .returning('id');
 
   const localTxId = inserted?.[0]?.id ?? inserted?.[0] ?? null;
-
-  return {
-    localTxId,
-    safegoldUserId: mapped.safegold_user_id,
-    txId,
-    quote: {
-      ...quote,
-      rateId,
-      rateValidity: price.rate_validity || null,
-    },
-    safegold: response,
-  };
+  mappedVerify.localTxId = localTxId;
+  return mappedVerify;
 }
 
 async function buyConfirm({ userId, payload = {} }) {
