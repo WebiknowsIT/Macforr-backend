@@ -4481,7 +4481,7 @@
                   }
                 },
                 {
-                  "name": "3. Delete organization document",
+                  "name": "3. Delete organization document (by id)",
                   "request": {
                     "auth": {
                       "type": "bearer",
@@ -4496,7 +4496,35 @@
                     "method": "DELETE",
                     "header": [],
                     "url": "{{baseUrl}}/api/corporate/onboarding/documents/1",
-                    "description": "Trash icon on an uploaded file. Replace 1 with data.documents[].id from status."
+                    "description": "Trash icon on any uploaded file (incorporation/gst/iec/msme/other). Replace 1 with documents[].id from status."
+                  }
+                },
+                {
+                  "name": "3b. Delete other organization document",
+                  "request": {
+                    "auth": {
+                      "type": "bearer",
+                      "bearer": [
+                        {
+                          "key": "token",
+                          "value": "{{corporateAccessToken}}",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "method": "DELETE",
+                    "header": [
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      }
+                    ],
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"documentType\": \"other\",\n  \"label\": \"Please Specify The Document\"\n}"
+                    },
+                    "url": "{{baseUrl}}/api/corporate/onboarding/documents",
+                    "description": "Delete documentType=other by label and/or id. Example: { \"documentType\": \"other\", \"label\": \"...\" } or { \"documentType\": \"other\", \"id\": 12 }. Query params also accepted."
                   }
                 },
                 {

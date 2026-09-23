@@ -151,6 +151,11 @@ router.put(
   onboardingController.uploadOrganizationDocument
 );
 router.delete(
+  '/onboarding/documents',
+  ...corporateAccess,
+  onboardingController.deleteOtherOrganizationDocument
+);
+router.delete(
   '/onboarding/documents/:id',
   ...corporateAccess,
   onboardingController.deleteOrganizationDocument
