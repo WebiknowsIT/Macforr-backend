@@ -46,8 +46,19 @@ async function loadCorporateByUserId(userId) {
   return { user, corporate };
 }
 
-/** Discoverable = real company name + finished corporate onboarding (debt / onboardingComplete). */
+/**
+ * Discoverable businesses:
+ * - real company name (not "Pending")
+ * - NRI: Company Profile Media complete (PAN/owner not required)
+ * - Non-NRI: Organization Documents complete
+ */
 function applyDiscoverableBusinessFilter(qb, { alias = 'c' } = {}) {
+  const isNriExpr = `(
+    COALESCE(${alias}.is_nri, false) = true
+    OR (kr.meta->>'isNri') = 'true'
+    OR (kr.meta->>'isSebiRegistered') = 'true'
+  )`;
+
   return qb
     .andWhereRaw(`${alias}.company_name IS NOT NULL AND TRIM(${alias}.company_name) <> ''`)
     .andWhereRaw(`${alias}.company_name <> ?`, ['Pending'])
@@ -58,8 +69,10 @@ function applyDiscoverableBusinessFilter(qb, { alias = 'c' } = {}) {
         .where('kr.user_type', 'corporate')
         .whereNull('kr.deleted_at')
         .andWhere(function () {
-          this.whereRaw(`(kr.meta->>'onboardingComplete') = 'true'`).orWhereRaw(
-            `(kr.meta->>'debtComplete') = 'true'`
+          this.whereRaw(
+            `${isNriExpr} AND (kr.meta->>'companyProfileComplete') = 'true'`
+          ).orWhereRaw(
+            `NOT ${isNriExpr} AND (kr.meta->>'organizationDocumentsComplete') = 'true'`
           );
         });
     });

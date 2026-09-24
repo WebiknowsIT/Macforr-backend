@@ -6587,7 +6587,7 @@
             },
             {
               "name": "Discover Business",
-              "description": "Discover businesses, business details, save/unsave profiles. Only corporates that finished onboarding (debtComplete / onboardingComplete) appear; signup-only Pending profiles are excluded.",
+              "description": "Discover businesses, business details, save/unsave profiles. Visibility: NRI after Company Profile complete; non-NRI after Organization Documents complete. Signup-only Pending profiles are excluded.",
               "item": [
                 {
                   "name": "Discover businesses",
