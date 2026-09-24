@@ -179,6 +179,7 @@ async function fetchLoanRows(corporateId) {
       'l.logo_url',
       'l.processing_time',
       'l.max_funding',
+      'l.funding_text',
       'l.documents_required'
     );
 }
@@ -404,6 +405,7 @@ async function getOrderDetail({ userId, serviceType, applicationId, publicBaseUr
         'l.logo_url',
         'l.processing_time',
         'l.max_funding',
+        'l.funding_text',
         'l.documents_required',
         'l.interest_rate as loan_interest_rate'
       )

@@ -127,7 +127,7 @@ function formatLoanOrderCard(row, { docsPending = false } = {}) {
     providerName,
     logoUrl: row.logo_url || null,
     title: providerName,
-    subtitle: row.title || formatFundingText(row.max_funding || row.requested_amount),
+    subtitle: row.title || formatFundingText(row.max_funding || row.requested_amount, row.funding_text),
     referenceCode: row.reference_code || null,
     appliedAt: row.created_at,
     appliedDateLabel: formatDateLabel(row.created_at),
@@ -139,7 +139,10 @@ function formatLoanOrderCard(row, { docsPending = false } = {}) {
     attributes: [
       {
         label: 'Maximum Funding',
-        value: row.max_funding != null ? formatFundingText(row.max_funding) : formatFundingText(row.requested_amount),
+        value:
+          row.max_funding != null || row.funding_text
+            ? formatFundingText(row.max_funding, row.funding_text)
+            : formatFundingText(row.requested_amount),
       },
       {
         label: 'Disbursement Time',
@@ -269,7 +272,10 @@ function formatLoanOrderDetail(row, user, corporate, documents) {
       accountType: row.title || 'Business Loan',
       requestedAmount: formatIndianCurrency(row.requested_amount),
       requestedTenure: row.requested_tenure ? `${row.requested_tenure} months` : null,
-      interestRate: row.interest_rate != null ? `${Number(row.interest_rate)}%` : null,
+      interestRate:
+        (row.loan_interest_rate != null ? row.loan_interest_rate : row.interest_rate) != null
+          ? `${Number(row.loan_interest_rate != null ? row.loan_interest_rate : row.interest_rate)}%`
+          : null,
       emi: row.emi_amount != null ? formatIndianCurrency(row.emi_amount) : null,
       processingTime: row.processing_time || null,
     },
