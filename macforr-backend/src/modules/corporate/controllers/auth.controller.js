@@ -77,17 +77,37 @@ const requestForgotMpinOtp = asyncHandler(async (req, res) => {
   });
 });
 
-const resetForgotMpin = asyncHandler(async (req, res) => {
+const verifyForgotMpinOtp = asyncHandler(async (req, res) => {
   const email = req.body.email || req.body.identifier;
-  const { otp, mpin, confirmMpin } = req.body;
+  const { otp } = req.body;
 
-  if (!email || !otp || !mpin || !confirmMpin) {
-    throw new AppError('email, otp, mpin and confirmMpin are required', 400);
+  if (!email || !otp) {
+    throw new AppError('email and otp are required', 400);
+  }
+
+  const data = await authService.verifyForgotMpinOtp({
+    email,
+    otp,
+    role: 'corporate',
+    context: buildRequestContext(req),
+  });
+
+  res.json({
+    success: true,
+    message: 'OTP verified successfully. You can now reset your M-PIN.',
+    data,
+  });
+});
+
+const resetForgotMpin = asyncHandler(async (req, res) => {
+  const { resetToken, mpin, confirmMpin } = req.body;
+
+  if (!resetToken || !mpin || !confirmMpin) {
+    throw new AppError('resetToken, mpin and confirmMpin are required', 400);
   }
 
   const data = await authService.resetMpinWithOtp({
-    email,
-    otp,
+    resetToken,
     mpin,
     confirmMpin,
     role: 'corporate',
@@ -155,4 +175,5 @@ module.exports = {
   refreshToken,
   requestForgotMpinOtp,
   resetForgotMpin,
+  verifyForgotMpinOtp,
 };

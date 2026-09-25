@@ -2,10 +2,14 @@ const db = require('../../../config/db');
 const AppError = require('../../../shared/errors/AppError');
 const {
   buildCommunityAttachmentUrl,
+  buildCommunityImageUrl,
   pickCommunityAttachmentFile,
   resolvePublicUploadUrl,
   toStoredUploadPath,
 } = require('../../../shared/middlewares/upload.middleware');
+const {
+  applyDiscoverableBusinessFilter,
+} = require('../utils/discoverableBusinessFilter');
 
 const COMMUNITY_NAME_MAX = 120;
 const COMMUNITY_DESCRIPTION_MAX = 2000;
@@ -160,12 +164,41 @@ async function requireContentPublisher(communityId, corporateId) {
 }
 
 async function countActiveMembers(communityId) {
-  const row = await db('networking_community_members')
-    .where({ community_id: communityId })
-    .whereNull('deleted_at')
-    .count('* as count')
+  const row = await applyDiscoverableBusinessFilter(
+    db('networking_community_members as m')
+      .innerJoin('corporates as c', 'c.id', 'm.corporate_id')
+      .where('m.community_id', communityId)
+      .whereNull('m.deleted_at')
+      .whereNull('c.deleted_at')
+      .where('c.status', 'active')
+  )
+    .countDistinct('m.id as count')
     .first();
   return Number(row?.count || 0);
+}
+
+async function assertDiscoverableCorporates(corporateIds) {
+  if (!corporateIds.length) return;
+
+  const rows = await applyDiscoverableBusinessFilter(
+    db('corporates as c')
+      .whereIn('c.id', corporateIds)
+      .whereNull('c.deleted_at')
+      .where('c.status', 'active')
+  ).select('c.id', 'c.company_name');
+
+  const allowed = new Set(rows.map((row) => Number(row.id)));
+  const rejected = corporateIds.filter((id) => !allowed.has(id));
+  if (rejected.length) {
+    throw new AppError(
+      `Company not eligible to join (complete onboarding first): ${rejected.join(', ')}`,
+      400
+    );
+  }
+}
+
+function resolveCommunityImageUrl(row) {
+  return resolvePublicUploadUrl(row.image_url) || row.image_url || null;
 }
 
 function mapCommunityListItem(row, index = 0) {
@@ -173,6 +206,7 @@ function mapCommunityListItem(row, index = 0) {
     id: String(row.id),
     name: row.name,
     description: row.description || null,
+    image: resolveCommunityImageUrl(row),
     initials: initialsFromName(row.name),
     memberCount: Number(row.member_count || 0),
     memberCountLabel: `${Number(row.member_count || 0)} ${
@@ -189,6 +223,7 @@ function mapCommunityDetail(row, membership) {
     id: String(row.id),
     name: row.name,
     description: row.description || null,
+    image: resolveCommunityImageUrl(row),
     initials: initialsFromName(row.name),
     memberCount: Number(row.member_count || 0),
     memberCountLabel: `${Number(row.member_count || 0)} Members`,
@@ -252,7 +287,7 @@ function mapPostRow(row, memberCount) {
   };
 }
 
-async function createCommunity({ userId, payload }) {
+async function createCommunity({ userId, payload, imageFile }) {
   const { corporate } = await loadCorporateByUserId(userId);
   const name = String(payload?.name || '').trim();
   const description = String(payload?.description || '').trim();
@@ -270,14 +305,37 @@ async function createCommunity({ userId, payload }) {
     );
   }
 
+  let imageUrl = null;
+  if (imageFile?.filename) {
+    imageUrl = toStoredUploadPath(buildCommunityImageUrl(null, imageFile.filename));
+  } else {
+    const rawImage =
+      payload?.image ||
+      payload?.imageUrl ||
+      payload?.image_url ||
+      payload?.communityImage ||
+      null;
+    if (rawImage) {
+      imageUrl = toStoredUploadPath(String(rawImage).trim()) || String(rawImage).trim();
+    }
+  }
+
   const created = await db.transaction(async (trx) => {
     const [community] = await trx('networking_communities')
       .insert({
         name,
         description: description || null,
+        image_url: imageUrl,
         created_by_corporate_id: corporate.id,
       })
-      .returning(['id', 'name', 'description', 'created_by_corporate_id', 'created_at']);
+      .returning([
+        'id',
+        'name',
+        'description',
+        'image_url',
+        'created_by_corporate_id',
+        'created_at',
+      ]);
 
     await trx('networking_community_members').insert({
       community_id: community.id,
@@ -323,24 +381,47 @@ async function listCommunities({ userId, query }) {
 
   const rows = await baseQuery
     .clone()
-    .leftJoin('networking_community_members as all_m', function joinAll() {
-      this.on('all_m.community_id', '=', 'nc.id').andOnNull('all_m.deleted_at');
-    })
     .select(
       'nc.id',
       'nc.name',
       'nc.description',
+      'nc.image_url',
       'nc.created_at',
-      'm.role',
-      db.raw('COUNT(DISTINCT all_m.id) as member_count')
+      'm.role'
     )
-    .groupBy('nc.id', 'nc.name', 'nc.description', 'nc.created_at', 'm.role')
     .orderBy('nc.created_at', 'desc')
     .limit(limit)
     .offset(offset);
 
+  const communityIds = rows.map((row) => row.id);
+  const memberCountById = new Map();
+  if (communityIds.length) {
+    const countRows = await applyDiscoverableBusinessFilter(
+      db('networking_community_members as cm')
+        .innerJoin('corporates as c', 'c.id', 'cm.corporate_id')
+        .whereIn('cm.community_id', communityIds)
+        .whereNull('cm.deleted_at')
+        .whereNull('c.deleted_at')
+        .where('c.status', 'active')
+    )
+      .groupBy('cm.community_id')
+      .select('cm.community_id', db.raw('COUNT(DISTINCT cm.id) as member_count'));
+
+    for (const row of countRows) {
+      memberCountById.set(Number(row.community_id), Number(row.member_count || 0));
+    }
+  }
+
   return {
-    items: rows.map((row, index) => mapCommunityListItem(row, offset + index)),
+    items: rows.map((row, index) =>
+      mapCommunityListItem(
+        {
+          ...row,
+          member_count: memberCountById.get(Number(row.id)) || 0,
+        },
+        offset + index
+      )
+    ),
     pagination: {
       page,
       limit,
@@ -380,6 +461,8 @@ async function listMemberCandidates({ userId, communityId, query }) {
     .whereNull('u.deleted_at')
     .where('c.status', 'active')
     .whereNotIn('c.id', memberIds.length ? memberIds : [0]);
+
+  baseQuery = applyDiscoverableBusinessFilter(baseQuery);
 
   if (search) {
     baseQuery = baseQuery.andWhere(function searchFilter() {
@@ -435,7 +518,10 @@ async function listMembers({ userId, communityId, query }) {
     .leftJoin('categories as ind', 'ind.id', 'c.category_id')
     .where('m.community_id', community.id)
     .whereNull('m.deleted_at')
-    .whereNull('c.deleted_at');
+    .whereNull('c.deleted_at')
+    .where('c.status', 'active');
+
+  baseQuery = applyDiscoverableBusinessFilter(baseQuery);
 
   if (search) {
     baseQuery = baseQuery.andWhere(function searchFilter() {
@@ -495,6 +581,8 @@ async function addMembers({ userId, communityId, payload }) {
   if (missing.length) {
     throw new AppError(`Company not found: ${missing.join(', ')}`, 404);
   }
+
+  await assertDiscoverableCorporates(corporateIds);
 
   const alreadyMembers = await db('networking_community_members')
     .where({ community_id: community.id })
@@ -588,6 +676,8 @@ async function addAdmins({ userId, communityId, payload }) {
   if (missing.length) {
     throw new AppError(`Company not found: ${missing.join(', ')}`, 404);
   }
+
+  await assertDiscoverableCorporates(corporateIds);
 
   const membershipRows = await db('networking_community_members')
     .where({ community_id: community.id })

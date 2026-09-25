@@ -23,6 +23,9 @@ const {
   toStoredUploadPath,
 } = require('../../../shared/middlewares/upload.middleware');
 const communitiesService = require('./communities.service');
+const {
+  applyDiscoverableBusinessFilter,
+} = require('../utils/discoverableBusinessFilter');
 
 async function loadCorporateByUserId(userId) {
   const user = await db('users')
@@ -44,25 +47,6 @@ async function loadCorporateByUserId(userId) {
   }
 
   return { user, corporate };
-}
-
-/** Discoverable = real company name + finished corporate onboarding (debt / onboardingComplete). */
-function applyDiscoverableBusinessFilter(qb, { alias = 'c' } = {}) {
-  return qb
-    .andWhereRaw(`${alias}.company_name IS NOT NULL AND TRIM(${alias}.company_name) <> ''`)
-    .andWhereRaw(`${alias}.company_name <> ?`, ['Pending'])
-    .whereExists(function () {
-      this.select(db.raw('1'))
-        .from('kyc_requests as kr')
-        .whereRaw(`kr.user_id = ${alias}.user_id`)
-        .where('kr.user_type', 'corporate')
-        .whereNull('kr.deleted_at')
-        .andWhere(function () {
-          this.whereRaw(`(kr.meta->>'onboardingComplete') = 'true'`).orWhereRaw(
-            `(kr.meta->>'debtComplete') = 'true'`
-          );
-        });
-    });
 }
 
 function formatPostedAgo(dateValue) {

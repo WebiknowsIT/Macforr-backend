@@ -1,14 +1,40 @@
 const { resolvePublicUploadUrl } = require('../middlewares/upload.middleware');
 
 function formatIndianCurrency(amount) {
-  const value = Number(amount || 0);
+  if (amount == null || amount === '') return '₹0';
+  if (typeof amount === 'string') {
+    const trimmed = amount.trim();
+    if (/^₹/.test(trimmed) || /^rs\.?\s?/i.test(trimmed) || /^inr\s?/i.test(trimmed)) {
+      return trimmed;
+    }
+  }
+
+  const value = Number(String(amount).replace(/[^\d.-]/g, ''));
+  if (!Number.isFinite(value)) return String(amount);
   return `₹${Math.round(value).toLocaleString('en-IN')}`;
 }
 
 function formatFundingText(amount, fallbackText) {
-  if (fallbackText) return fallbackText;
+  if (fallbackText != null && String(fallbackText).trim() !== '') {
+    const text = String(fallbackText).trim();
+    if (/^₹/.test(text) || /^rs\.?\s?/i.test(text) || /^inr\s?/i.test(text)) {
+      return text;
+    }
+    return `₹${text}`;
+  }
 
-  const value = Number(amount || 0);
+  if (typeof amount === 'string') {
+    const text = amount.trim();
+    if (/^₹/.test(text) || /^rs\.?\s?/i.test(text) || /^inr\s?/i.test(text) || /lakh|crore/i.test(text)) {
+      return /^₹|^rs\.?|^inr/i.test(text) ? text : `₹${text}`;
+    }
+  }
+
+  const value = Number(String(amount || 0).replace(/[^\d.-]/g, ''));
+  if (!Number.isFinite(value)) {
+    return amount == null || amount === '' ? '—' : String(amount);
+  }
+
   if (value >= 100000) {
     const lakhs = value / 100000;
     const formatted = Number.isInteger(lakhs) ? lakhs : Number(lakhs.toFixed(1));
@@ -192,6 +218,7 @@ function mapApplicationStatusForCorporate(status) {
     disbursed: 'fulfilled',
     active: 'active',
     closed: 'completed',
+    cancelled: 'cancelled',
   };
 
   return map[status] || status;
@@ -205,6 +232,14 @@ function buildApplicationProgress(status) {
     { key: 'decision', label: 'Approval / Decision' },
     { key: 'disbursal', label: 'Disbursal' },
   ];
+
+  if (status === 'cancelled') {
+    return steps.map((step, index) => ({
+      ...step,
+      status: index === 0 ? 'cancelled' : 'pending',
+      isCompleted: false,
+    }));
+  }
 
   const statusOrder = {
     applied: 0,

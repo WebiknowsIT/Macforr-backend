@@ -31,6 +31,10 @@
       "value": ""
     },
     {
+      "key": "investorForgotMpinResetToken",
+      "value": ""
+    },
+    {
       "key": "safegoldTxId",
       "value": ""
     },
@@ -48,6 +52,10 @@
     },
     {
       "key": "corporateSignupToken",
+      "value": ""
+    },
+    {
+      "key": "corporateForgotMpinResetToken",
       "value": ""
     },
     {
@@ -1784,7 +1792,37 @@
                   "raw": "{\n  \"email\": \"investor@example.com\"\n}"
                 },
                 "url": "{{baseUrl}}/api/investor/forgot-mpin",
-                "description": "Enter registered email. OTP is emailed (dev: data.otp is returned when SMTP is optional). Same as corporate forgot-mpin."
+                "description": "Page 1: enter registered email. OTP is emailed (dev: data.otp is returned when SMTP is optional)."
+              }
+            },
+            {
+              "name": "Forgot M-PIN — verify OTP",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const json = pm.response.json();",
+                      "if (json?.data?.resetToken) pm.collectionVariables.set('investorForgotMpinResetToken', json.data.resetToken);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"investor@example.com\",\n  \"otp\": \"123456\"\n}"
+                },
+                "url": "{{baseUrl}}/api/investor/forgot-mpin/verify-otp",
+                "description": "Page 1 verify: submit email + OTP. Returns resetToken for the reset M-PIN page."
               }
             },
             {
@@ -1799,10 +1837,10 @@
                 ],
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"email\": \"investor@example.com\",\n  \"otp\": \"123456\",\n  \"mpin\": \"1234\",\n  \"confirmMpin\": \"1234\"\n}"
+                  "raw": "{\n  \"resetToken\": \"{{investorForgotMpinResetToken}}\",\n  \"mpin\": \"1234\",\n  \"confirmMpin\": \"1234\"\n}"
                 },
                 "url": "{{baseUrl}}/api/investor/forgot-mpin/reset",
-                "description": "Verify OTP and set a new 4-digit M-PIN. Sessions are revoked; login again with Login — M-PIN."
+                "description": "Page 2: set a new 4-digit M-PIN using resetToken from verify OTP. Sessions are revoked; login again with Login — M-PIN."
               }
             },
             {
@@ -3670,7 +3708,37 @@
                   "raw": "{\n  \"email\": \"signupcorp@test.com\"\n}"
                 },
                 "url": "{{baseUrl}}/api/corporate/forgot-mpin",
-                "description": "Enter registered email. OTP is emailed (dev: data.otp is returned when SMTP is optional)."
+                "description": "Page 1: enter registered email. OTP is emailed (dev: data.otp is returned when SMTP is optional)."
+              }
+            },
+            {
+              "name": "Forgot M-PIN — verify OTP",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const json = pm.response.json();",
+                      "if (json?.data?.resetToken) pm.collectionVariables.set('corporateForgotMpinResetToken', json.data.resetToken);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"signupcorp@test.com\",\n  \"otp\": \"123456\"\n}"
+                },
+                "url": "{{baseUrl}}/api/corporate/forgot-mpin/verify-otp",
+                "description": "Page 1 verify: submit email + OTP. Returns resetToken for the reset M-PIN page."
               }
             },
             {
@@ -3685,10 +3753,10 @@
                 ],
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"email\": \"signupcorp@test.com\",\n  \"otp\": \"123456\",\n  \"mpin\": \"5678\",\n  \"confirmMpin\": \"5678\"\n}"
+                  "raw": "{\n  \"resetToken\": \"{{corporateForgotMpinResetToken}}\",\n  \"mpin\": \"5678\",\n  \"confirmMpin\": \"5678\"\n}"
                 },
                 "url": "{{baseUrl}}/api/corporate/forgot-mpin/reset",
-                "description": "Verify OTP and set a new 4-digit M-PIN. Sessions are revoked; login again with Login — M-PIN."
+                "description": "Page 2: set a new 4-digit M-PIN using resetToken from verify OTP. Sessions are revoked; login again with Login — M-PIN."
               }
             },
             {
@@ -5825,7 +5893,7 @@
         },
         {
           "name": "Loans",
-          "description": "Find loan options, view details, apply, and track applications. Matches corporate app Figma loan flow.",
+          "description": "Find loan options, view details, apply, cancel pending applications, and track applications. Matches corporate app Figma loan flow.",
           "item": [
             {
               "name": "Filters",
@@ -5944,6 +6012,34 @@
                 "header": [],
                 "url": "{{baseUrl}}/api/corporate/loans/applications/{{loanApplicationId}}",
                 "description": "Includes progressTracker timeline for status screen."
+              }
+            },
+            {
+              "name": "Cancel loan application",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{corporateAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"reason\": \"Changed plans\"\n}"
+                },
+                "url": "{{baseUrl}}/api/corporate/loans/applications/{{loanApplicationId}}/cancel",
+                "description": "Cancel a pending (applied) or in-review loan application. Optional reason. Cannot cancel approved / disbursed / closed applications."
               }
             }
           ]
@@ -6559,7 +6655,7 @@
             },
             {
               "name": "Discover Business",
-              "description": "Discover businesses, business details, save/unsave profiles. Only corporates that finished onboarding (debtComplete / onboardingComplete) appear; signup-only Pending profiles are excluded.",
+              "description": "Discover businesses, business details, save/unsave profiles. Visibility: NRI after Company Profile complete; non-NRI after Organization Documents complete. Signup-only Pending profiles are excluded.",
               "item": [
                 {
                   "name": "Discover businesses",
@@ -6703,7 +6799,7 @@
             },
             {
               "name": "Communities",
-              "description": "Create communities, map companies as members, and post announcements with image/document attachments. Community reels use GET/POST /networking/reels with communityId / visibilityScope.",
+              "description": "Create communities (optional image), map companies as members, and post announcements. Member lists/candidates use the same Discover eligibility (NRI: companyProfileComplete; non-NRI: organizationDocumentsComplete; exclude Pending).",
               "item": [
                 {
                   "name": "Create community",
@@ -6719,17 +6815,29 @@
                       ]
                     },
                     "method": "POST",
-                    "header": [
-                      {
-                        "key": "Content-Type",
-                        "value": "application/json"
-                      }
-                    ],
+                    "header": [],
                     "url": "{{baseUrl}}/api/corporate/networking/communities",
-                    "description": "Any corporate user can create a community. Creator becomes owner/member automatically.",
+                    "description": "Create a community. multipart/form-data: name (required), description (optional), image file field `image` (JPG/PNG/WEBP, max 5MB). Or JSON with name/description/imageUrl. Creator becomes owner.",
                     "body": {
-                      "mode": "raw",
-                      "raw": "{\n  \"name\": \"Investment Funds\",\n  \"description\": \"Use this Chat to send important admin announcements to all your Members\"\n}"
+                      "mode": "formdata",
+                      "formdata": [
+                        {
+                          "key": "name",
+                          "value": "Investment Funds",
+                          "type": "text"
+                        },
+                        {
+                          "key": "description",
+                          "value": "Use this Chat to send important admin announcements to all your Members",
+                          "type": "text"
+                        },
+                        {
+                          "key": "image",
+                          "type": "file",
+                          "src": [],
+                          "description": "Optional community image (JPG/PNG/WEBP)"
+                        }
+                      ]
                     }
                   }
                 },
@@ -6840,7 +6948,7 @@
                         }
                       ]
                     },
-                    "description": ""
+                    "description": "Lists community members eligible like Discover (excludes Pending / incomplete onboarding). NRI: companyProfileComplete; non-NRI: organizationDocumentsComplete."
                   }
                 },
                 {
@@ -6886,7 +6994,7 @@
                         }
                       ]
                     },
-                    "description": "Search companies that can be added (excludes existing members). Owner/admin only."
+                    "description": "Search companies that can be added (excludes existing members and Pending/incomplete onboarding). Same Discover rules: NRI needs companyProfileComplete; non-NRI needs organizationDocumentsComplete. Owner/admin only."
                   }
                 },
                 {

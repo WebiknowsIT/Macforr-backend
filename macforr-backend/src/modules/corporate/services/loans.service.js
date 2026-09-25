@@ -334,9 +334,11 @@ function formatApplicationDetail(application, loan, user, corporate) {
         ? 'Application Approved'
         : application.status === 'rejected'
           ? 'Application not approved'
-          : application.status === 'disbursed'
-            ? 'Service fulfilled successfully'
-            : 'Application Submitted Successfully',
+          : application.status === 'cancelled'
+            ? 'Application cancelled'
+            : application.status === 'disbursed'
+              ? 'Service fulfilled successfully'
+              : 'Application Submitted Successfully',
   };
 }
 
@@ -361,6 +363,7 @@ async function listApplications({ userId, query }) {
       fulfilled: 'disbursed',
       active: 'active',
       completed: 'closed',
+      cancelled: 'cancelled',
     };
     const dbStatus = statusMap[statusFilter] || statusFilter;
     baseQuery = baseQuery.andWhere('la.status', dbStatus);
@@ -388,6 +391,7 @@ async function listApplications({ userId, query }) {
     approved: 0,
     rejected: 0,
     fulfilled: 0,
+    cancelled: 0,
   };
 
   statusCountsRows.forEach((row) => {
@@ -471,6 +475,113 @@ async function getApplicationById({ userId, applicationId }) {
   return formatApplicationDetail(application, loan, user, corporate);
 }
 
+const CANCELLABLE_STATUSES = new Set(['applied', 'under_review']);
+
+async function cancelApplication({ userId, applicationId, payload = {}, context }) {
+  const corporate = await loadCorporateByUserId(userId);
+  const user = await loadUserById(userId);
+  const id = Number(applicationId);
+
+  if (!Number.isInteger(id) || id <= 0) {
+    throw new AppError('Valid application id is required', 400);
+  }
+
+  const row = await db('loan_applications as la')
+    .leftJoin('loans as l', 'l.id', 'la.loan_id')
+    .where('la.id', id)
+    .where('la.corporate_id', corporate.id)
+    .whereNull('la.deleted_at')
+    .select(
+      'la.*',
+      'l.company_name',
+      'l.title',
+      'l.logo_url',
+      'l.processing_time',
+      'l.interest_rate'
+    )
+    .first();
+
+  if (!row) {
+    throw new AppError('Loan application not found', 404);
+  }
+
+  if (row.status === 'cancelled') {
+    throw new AppError('Loan application is already cancelled', 400);
+  }
+
+  if (!CANCELLABLE_STATUSES.has(row.status)) {
+    throw new AppError(
+      'Only pending or in-review loan applications can be cancelled',
+      400
+    );
+  }
+
+  const reason = String(payload.reason || payload.cancellationReason || '').trim() || null;
+  const previousMeta =
+    row.meta && typeof row.meta === 'object'
+      ? row.meta
+      : (() => {
+          try {
+            return row.meta ? JSON.parse(row.meta) : {};
+          } catch {
+            return {};
+          }
+        })();
+
+  const nextMeta = {
+    ...previousMeta,
+    cancelledByUserId: userId,
+    cancelledAt: new Date().toISOString(),
+    cancellationReason: reason,
+  };
+
+  await db('loan_applications')
+    .where({ id: row.id })
+    .update({
+      status: 'cancelled',
+      rejection_reason: reason,
+      meta: JSON.stringify(nextMeta),
+      updated_by: userId,
+      updated_at: db.fn.now(),
+    });
+
+  await createAuditLog({
+    userId,
+    userRole: 'corporate',
+    module: 'loans',
+    action: 'update',
+    status: 'success',
+    referenceId: row.id,
+    referenceType: 'loan_application',
+    meta: { stage: 'application_cancelled', reason },
+    ipAddress: context?.ipAddress || null,
+    userAgent: context?.userAgent || null,
+  });
+
+  const loan = {
+    id: row.loan_id,
+    company_name: row.company_name,
+    title: row.title,
+    logo_url: row.logo_url,
+    processing_time: row.processing_time,
+    interest_rate: row.interest_rate,
+  };
+
+  const application = {
+    id: row.id,
+    loan_id: row.loan_id,
+    requested_amount: row.requested_amount,
+    requested_tenure: row.requested_tenure,
+    emi_amount: row.emi_amount,
+    status: 'cancelled',
+    reference_code: row.reference_code,
+    authorized_profile_share: row.authorized_profile_share,
+    created_at: row.created_at,
+  };
+
+  return formatApplicationDetail(application, loan, user, corporate);
+}
+
 module.exports = {
   getFilters,
   listLoans,
@@ -478,4 +589,5 @@ module.exports = {
   applyForLoan,
   listApplications,
   getApplicationById,
+  cancelApplication,
 };
