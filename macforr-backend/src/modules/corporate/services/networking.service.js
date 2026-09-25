@@ -1840,6 +1840,8 @@ async function deleteReel({ userId, reelId }) {
   const { corporate } = await loadCorporateByUserId(userId);
   const id = parsePositiveInt(reelId, 'reel id');
 
+  await expireCompletedReelCampaigns(db, corporate.id);
+
   const existing = await db('reels')
     .where({ id, corporate_id: corporate.id })
     .whereNull('deleted_at')
@@ -1849,26 +1851,19 @@ async function deleteReel({ userId, reelId }) {
     throw new AppError('Reel not found', 404);
   }
 
-  const wasRankedPublic =
-    existing.status === 'active' &&
-    existing.payment_status === 'paid' &&
-    (!existing.visibility_scope || existing.visibility_scope === 'public');
+  if (String(existing.status || '').toLowerCase() !== 'completed') {
+    throw new AppError('Only completed ads can be deleted from My Ads', 400);
+  }
 
-  await db.transaction(async (trx) => {
-    await trx('reels')
-      .where({ id })
-      .update({
-        status: 'cancelled',
-        rank: null,
-        deleted_at: trx.fn.now(),
-        updated_by: userId,
-        updated_at: trx.fn.now(),
-      });
-
-    if (wasRankedPublic) {
-      await recalculateActiveReelCampaignRanks(trx);
-    }
-  });
+  await db('reels')
+    .where({ id })
+    .update({
+      status: 'cancelled',
+      rank: null,
+      deleted_at: db.fn.now(),
+      updated_by: userId,
+      updated_at: db.fn.now(),
+    });
 
   return {
     id: String(id),
