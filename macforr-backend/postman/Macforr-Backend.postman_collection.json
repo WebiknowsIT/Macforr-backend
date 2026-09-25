@@ -6563,7 +6563,7 @@
                     "method": "DELETE",
                     "header": [],
                     "url": "{{baseUrl}}/api/corporate/networking/reels/1",
-                    "description": "Soft-delete own reel/campaign by id. Removes from feed and recalculates public campaign ranks when applicable."
+                    "description": "Soft-delete a completed My Ads campaign only (status must be completed). Active campaigns return 400. Removes it from My Ads list."
                   }
                 },
                 {

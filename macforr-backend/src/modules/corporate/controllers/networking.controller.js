@@ -141,7 +141,7 @@ const deleteReel = asyncHandler(async (req, res) => {
 
   res.json({
     success: true,
-    message: 'Reel deleted successfully',
+    message: 'Completed ad deleted successfully',
     data,
   });
 });
