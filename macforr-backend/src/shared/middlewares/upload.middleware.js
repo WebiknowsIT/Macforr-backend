@@ -20,6 +20,7 @@ const INVESTOR_KYC_CML_DIR = path.join(UPLOAD_ROOT, 'investor-kyc-cml');
 const INVESTOR_KYC_COI_DIR = path.join(UPLOAD_ROOT, 'investor-kyc-coi');
 const NETWORKING_REELS_DIR = path.join(UPLOAD_ROOT, 'networking-reels');
 const COMMUNITY_ATTACHMENTS_DIR = path.join(UPLOAD_ROOT, 'community-attachments');
+const COMMUNITY_IMAGES_DIR = path.join(UPLOAD_ROOT, 'community-images');
 
 /** Shared logo / profile image limits (loans, corporates, investors) */
 const LOAN_LOGO_MAX_BYTES = 2 * 1024 * 1024; // 2MB
@@ -51,6 +52,7 @@ function ensureUploadDirs() {
     INVESTOR_KYC_COI_DIR,
     NETWORKING_REELS_DIR,
     COMMUNITY_ATTACHMENTS_DIR,
+    COMMUNITY_IMAGES_DIR,
   ].forEach((dir) => {
     if (!fs.existsSync(dir)) {
       fs.mkdirSync(dir, { recursive: true });
@@ -989,6 +991,67 @@ function deleteLocalCommunityAttachment(fileUrl) {
   return deleteLocalUpload(fileUrl, '/uploads/community-attachments/', COMMUNITY_ATTACHMENTS_DIR);
 }
 
+const COMMUNITY_IMAGE_MIME_TYPES = new Set([
+  'image/jpeg',
+  'image/jpg',
+  'image/png',
+  'image/webp',
+]);
+
+const communityImageStorage = multer.diskStorage({
+  destination(_req, _file, cb) {
+    ensureUploadDirs();
+    cb(null, COMMUNITY_IMAGES_DIR);
+  },
+  filename(_req, file, cb) {
+    const ext = path.extname(file.originalname || '').toLowerCase() || '.jpg';
+    const safeExt = /^\.(jpe?g|png|webp)$/i.test(ext) ? ext : '.jpg';
+    const unique = `${Date.now()}-${Math.round(Math.random() * 1e9)}`;
+    cb(null, `${unique}${safeExt}`);
+  },
+});
+
+function communityImageFileFilter(_req, file, cb) {
+  if (!COMMUNITY_IMAGE_MIME_TYPES.has(file.mimetype)) {
+    cb(new AppError('Community image must be JPG, PNG, or WEBP.', 400));
+    return;
+  }
+  cb(null, true);
+}
+
+const uploadCommunityImage = multer({
+  storage: communityImageStorage,
+  fileFilter: communityImageFileFilter,
+  limits: {
+    fileSize: 5 * 1024 * 1024,
+  },
+}).fields([
+  { name: 'image', maxCount: 1 },
+  { name: 'file', maxCount: 1 },
+  { name: 'communityImage', maxCount: 1 },
+]);
+
+function pickCommunityImageFile(req) {
+  if (req?.file) return req.file;
+  const files = req?.files;
+  if (!files) return null;
+  if (Array.isArray(files)) return files[0] || null;
+  return (
+    files.image?.[0] ||
+    files.communityImage?.[0] ||
+    files.file?.[0] ||
+    null
+  );
+}
+
+function buildCommunityImageUrl(_req, filename) {
+  return `/uploads/community-images/${filename}`;
+}
+
+function deleteLocalCommunityImage(fileUrl) {
+  return deleteLocalUpload(fileUrl, '/uploads/community-images/', COMMUNITY_IMAGES_DIR);
+}
+
 const CML_MIME_TYPES = new Set([
   'application/pdf',
   'image/jpeg',
@@ -1203,6 +1266,10 @@ module.exports = {
   pickCommunityAttachmentFile,
   buildCommunityAttachmentUrl,
   deleteLocalCommunityAttachment,
+  uploadCommunityImage,
+  pickCommunityImageFile,
+  buildCommunityImageUrl,
+  deleteLocalCommunityImage,
   buildUploadedFileUrl,
   buildCorporateProfileDocUrl,
   buildOnboardingSignatureUrl,

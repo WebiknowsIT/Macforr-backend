@@ -1,11 +1,15 @@
 const asyncHandler = require('../../../shared/utils/asyncHandler');
 const communitiesService = require('../services/communities.service');
-const { pickCommunityAttachmentFile } = require('../../../shared/middlewares/upload.middleware');
+const {
+  pickCommunityAttachmentFile,
+  pickCommunityImageFile,
+} = require('../../../shared/middlewares/upload.middleware');
 
 const createCommunity = asyncHandler(async (req, res) => {
   const data = await communitiesService.createCommunity({
     userId: req.user.id,
     payload: req.body,
+    imageFile: pickCommunityImageFile(req),
   });
 
   res.status(201).json({

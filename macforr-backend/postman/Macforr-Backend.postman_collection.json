@@ -6799,7 +6799,7 @@
             },
             {
               "name": "Communities",
-              "description": "Create communities, map companies as members, and post announcements with image/document attachments. Community reels use GET/POST /networking/reels with communityId / visibilityScope.",
+              "description": "Create communities (optional image), map companies as members, and post announcements. Member lists/candidates use the same Discover eligibility (NRI: companyProfileComplete; non-NRI: organizationDocumentsComplete; exclude Pending).",
               "item": [
                 {
                   "name": "Create community",
@@ -6815,17 +6815,29 @@
                       ]
                     },
                     "method": "POST",
-                    "header": [
-                      {
-                        "key": "Content-Type",
-                        "value": "application/json"
-                      }
-                    ],
+                    "header": [],
                     "url": "{{baseUrl}}/api/corporate/networking/communities",
-                    "description": "Any corporate user can create a community. Creator becomes owner/member automatically.",
+                    "description": "Create a community. multipart/form-data: name (required), description (optional), image file field `image` (JPG/PNG/WEBP, max 5MB). Or JSON with name/description/imageUrl. Creator becomes owner.",
                     "body": {
-                      "mode": "raw",
-                      "raw": "{\n  \"name\": \"Investment Funds\",\n  \"description\": \"Use this Chat to send important admin announcements to all your Members\"\n}"
+                      "mode": "formdata",
+                      "formdata": [
+                        {
+                          "key": "name",
+                          "value": "Investment Funds",
+                          "type": "text"
+                        },
+                        {
+                          "key": "description",
+                          "value": "Use this Chat to send important admin announcements to all your Members",
+                          "type": "text"
+                        },
+                        {
+                          "key": "image",
+                          "type": "file",
+                          "src": [],
+                          "description": "Optional community image (JPG/PNG/WEBP)"
+                        }
+                      ]
                     }
                   }
                 },
@@ -6936,7 +6948,7 @@
                         }
                       ]
                     },
-                    "description": ""
+                    "description": "Lists community members eligible like Discover (excludes Pending / incomplete onboarding). NRI: companyProfileComplete; non-NRI: organizationDocumentsComplete."
                   }
                 },
                 {
@@ -6982,7 +6994,7 @@
                         }
                       ]
                     },
-                    "description": "Search companies that can be added (excludes existing members). Owner/admin only."
+                    "description": "Search companies that can be added (excludes existing members and Pending/incomplete onboarding). Same Discover rules: NRI needs companyProfileComplete; non-NRI needs organizationDocumentsComplete. Owner/admin only."
                   }
                 },
                 {

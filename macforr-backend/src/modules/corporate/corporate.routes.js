@@ -30,6 +30,7 @@ const {
   uploadOnboardingDebtDocument,
   uploadNetworkingReelCreative,
   uploadCommunityAttachment,
+  uploadCommunityImage,
   handleMulterUpload,
 } = require('../../shared/middlewares/upload.middleware');
 const {
@@ -439,7 +440,12 @@ router.delete('/networking/businesses/:id/save', ...corporateAccess, networkingC
 
 router.get('/networking/saved', ...corporateAccess, networkingController.listSaved);
 
-router.post('/networking/communities', ...corporateAccess, communitiesController.createCommunity);
+router.post(
+  '/networking/communities',
+  ...corporateAccess,
+  handleMulterUpload(uploadCommunityImage, 'Community image must be 5MB or smaller.'),
+  communitiesController.createCommunity
+);
 router.get('/networking/communities', ...corporateAccess, communitiesController.listCommunities);
 router.get('/networking/communities/:id', ...corporateAccess, communitiesController.getCommunity);
 router.get('/networking/communities/:id/members', ...corporateAccess, communitiesController.listMembers);
