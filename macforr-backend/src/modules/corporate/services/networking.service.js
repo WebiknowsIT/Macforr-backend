@@ -25,6 +25,8 @@ const {
 const communitiesService = require('./communities.service');
 const {
   applyDiscoverableBusinessFilter,
+  businessVerifiedSelectSql,
+  isBusinessVerified,
 } = require('../utils/discoverableBusinessFilter');
 
 async function loadCorporateByUserId(userId) {
@@ -590,8 +592,10 @@ async function listBusinesses({ userId, query }) {
       'c.head_office',
       'c.address',
       'c.kyc_status',
+      'c.is_profile_verified',
       'ind.name as industry_name',
-      'sc.name as sub_category_name'
+      'sc.name as sub_category_name',
+      db.raw(`${businessVerifiedSelectSql('c')} as verified`)
     )
     .orderBy('c.company_name', 'asc')
     .limit(limit)
@@ -619,7 +623,7 @@ async function listBusinesses({ userId, query }) {
       location: locationFromCorporate(row),
       category: row.industry_name || row.sub_category_name || null,
       description: row.description || null,
-      verified: row.kyc_status === 'approved',
+      verified: isBusinessVerified(row),
       saved: savedIds.has(Number(row.id)),
     })),
     popularSearches: popular.map((row) => ({
@@ -667,11 +671,13 @@ async function getBusinessDetails({ userId, businessId }) {
       'c.map_image',
       'c.logo_url',
       'c.kyc_status',
+      'c.is_profile_verified',
       'ind.name as industry_name',
       'sc.name as sub_category_name',
       'bt.name as business_type_name',
       'u.email',
-      'u.phone'
+      'u.phone',
+      db.raw(`${businessVerifiedSelectSql('c')} as verified`)
     )
     .first();
 
@@ -700,7 +706,7 @@ async function getBusinessDetails({ userId, businessId }) {
     phone: row.phone || null,
     headOffice: row.head_office || null,
     mapImage: row.map_image || null,
-    verified: row.kyc_status === 'approved',
+    verified: isBusinessVerified(row),
     saved: savedIds.has(Number(row.id)),
   };
 }
@@ -737,9 +743,11 @@ async function listSaved({ userId, query }) {
         'c.head_office',
         'c.address',
         'c.kyc_status',
+        'c.is_profile_verified',
         'ind.name as industry_name',
         'sc.name as sub_category_name',
-        'cs.created_at'
+        'cs.created_at',
+        db.raw(`${businessVerifiedSelectSql('c')} as verified`)
       )
       .orderBy('cs.id', 'desc');
 
@@ -752,7 +760,7 @@ async function listSaved({ userId, query }) {
       location: locationFromCorporate(row),
       category: row.industry_name || row.sub_category_name || null,
       description: row.description || null,
-      verified: row.kyc_status === 'approved',
+      verified: isBusinessVerified(row),
       saved: true,
     }));
   }

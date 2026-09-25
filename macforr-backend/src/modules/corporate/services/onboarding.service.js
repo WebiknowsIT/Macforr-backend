@@ -3816,6 +3816,7 @@ async function completeDebtStructure({ userId, req, context }) {
     .where({ id: corporate.id })
     .update({
       kyc_step: nextStep,
+      is_profile_verified: true,
       updated_at: db.fn.now(),
     });
 

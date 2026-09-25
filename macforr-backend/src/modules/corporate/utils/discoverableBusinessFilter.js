@@ -32,6 +32,40 @@ function applyDiscoverableBusinessFilter(qb, { alias = 'c' } = {}) {
     });
 }
 
+/**
+ * Verified badge for Discover:
+ * - admin profile flag, OR
+ * - KYC approved, OR
+ * - full onboarding complete (100% / debtComplete)
+ */
+function businessVerifiedSelectSql(alias = 'c') {
+  return `(
+    COALESCE(${alias}.is_profile_verified, false) = true
+    OR LOWER(COALESCE(${alias}.kyc_status, '')) = 'approved'
+    OR EXISTS (
+      SELECT 1
+      FROM kyc_requests krv
+      WHERE krv.user_id = ${alias}.user_id
+        AND krv.user_type = 'corporate'
+        AND krv.deleted_at IS NULL
+        AND (
+          (krv.meta->>'onboardingComplete') = 'true'
+          OR (krv.meta->>'debtComplete') = 'true'
+        )
+    )
+  )`;
+}
+
+function isBusinessVerified(row) {
+  if (!row) return false;
+  if (row.is_profile_verified === true || row.is_profile_verified === 't') return true;
+  if (String(row.kyc_status || '').toLowerCase() === 'approved') return true;
+  if (row.verified === true || row.verified === 't' || row.verified === 1) return true;
+  return false;
+}
+
 module.exports = {
   applyDiscoverableBusinessFilter,
+  businessVerifiedSelectSql,
+  isBusinessVerified,
 };
