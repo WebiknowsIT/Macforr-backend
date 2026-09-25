@@ -33,6 +33,7 @@ router.get('/signup/status', signupTokenMiddleware, signupController.getSignupSt
 router.post('/check-user', investorAuthController.checkUserExists);
 router.post('/login', investorAuthController.login);
 router.post('/forgot-mpin', investorAuthController.requestForgotMpinOtp);
+router.post('/forgot-mpin/verify-otp', investorAuthController.verifyForgotMpinOtp);
 router.post('/forgot-mpin/reset', investorAuthController.resetForgotMpin);
 router.post('/refresh-token', investorAuthController.refreshToken);
 router.get('/profile', authMiddleware, profileController.getProfile);

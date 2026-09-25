@@ -31,6 +31,10 @@
       "value": ""
     },
     {
+      "key": "investorForgotMpinResetToken",
+      "value": ""
+    },
+    {
       "key": "safegoldTxId",
       "value": ""
     },
@@ -48,6 +52,10 @@
     },
     {
       "key": "corporateSignupToken",
+      "value": ""
+    },
+    {
+      "key": "corporateForgotMpinResetToken",
       "value": ""
     },
     {
@@ -1784,7 +1792,37 @@
                   "raw": "{\n  \"email\": \"investor@example.com\"\n}"
                 },
                 "url": "{{baseUrl}}/api/investor/forgot-mpin",
-                "description": "Enter registered email. OTP is emailed (dev: data.otp is returned when SMTP is optional). Same as corporate forgot-mpin."
+                "description": "Page 1: enter registered email. OTP is emailed (dev: data.otp is returned when SMTP is optional)."
+              }
+            },
+            {
+              "name": "Forgot M-PIN — verify OTP",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const json = pm.response.json();",
+                      "if (json?.data?.resetToken) pm.collectionVariables.set('investorForgotMpinResetToken', json.data.resetToken);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"investor@example.com\",\n  \"otp\": \"123456\"\n}"
+                },
+                "url": "{{baseUrl}}/api/investor/forgot-mpin/verify-otp",
+                "description": "Page 1 verify: submit email + OTP. Returns resetToken for the reset M-PIN page."
               }
             },
             {
@@ -1799,10 +1837,10 @@
                 ],
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"email\": \"investor@example.com\",\n  \"otp\": \"123456\",\n  \"mpin\": \"1234\",\n  \"confirmMpin\": \"1234\"\n}"
+                  "raw": "{\n  \"resetToken\": \"{{investorForgotMpinResetToken}}\",\n  \"mpin\": \"1234\",\n  \"confirmMpin\": \"1234\"\n}"
                 },
                 "url": "{{baseUrl}}/api/investor/forgot-mpin/reset",
-                "description": "Verify OTP and set a new 4-digit M-PIN. Sessions are revoked; login again with Login — M-PIN."
+                "description": "Page 2: set a new 4-digit M-PIN using resetToken from verify OTP. Sessions are revoked; login again with Login — M-PIN."
               }
             },
             {
@@ -3670,7 +3708,37 @@
                   "raw": "{\n  \"email\": \"signupcorp@test.com\"\n}"
                 },
                 "url": "{{baseUrl}}/api/corporate/forgot-mpin",
-                "description": "Enter registered email. OTP is emailed (dev: data.otp is returned when SMTP is optional)."
+                "description": "Page 1: enter registered email. OTP is emailed (dev: data.otp is returned when SMTP is optional)."
+              }
+            },
+            {
+              "name": "Forgot M-PIN — verify OTP",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const json = pm.response.json();",
+                      "if (json?.data?.resetToken) pm.collectionVariables.set('corporateForgotMpinResetToken', json.data.resetToken);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"signupcorp@test.com\",\n  \"otp\": \"123456\"\n}"
+                },
+                "url": "{{baseUrl}}/api/corporate/forgot-mpin/verify-otp",
+                "description": "Page 1 verify: submit email + OTP. Returns resetToken for the reset M-PIN page."
               }
             },
             {
@@ -3685,10 +3753,10 @@
                 ],
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"email\": \"signupcorp@test.com\",\n  \"otp\": \"123456\",\n  \"mpin\": \"5678\",\n  \"confirmMpin\": \"5678\"\n}"
+                  "raw": "{\n  \"resetToken\": \"{{corporateForgotMpinResetToken}}\",\n  \"mpin\": \"5678\",\n  \"confirmMpin\": \"5678\"\n}"
                 },
                 "url": "{{baseUrl}}/api/corporate/forgot-mpin/reset",
-                "description": "Verify OTP and set a new 4-digit M-PIN. Sessions are revoked; login again with Login — M-PIN."
+                "description": "Page 2: set a new 4-digit M-PIN using resetToken from verify OTP. Sessions are revoked; login again with Login — M-PIN."
               }
             },
             {

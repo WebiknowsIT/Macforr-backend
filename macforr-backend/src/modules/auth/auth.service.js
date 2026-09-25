@@ -1154,6 +1154,48 @@ async function changePassword({
 }
 
 const FORGOT_MPIN_PURPOSE = 'forgot_mpin';
+const FORGOT_MPIN_RESET_TOKEN_TYPE = 'forgot_mpin_reset';
+const FORGOT_MPIN_RESET_TOKEN_EXPIRES_IN =
+  process.env.FORGOT_MPIN_RESET_TOKEN_EXPIRES_IN || '15m';
+
+function buildForgotMpinResetToken(user) {
+  return jwt.sign(
+    {
+      id: user.id,
+      role: user.role,
+      email: user.email,
+      type: FORGOT_MPIN_RESET_TOKEN_TYPE,
+    },
+    process.env.ACCESS_TOKEN_SECRET || process.env.JWT_SECRET,
+    {
+      expiresIn: FORGOT_MPIN_RESET_TOKEN_EXPIRES_IN,
+    }
+  );
+}
+
+function verifyForgotMpinResetToken(resetToken, expectedRole) {
+  let decoded;
+
+  try {
+    decoded = jwt.verify(
+      resetToken,
+      process.env.ACCESS_TOKEN_SECRET || process.env.JWT_SECRET
+    );
+  } catch (error) {
+    throw new AppError('Invalid or expired reset token. Please verify OTP again', 401);
+  }
+
+  if (
+    !decoded ||
+    decoded.type !== FORGOT_MPIN_RESET_TOKEN_TYPE ||
+    !decoded.id ||
+    String(decoded.role || '').toLowerCase() !== String(expectedRole || '').toLowerCase()
+  ) {
+    throw new AppError('Invalid reset token', 401);
+  }
+
+  return decoded;
+}
 
 async function requestForgotMpinOtp({ email, role = 'corporate', context }) {
   const normalizedRole = String(role || '').trim().toLowerCase();
@@ -1251,14 +1293,7 @@ async function requestForgotMpinOtp({ email, role = 'corporate', context }) {
   return response;
 }
 
-async function resetMpinWithOtp({
-  email,
-  otp,
-  mpin,
-  confirmMpin,
-  role = 'corporate',
-  context,
-}) {
+async function verifyForgotMpinOtp({ email, otp, role = 'corporate', context }) {
   const normalizedRole = String(role || '').trim().toLowerCase();
   const normalizedEmail = normalizeIdentifier(email);
 
@@ -1327,7 +1362,7 @@ async function resetMpinWithOtp({
       status: 'failed',
       referenceId: user.id,
       referenceType: 'user',
-      meta: { reason: 'invalid_otp', stage: 'forgot_mpin_reset' },
+      meta: { reason: 'invalid_otp', stage: 'forgot_mpin_verify_otp' },
       ipAddress: context.ipAddress,
       userAgent: context.userAgent,
     });
@@ -1335,19 +1370,71 @@ async function resetMpinWithOtp({
     throw new AppError('Invalid OTP', 401);
   }
 
+  if (otpRecord) {
+    await db('auth_otps')
+      .where({ id: otpRecord.id })
+      .update({
+        used_at: db.fn.now(),
+        updated_at: db.fn.now(),
+      });
+  }
+
+  const resetToken = buildForgotMpinResetToken(user);
+
+  await createAuditLog({
+    userId: user.id,
+    userRole: user.role,
+    module: 'auth',
+    action: 'update',
+    status: 'success',
+    referenceId: user.id,
+    referenceType: 'user',
+    meta: { stage: 'forgot_mpin_verify_otp' },
+    ipAddress: context.ipAddress,
+    userAgent: context.userAgent,
+  });
+
+  return {
+    email: normalizedEmail,
+    resetToken,
+    nextStep: 'reset_mpin',
+  };
+}
+
+async function resetMpinWithOtp({
+  resetToken,
+  mpin,
+  confirmMpin,
+  role = 'corporate',
+  context,
+}) {
+  const normalizedRole = String(role || '').trim().toLowerCase();
+
+  if (!OTP_ROLES.includes(normalizedRole)) {
+    throw new AppError('Forgot M-PIN is available only for investor or corporate', 400);
+  }
+
+  if (!resetToken) {
+    throw new AppError('resetToken is required. Verify OTP first', 400);
+  }
+
+  const decoded = verifyForgotMpinResetToken(resetToken, normalizedRole);
+  const user = await db('users').where({ id: decoded.id }).first();
+
+  if (!user || String(user.role || '').toLowerCase() !== normalizedRole) {
+    throw new AppError(`${normalizedRole} user not found`, 404);
+  }
+
+  if (user.status && user.status !== 'active') {
+    throw new AppError('User account is not active', 403);
+  }
+
+  await checkProfileStatus(user);
+
   const normalizedMpin = validateMpinPair(mpin, confirmMpin);
   const mpinHash = await bcrypt.hash(normalizedMpin, 10);
 
   await db.transaction(async (trx) => {
-    if (otpRecord) {
-      await trx('auth_otps')
-        .where({ id: otpRecord.id })
-        .update({
-          used_at: trx.fn.now(),
-          updated_at: trx.fn.now(),
-        });
-    }
-
     await trx('users')
       .where({ id: user.id })
       .update({
@@ -1380,7 +1467,7 @@ async function resetMpinWithOtp({
   });
 
   return {
-    email: normalizedEmail,
+    email: user.email,
     requireRelogin: true,
   };
 }
@@ -1405,5 +1492,6 @@ module.exports = {
   requestForgotMpinOtp,
   requestOtp,
   resetMpinWithOtp,
+  verifyForgotMpinOtp,
   verifyOtp,
 };

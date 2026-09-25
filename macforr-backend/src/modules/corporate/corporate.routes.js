@@ -90,6 +90,7 @@ router.get('/signup/status', signupTokenMiddleware, signupController.getSignupSt
 router.post('/check-user', corporateAuthController.checkUserExists);
 router.post('/login', corporateAuthController.login);
 router.post('/forgot-mpin', corporateAuthController.requestForgotMpinOtp);
+router.post('/forgot-mpin/verify-otp', corporateAuthController.verifyForgotMpinOtp);
 router.post('/forgot-mpin/reset', corporateAuthController.resetForgotMpin);
 
 router.post('/refresh-token', corporateAuthController.refreshToken);
