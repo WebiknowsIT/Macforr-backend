@@ -5648,7 +5648,7 @@
                 ],
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"name\": \"Authorized Signatory\",\n  \"pan\": \"ABCDE1234F\",\n  \"signatureFileUrl\": \"https://cdn.example.com/docs/signature.png\",\n  \"sebiRegistrationNumber\": null\n}"
+                  "raw": "{\n  \"name\": \"Authorized Signatory\",\n  \"pan\": \"ABCDE1234F\",\n  \"signatureFileUrl\": \"https://cdn.example.com/docs/signature.png\"\n}"
                 },
                 "url": "{{baseUrl}}/api/corporate/kyc/authorized-person"
               }
@@ -6280,7 +6280,7 @@
                         }
                       ]
                     },
-                    "description": "Sponsored/For You reels feed. Optional communityId returns community-only reels for members. Without communityId, only public sponsored campaigns are returned. Each item includes saved and reported flags."
+                    "description": "Sponsored/For You reels feed. The logged-in company's own reels are excluded; use My reel campaigns for those. Optional communityId returns community-only reels for members. Without communityId, only public sponsored campaigns are returned. Each item includes saved and reported flags."
                   }
                 },
                 {
