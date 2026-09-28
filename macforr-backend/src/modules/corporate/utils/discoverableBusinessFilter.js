@@ -12,7 +12,6 @@ function applyDiscoverableBusinessFilter(qb, { alias = 'c' } = {}) {
   const isNriExpr = `(
     COALESCE(${alias}.is_nri, false) = true
     OR COALESCE(kr.meta->>'isNri', 'false') = 'true'
-    OR COALESCE(kr.meta->>'isSebiRegistered', 'false') = 'true'
   )`;
 
   return qb

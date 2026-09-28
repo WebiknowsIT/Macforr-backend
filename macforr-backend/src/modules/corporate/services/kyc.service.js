@@ -567,7 +567,7 @@ async function saveAuthorizedPerson({ userId, payload, context }) {
   assertKycEditable(corporate, kycRequest);
   assertStepReached(corporate.kyc_step, KYC_STEP.DOCUMENTS, 'Please upload required company documents first');
 
-  const { name, pan, signatureFileUrl, sebiRegistrationNumber } = payload;
+  const { name, pan, signatureFileUrl } = payload;
 
   if (!name || !pan || !signatureFileUrl) {
     throw new AppError('name, pan and signatureFileUrl are required', 400);
@@ -578,8 +578,6 @@ async function saveAuthorizedPerson({ userId, payload, context }) {
     name: String(name).trim(),
     pan: normalizedPan,
     signatureFileUrl,
-    sebiRegistrationNumber: sebiRegistrationNumber || null,
-    sebiVerified: Boolean(sebiRegistrationNumber),
     savedAt: new Date().toISOString(),
   };
 

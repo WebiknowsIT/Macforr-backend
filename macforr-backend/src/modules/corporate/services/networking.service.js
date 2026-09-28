@@ -487,7 +487,8 @@ async function listReels({ userId, query }) {
     .whereNull('r.deleted_at')
     .whereNull('c.deleted_at')
     .whereIn('r.status', ['active'])
-    .where('c.status', 'active');
+    .where('c.status', 'active')
+    .where('r.corporate_id', '!=', corporate.id);
 
   if (communityId) {
     await communitiesService.assertCommunityMembership(corporate.id, communityId);

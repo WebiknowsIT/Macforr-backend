@@ -64,7 +64,7 @@ function parseBoolean(value) {
 }
 
 function isNriCorporate(corporate, meta = {}) {
-  return Boolean(corporate?.is_nri || meta.isNri || meta.isSebiRegistered);
+  return Boolean(corporate?.is_nri || meta.isNri);
 }
 
 function parseMeta(meta) {
