@@ -2666,6 +2666,42 @@
           ]
         },
         {
+          "name": "Portfolio",
+          "description": "Holdings summary. Unlisted shares and digital gold use stored purchases. Digital silver and FD's return available=false because those products are not available.",
+          "item": [
+            {
+              "name": "Holdings",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{investorAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/investor/portfolio?type=all",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "investor", "portfolio"],
+                  "query": [
+                    {
+                      "key": "type",
+                      "value": "all",
+                      "description": "all | unlisted_shares | digital_gold | digital_silver | fds"
+                    }
+                  ]
+                },
+                "description": "Portfolio holdings. summary totals only available products. digital_silver and fds are empty (available false, Data not available)."
+              }
+            }
+          ]
+        },
+        {
           "name": "Insights",
           "description": "Published news/articles for investors.",
           "item": [
