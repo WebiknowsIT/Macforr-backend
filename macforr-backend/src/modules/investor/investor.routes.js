@@ -10,6 +10,7 @@ const unlistedSharesController = require('./controllers/unlistedShares.controlle
 const insightsController = require('./controllers/insights.controller');
 const transactionsController = require('./controllers/transactions.controller');
 const goldController = require('./controllers/gold.controller');
+const portfolioController = require('./controllers/portfolio.controller');
 const { createDevicesController } = require('../auth/controllers/devices.controller');
 const {
   handleMulterUpload,
@@ -79,6 +80,8 @@ router.post('/devices/register', authMiddleware, devicesController.register);
 router.get('/devices', authMiddleware, devicesController.list);
 router.put('/devices/:deviceId', authMiddleware, devicesController.update);
 router.delete('/devices/:deviceId', authMiddleware, devicesController.revoke);
+
+router.get('/portfolio', ...investorAccess, portfolioController.getPortfolio);
 
 router.get('/unlisted-shares', authMiddleware, unlistedSharesController.index);
 router.get('/unlisted-shares/:id/pricing', authMiddleware, unlistedSharesController.pricing);
