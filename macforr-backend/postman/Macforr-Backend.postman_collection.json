@@ -4493,8 +4493,7 @@
                         {
                           "key": "file",
                           "type": "file",
-                          "src": [],
-                          "description": "JPEG, PNG, or WebP. Scan Sign or Upload File both send this field."
+                          "description": "Choose a JPEG, PNG, or WebP image file. Do not select a folder."
                         },
                         {
                           "key": "source",
