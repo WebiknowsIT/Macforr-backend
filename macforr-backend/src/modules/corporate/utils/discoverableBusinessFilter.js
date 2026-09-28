@@ -7,10 +7,12 @@ const db = require('../../../config/db');
  * - Non-NRI: Organization Documents complete
  */
 function applyDiscoverableBusinessFilter(qb, { alias = 'c' } = {}) {
+  // A missing meta key is NULL. `false OR NULL` stays NULL in SQL, so NOT NULL
+  // drops every non-NRI company even when organization documents are complete.
   const isNriExpr = `(
     COALESCE(${alias}.is_nri, false) = true
-    OR (kr.meta->>'isNri') = 'true'
-    OR (kr.meta->>'isSebiRegistered') = 'true'
+    OR COALESCE(kr.meta->>'isNri', 'false') = 'true'
+    OR COALESCE(kr.meta->>'isSebiRegistered', 'false') = 'true'
   )`;
 
   return qb
