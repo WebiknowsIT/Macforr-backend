@@ -4694,14 +4694,12 @@
                             {
                               "key": "logo",
                               "type": "file",
-                              "src": [],
-                              "description": "Optional. JPEG, PNG, or WebP. Recommended 1:1."
+                              "description": "Optional. Choose a JPEG, PNG, or WebP file (1:1). Do not select a folder."
                             },
                             {
                               "key": "cover",
                               "type": "file",
-                              "src": [],
-                              "description": "Optional. JPEG, PNG, or WebP. Recommended 16:9."
+                              "description": "Optional. Choose a JPEG, PNG, or WebP file (16:9). Do not select a folder."
                             }
                           ]
                         },
