@@ -5,7 +5,6 @@ const { resolvePanTypeFromCategory, validatePan } = require('../utils/pan');
 dns.setDefaultResultOrder('ipv4first');
 
 const DEFAULT_BASE_URL = 'https://sandbox.surepass.app';
-const PAN_TO_CIN_PATH = '/api/v1/corporate/pan-to-cin';
 const PAN_VERIFY_PATH = '/api/v1/pan/pan-verify';
 const PAN_COMPREHENSIVE_PATH = '/api/v1/pan/pan-comprehensive';
 
@@ -36,7 +35,7 @@ function logSurepassMockWarning() {
   }
 
   console.warn(
-    '[SUREPASS_MOCK] ON — PAN comprehensive, PAN-to-CIN, bank verify, pull-KRA, Digilocker, and CIN company-details use local fixtures (disabled when NODE_ENV=production)'
+    '[SUREPASS_MOCK] ON — PAN comprehensive, bank verify, pull-KRA, Digilocker, and CIN company-details use local fixtures (disabled when NODE_ENV=production)'
   );
 }
 
@@ -127,20 +126,6 @@ const MOCK_PAN_COMPREHENSIVE_COMPANY_PAYLOAD = {
     category: 'company',
     status: 'valid',
     less_info: true,
-  },
-  status_code: 200,
-  success: true,
-  message: null,
-  message_code: 'success',
-};
-
-const MOCK_PAN_TO_CIN_PAYLOAD = {
-  data: {
-    client_id: 'corporate_pan_cin_wNdvfmZTEyDBaiNAeZdg',
-    cin_number: 'L64200MH1986PLC041370',
-    company_name_search: 'TECH MAHINDRA LIMITED',
-    company_name: 'TECH MAHINDRA LIMITED',
-    company_type: 'ltd',
   },
   status_code: 200,
   success: true,
@@ -250,10 +235,6 @@ function withMockSource(result) {
   return { ...result, source: 'mock' };
 }
 
-function stubPanToCin(panNumber) {
-  return withMockSource(parsePanToCin(MOCK_PAN_TO_CIN_PAYLOAD, panNumber));
-}
-
 function stubPanVerify({ pan, fullName, dob }) {
   const payload = JSON.parse(JSON.stringify(MOCK_PAN_VERIFY_PAYLOAD));
   payload.data.pan_number = pan;
@@ -316,46 +297,6 @@ function extractRecord(payload) {
   }
 
   return payload;
-}
-
-function parsePanToCin(payload, panNumber) {
-  if (typeof payload?.result === 'string' && payload.result.trim()) {
-    throw new AppError(payload.result.trim(), 422);
-  }
-
-  const record = extractRecord(payload);
-  const detail = firstObject(record.cin_details, record.details, record.company_details);
-
-  const cin = firstString(
-    record.cin,
-    record.cin_number,
-    record.cin_list,
-    detail.cin,
-    detail.cin_number
-  );
-
-  const companyName = firstString(
-    record.company_name,
-    record.full_name,
-    record.entity_name,
-    detail.company_name,
-    detail.entity_name,
-    detail.full_name
-  );
-
-  if (!cin && !companyName) {
-    throw new AppError(payload?.message || 'No company record found for this PAN', 422);
-  }
-
-  return {
-    pan: panNumber,
-    cin,
-    companyName,
-    companyType: firstString(record.company_type, detail.company_type),
-    status: 'valid',
-    source: 'surepass',
-    clientId: record.client_id || null,
-  };
 }
 
 function mapSurepassHttpStatus(statusCode) {
@@ -431,20 +372,6 @@ async function surepassRequest({ path, method = 'POST', body = undefined, errorM
 
 function getGateway() {
   return /sandbox/i.test(getConfig().baseUrl) ? 'sandbox' : 'production';
-}
-
-async function panToCin(panNumber) {
-  if (canUseStub()) {
-    return stubPanToCin(panNumber);
-  }
-
-  const payload = await surepassRequest({
-    path: PAN_TO_CIN_PATH,
-    body: { pan_number: panNumber },
-    errorMessage: 'Unable to reach PAN verification service',
-  });
-
-  return parsePanToCin(payload, panNumber);
 }
 
 function parsePanVerify(payload, panNumber) {
@@ -575,42 +502,23 @@ function parsePanComprehensive(payload, panNumber, { fullName, dob } = {}) {
   };
 }
 
-async function enrichCompanyPanWithCin(result) {
-  if (result.panType !== 'company') {
-    return result;
-  }
-
-  try {
-    const cinDetails = await panToCin(result.pan);
-    return {
-      ...result,
-      cin: cinDetails.cin || result.cin || null,
-      companyName: cinDetails.companyName || result.companyName || result.fullName,
-    };
-  } catch (error) {
-    return result;
-  }
-}
-
 async function panComprehensiveVerify({ pan, fullName, dob }) {
   const normalizedPan = validatePan(pan);
   const options = { fullName, dob };
 
-  let result;
   if (canUseStub()) {
-    result = stubPanComprehensive(normalizedPan, options);
-  } else {
-    const payload = await surepassRequest({
-      path: PAN_COMPREHENSIVE_PATH,
-      body: { id_number: normalizedPan },
-      errorMessage: 'Unable to reach PAN verification service',
-    });
-
-    result = parsePanComprehensive(payload, normalizedPan, options);
-    result.source = 'surepass';
+    return stubPanComprehensive(normalizedPan, options);
   }
 
-  return enrichCompanyPanWithCin(result);
+  const payload = await surepassRequest({
+    path: PAN_COMPREHENSIVE_PATH,
+    body: { id_number: normalizedPan },
+    errorMessage: 'Unable to reach PAN verification service',
+  });
+
+  const result = parsePanComprehensive(payload, normalizedPan, options);
+  result.source = 'surepass';
+  return result;
 }
 
 async function panVerify({ pan, fullName, dob }) {
@@ -1029,7 +937,6 @@ async function pullKra({ pan, dob }) {
 }
 
 module.exports = {
-  panToCin,
   panVerify,
   panComprehensiveVerify,
   companyDetails,

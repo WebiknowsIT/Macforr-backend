@@ -4351,7 +4351,7 @@
                       "raw": "{\n  \"pan\": \"AAMCM3175B\",\n  \"isNri\": false\n}"
                     },
                     "url": "{{baseUrl}}/api/corporate/onboarding/pan/verify",
-                    "description": "Calls Surepass PAN Comprehensive API when isNri=false. Returns companyName, cin (via follow-up PAN-to-CIN when category=company), panType, and the onboarding tracker."
+                    "description": "Calls Surepass PAN Comprehensive API when isNri=false. Returns companyName, panType, and the onboarding tracker. CIN is collected later on the CIN verification step."
                   }
                 },
                 {
