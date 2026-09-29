@@ -402,6 +402,11 @@ router.post('/loans/:id/apply', ...corporateAccess, loansController.applyForLoan
 router.get('/corporate-cards/filters', ...corporateAccess, corporateCardsController.getFilters);
 router.get('/corporate-cards/applications', ...corporateAccess, corporateCardsController.listApplications);
 router.get('/corporate-cards/applications/:id', ...corporateAccess, corporateCardsController.getApplication);
+router.post(
+  '/corporate-cards/applications/:id/cancel',
+  ...corporateAccess,
+  corporateCardsController.cancelApplication
+);
 router.post('/corporate-cards/compare', ...corporateAccess, corporateCardsController.compareCards);
 router.get('/corporate-cards', ...corporateAccess, corporateCardsController.listCards);
 router.get('/corporate-cards/:id', ...corporateAccess, corporateCardsController.getCard);

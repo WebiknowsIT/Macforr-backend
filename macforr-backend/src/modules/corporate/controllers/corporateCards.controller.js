@@ -89,6 +89,21 @@ const getApplication = asyncHandler(async (req, res) => {
   });
 });
 
+const cancelApplication = asyncHandler(async (req, res) => {
+  const data = await corporateCardsService.cancelApplication({
+    userId: req.user.id,
+    applicationId: req.params.id,
+    payload: req.body,
+    context: buildRequestContext(req),
+  });
+
+  res.json({
+    success: true,
+    message: 'Corporate card application cancelled successfully',
+    data,
+  });
+});
+
 module.exports = {
   getFilters,
   listCards,
@@ -97,4 +112,5 @@ module.exports = {
   applyForCard,
   listApplications,
   getApplication,
+  cancelApplication,
 };

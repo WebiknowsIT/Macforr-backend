@@ -6226,6 +6226,34 @@
                 "header": [],
                 "url": "{{baseUrl}}/api/corporate/corporate-cards/applications/{{corporateCardApplicationId}}"
               }
+            },
+            {
+              "name": "Cancel card application",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{corporateAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"reason\": \"Changed plans\"\n}"
+                },
+                "url": "{{baseUrl}}/api/corporate/corporate-cards/applications/{{corporateCardApplicationId}}/cancel",
+                "description": "Cancel a pending (applied) or in-review corporate card application. Optional reason. Cannot cancel assigned or rejected applications."
+              }
             }
           ]
         },

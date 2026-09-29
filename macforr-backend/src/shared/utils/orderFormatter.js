@@ -42,7 +42,7 @@ function loanBucket(rawStatus) {
 function cardBucket(rawStatus) {
   if (rawStatus === 'under_review') return STATUS_BUCKETS.ACTION_REQUIRED;
   if (rawStatus === 'applied') return STATUS_BUCKETS.ACTIVE;
-  if (['assigned', 'rejected'].includes(rawStatus)) return STATUS_BUCKETS.COMPLETED;
+  if (['assigned', 'rejected', 'cancelled'].includes(rawStatus)) return STATUS_BUCKETS.COMPLETED;
   return STATUS_BUCKETS.ACTIVE;
 }
 

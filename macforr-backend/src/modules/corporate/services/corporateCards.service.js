@@ -306,6 +306,7 @@ async function listApplications({ userId, query }) {
       in_review: 'under_review',
       assigned: 'assigned',
       rejected: 'rejected',
+      cancelled: 'cancelled',
     };
     baseQuery = baseQuery.andWhere('app.status', statusMap[statusFilter] || statusFilter);
   }
@@ -322,7 +323,7 @@ async function listApplications({ userId, query }) {
     .select('status')
     .count('* as count');
 
-  const statusCounts = { all: 0, pending: 0, in_review: 0, assigned: 0, rejected: 0 };
+  const statusCounts = { all: 0, pending: 0, in_review: 0, assigned: 0, rejected: 0, cancelled: 0 };
   statusCountsRows.forEach((row) => {
     const key = mapApplicationStatusForCorporate(row.status);
     statusCounts.all += Number(row.count || 0);
@@ -448,6 +449,72 @@ async function getApplicationById({ userId, applicationId }) {
   };
 }
 
+const CANCELLABLE_STATUSES = new Set(['applied', 'under_review']);
+
+async function cancelApplication({ userId, applicationId, payload = {}, context }) {
+  const corporate = await loadCorporateByUserId(userId);
+  const id = Number(applicationId);
+
+  if (!Number.isInteger(id) || id <= 0) {
+    throw new AppError('Valid application id is required', 400);
+  }
+
+  const row = await db('corporate_card_applications')
+    .where({ id, corporate_id: corporate.id })
+    .whereNull('deleted_at')
+    .first();
+
+  if (!row) {
+    throw new AppError('Corporate card application not found', 404);
+  }
+
+  if (row.status === 'cancelled') {
+    throw new AppError('Corporate card application is already cancelled', 400);
+  }
+
+  if (!CANCELLABLE_STATUSES.has(row.status)) {
+    throw new AppError('Only pending or in-review card applications can be cancelled', 400);
+  }
+
+  const reason = String(payload.reason || payload.cancellationReason || '').trim() || null;
+  const previousMeta = parseJsonObject(row.meta) || {};
+  const nextMeta = {
+    ...previousMeta,
+    cancelledByUserId: userId,
+    cancelledAt: new Date().toISOString(),
+    cancellationReason: reason,
+  };
+
+  await db('corporate_card_applications')
+    .where({ id: row.id })
+    .update({
+      status: 'cancelled',
+      rejection_reason: reason,
+      meta: JSON.stringify(nextMeta),
+      updated_by: userId,
+      updated_at: db.fn.now(),
+    });
+
+  await createAuditLog({
+    userId,
+    userRole: 'corporate',
+    module: 'corporate_cards',
+    action: 'update',
+    status: 'success',
+    referenceId: row.id,
+    referenceType: 'corporate_card_application',
+    meta: { stage: 'application_cancelled', reason },
+    ipAddress: context?.ipAddress || null,
+    userAgent: context?.userAgent || null,
+  });
+
+  const data = await getApplicationById({ userId, applicationId: row.id });
+  return {
+    ...data,
+    message: 'Application cancelled successfully',
+  };
+}
+
 module.exports = {
   getFilters,
   listCards,
@@ -456,4 +523,5 @@ module.exports = {
   applyForCard,
   listApplications,
   getApplicationById,
+  cancelApplication,
 };
