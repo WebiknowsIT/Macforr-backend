@@ -1,6 +1,8 @@
 const path = require('path');
 const db = require('../../../config/db');
 const AppError = require('../../../shared/errors/AppError');
+const loansService = require('./loans.service');
+const corporateCardsService = require('./corporateCards.service');
 const {
   SERVICE_TYPES,
   STATUS_BUCKETS,
@@ -603,12 +605,48 @@ async function submitOrderDocuments({ userId, serviceType, applicationId, public
   };
 }
 
+async function cancelOrder({ userId, orderKey, serviceType, applicationId, payload = {}, context }) {
+  let type = serviceType;
+  let id = applicationId;
+
+  if (orderKey) {
+    const match = String(orderKey).match(/^(loan|corporate_card)-(\d+)$/i);
+    if (!match) {
+      throw new AppError('Invalid orderKey. Use loan-{id} or corporate_card-{id}', 400);
+    }
+    type = match[1].toLowerCase();
+    id = Number(match[2]);
+  }
+
+  type = normalizeServiceType(type);
+  if (!type) {
+    throw new AppError('orderKey or serviceType is required', 400);
+  }
+
+  if (type === 'loan') {
+    return loansService.cancelApplication({
+      userId,
+      applicationId: id,
+      payload,
+      context,
+    });
+  }
+
+  return corporateCardsService.cancelApplication({
+    userId,
+    applicationId: id,
+    payload,
+    context,
+  });
+}
+
 module.exports = {
   SERVICE_TYPES,
   getSummary,
   listOrders,
   getOrderByKey,
   getOrderDetail,
+  cancelOrder,
   listOrderDocuments,
   uploadOrderDocument,
   submitOrderDocuments,

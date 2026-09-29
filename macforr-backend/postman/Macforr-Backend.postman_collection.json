@@ -6046,34 +6046,6 @@
                 "url": "{{baseUrl}}/api/corporate/loans/applications/{{loanApplicationId}}",
                 "description": "Includes progressTracker timeline for status screen."
               }
-            },
-            {
-              "name": "Cancel loan application",
-              "request": {
-                "auth": {
-                  "type": "bearer",
-                  "bearer": [
-                    {
-                      "key": "token",
-                      "value": "{{corporateAccessToken}}",
-                      "type": "string"
-                    }
-                  ]
-                },
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"reason\": \"Changed plans\"\n}"
-                },
-                "url": "{{baseUrl}}/api/corporate/loans/applications/{{loanApplicationId}}/cancel",
-                "description": "Cancel a pending (applied) or in-review loan application. Optional reason. Cannot cancel approved / disbursed / closed applications."
-              }
             }
           ]
         },
@@ -7417,6 +7389,34 @@
                   ]
                 },
                 "description": "orderKey format: loan-{id} or corporate_card-{id}."
+              }
+            },
+            {
+              "name": "Cancel order",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"reason\": \"Changed plans\"\n}"
+                },
+                "url": "{{baseUrl}}/api/corporate/orders/by-key/loan-59/cancel",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{corporateAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "description": "Cancels a loan or corporate card order. Use the orderKey from the orders list: loan-{id} or corporate_card-{id}. Same rules as before: pending or in-review only. reason is optional. Alternate path: POST /api/corporate/orders/loan/59/cancel or POST /api/corporate/orders/corporate_card/35/cancel."
               }
             },
             {

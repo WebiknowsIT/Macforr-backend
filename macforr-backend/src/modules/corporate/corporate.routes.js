@@ -373,6 +373,18 @@ router.get(
   validateOrderParams,
   ordersController.getOrder
 );
+router.post(
+  '/orders/by-key/:orderKey/cancel',
+  ...corporateAccess,
+  validateOrderParams,
+  ordersController.cancelOrder
+);
+router.post(
+  '/orders/:serviceType/:id/cancel',
+  ...corporateAccess,
+  validateOrderParams,
+  ordersController.cancelOrder
+);
 router.get(
   '/orders/:serviceType/:id',
   ...corporateAccess,
@@ -390,11 +402,6 @@ router.delete('/investors/:id', ...corporateAccess, investorsController.deleteIn
 router.get('/loans/filters', ...corporateAccess, loansController.getFilters);
 router.get('/loans/applications', ...corporateAccess, loansController.listApplications);
 router.get('/loans/applications/:id', ...corporateAccess, loansController.getApplication);
-router.post(
-  '/loans/applications/:id/cancel',
-  ...corporateAccess,
-  loansController.cancelApplication
-);
 router.get('/loans', ...corporateAccess, loansController.listLoans);
 router.get('/loans/:id', ...corporateAccess, loansController.getLoan);
 router.post('/loans/:id/apply', ...corporateAccess, loansController.applyForLoan);
