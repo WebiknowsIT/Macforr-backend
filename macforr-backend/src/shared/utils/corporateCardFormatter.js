@@ -193,6 +193,7 @@ function mapApplicationStatusForCorporate(status) {
     under_review: 'in_review',
     assigned: 'assigned',
     rejected: 'rejected',
+    cancelled: 'cancelled',
   };
   return map[status] || status;
 }
@@ -204,6 +205,14 @@ function buildCardApplicationProgress(status) {
     { key: 'decision', label: 'Card Assignment' },
     { key: 'issued', label: 'Card Issued' },
   ];
+
+  if (status === 'cancelled') {
+    return steps.map((step, index) => ({
+      ...step,
+      status: index === 0 ? 'cancelled' : 'pending',
+      isCompleted: false,
+    }));
+  }
 
   const order = { applied: 0, under_review: 1, assigned: 3, rejected: 2 };
   const current = order[status] ?? 0;

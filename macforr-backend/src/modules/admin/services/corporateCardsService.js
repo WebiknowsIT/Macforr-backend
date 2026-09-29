@@ -352,7 +352,7 @@ async function reviewApplication({ applicationId, payload, actor, context }) {
     throw new AppError('Corporate card application not found', 404);
   }
 
-  if (['assigned', 'rejected'].includes(existing.status)) {
+  if (['assigned', 'rejected', 'cancelled'].includes(existing.status)) {
     throw new AppError('Application has already been finalized', 409);
   }
 
