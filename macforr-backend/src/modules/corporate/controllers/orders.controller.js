@@ -81,6 +81,26 @@ const uploadDocument = asyncHandler(async (req, res) => {
   });
 });
 
+const cancelOrder = asyncHandler(async (req, res) => {
+  const data = await ordersService.cancelOrder({
+    userId: req.user.id,
+    orderKey: req.params.orderKey,
+    serviceType: req.params.serviceType,
+    applicationId: req.params.id,
+    payload: req.body || {},
+    context: {
+      ipAddress: req.ip,
+      userAgent: req.get('user-agent') || null,
+    },
+  });
+
+  res.json({
+    success: true,
+    message: 'Order cancelled successfully',
+    data,
+  });
+});
+
 const submitDocuments = asyncHandler(async (req, res) => {
   const data = await ordersService.submitOrderDocuments({
     userId: req.user.id,
@@ -100,6 +120,7 @@ module.exports = {
   getSummary,
   listOrders,
   getOrder,
+  cancelOrder,
   listDocuments,
   uploadDocument,
   submitDocuments,
