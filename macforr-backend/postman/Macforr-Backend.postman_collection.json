@@ -4511,7 +4511,7 @@
             },
             {
               "name": "3. Organization Doc.",
-              "description": "Step 3 of 7. Verify CIN via Surepass company-details, then optionally upload Incorporation / GST / IEC / MSME / Other. Save and Continue calls complete.",
+              "description": "Step 3 of 7. Verify CIN, skip it, or save GST when the company has no CIN. Then optionally upload Incorporation / GST / IEC / MSME / Other. Save and Continue calls complete.",
               "item": [
                 {
                   "name": "1. Verify CIN",
@@ -4535,10 +4535,10 @@
                     ],
                     "body": {
                       "mode": "raw",
-                      "raw": "{\n  \"cin\": \"U65999MH1995PLC123456\"\n}"
+                      "raw": "{\n  \"cin\": \"U65999MH1995PLC123456\",\n  \"skip\": false,\n  \"gst\": \"\"\n}"
                     },
                     "url": "{{baseUrl}}/api/corporate/onboarding/documents/cin/verify",
-                    "description": "Surepass POST /api/v1/corporate/company-details. Stores MCA company info, directors, and charges on the corporate record. Omit cin to use the CIN from PAN verification."
+                    "description": "CIN is optional. Send cin to verify via Surepass company-details (omit cin to reuse the CIN from PAN). Send { \"skip\": true } to skip CIN. When the company has no CIN, send { \"gst\": \"27AAPFU0939F1ZV\" } instead. One of cin, gst, or skip is required."
                   }
                 },
                 {
@@ -4655,7 +4655,7 @@
                       "raw": "{}"
                     },
                     "url": "{{baseUrl}}/api/corporate/onboarding/documents/complete",
-                    "description": "Save And Continue. Requires CIN verified. Documents are optional, so this can complete with zero files. Marks Organization Doc. Complete."
+                    "description": "Save And Continue. Requires CIN verified, GST saved, or CIN skipped. Documents are optional, so this can complete with zero files. Marks Organization Doc. Complete."
                   }
                 }
               ]

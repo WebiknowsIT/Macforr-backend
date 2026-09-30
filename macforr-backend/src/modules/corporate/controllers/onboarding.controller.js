@@ -117,16 +117,27 @@ const uploadESignature = asyncHandler(async (req, res) => {
 
 const verifyCin = asyncHandler(async (req, res) => {
   const cin = req.body.cin || req.body.id_number || req.body.idNumber;
+  const skip = req.body.skip ?? req.body.skipCin ?? req.body.skip_cin;
+  const gst = req.body.gst || req.body.gstin || req.body.gst_number || req.body.gstNumber;
 
   const data = await onboardingService.verifyCin({
     userId: req.user.id,
     cin,
+    skip,
+    gst,
     context: buildRequestContext(req),
   });
 
+  let message = 'CIN verified successfully';
+  if (data.skipped) {
+    message = 'CIN verification skipped';
+  } else if (data.gstSaved) {
+    message = 'GST saved successfully';
+  }
+
   res.json({
     success: true,
-    message: 'CIN verified successfully',
+    message,
     data,
   });
 });
