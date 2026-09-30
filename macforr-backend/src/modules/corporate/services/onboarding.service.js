@@ -675,6 +675,7 @@ async function getStatus({ userId, req }) {
     corporateId: Number(corporate.id),
     pan: corporate.pan || null,
     cin: corporate.cin || panDetails.cin || null,
+    gst: corporate.gstin || meta.gst || null,
     companyName: panDetails.companyName || (corporate.company_name === 'Pending' ? null : corporate.company_name),
     isNri: isNriCorporate(corporate, meta),
     panVerified: Boolean(meta.panVerified || corporate.pan || isNriCorporate(corporate, meta)),
@@ -1241,6 +1242,20 @@ function validateCin(cin) {
   return normalized;
 }
 
+function validateGst(gst) {
+  const normalized = String(gst || '').trim().toUpperCase();
+
+  if (!/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/.test(normalized)) {
+    throw new AppError('Invalid GST format', 400);
+  }
+
+  return normalized;
+}
+
+function resolveGst(corporate, meta) {
+  return corporate.gstin || meta.gst || null;
+}
+
 function assertOwnerComplete(corporate, meta) {
   if (!getOwnerCompletion(corporate, meta).complete) {
     throw new AppError('Please complete Owner Verification first', 400);
@@ -1253,7 +1268,7 @@ function assertCinVerified(meta, corporate = {}) {
   }
 
   if (!meta.companyDetailsVerified) {
-    throw new AppError('Please verify CIN first', 400);
+    throw new AppError('Please verify CIN, save GST, or skip this step first', 400);
   }
 }
 
@@ -1330,19 +1345,112 @@ async function listOrganizationDocuments(corporateId, req) {
 async function formatOrganizationDocuments(corporate, meta, req) {
   const documents = await listOrganizationDocuments(corporate.id, req);
 
+  const skipped = Boolean(meta.companyDetailsSkipped || isNriCorporate(corporate, meta));
+
   return {
     cinVerified: Boolean(meta.companyDetailsVerified || isNriCorporate(corporate, meta)),
+    skipped,
+    cin: corporate.cin || null,
+    gst: resolveGst(corporate, meta),
     complete: getDocumentsCompletion(meta),
     documentTypes: ORGANIZATION_DOCUMENT_TYPES,
     companyDetails:
-      meta.companyDetailsVerified && !isNriCorporate(corporate, meta)
+      meta.companyDetailsVerified && !skipped && corporate.cin
         ? formatCompanyDetails(corporate)
         : null,
     documents,
   };
 }
 
-async function verifyCin({ userId, cin, context }) {
+async function skipCinVerification({ userId, corporate, kycRequest, meta, context }) {
+  await updateKycMeta(kycRequest.id, {
+    companyDetailsVerified: true,
+    companyDetailsSkipped: true,
+    companyDetailsVerifiedAt: new Date().toISOString(),
+  });
+
+  await createAuditLog({
+    userId,
+    userRole: 'corporate',
+    module: 'onboarding',
+    action: 'update',
+    status: 'success',
+    referenceId: kycRequest.id,
+    referenceType: 'kyc_request',
+    meta: { stage: 'cin_skipped' },
+    ipAddress: context.ipAddress,
+    userAgent: context.userAgent,
+  });
+
+  const nextMeta = {
+    ...meta,
+    companyDetailsVerified: true,
+    companyDetailsSkipped: true,
+  };
+
+  return {
+    ...buildTrackerFromContext(corporate, nextMeta),
+    cinVerified: true,
+    skipped: true,
+    gstSaved: false,
+    cin: corporate.cin || null,
+    gst: resolveGst(corporate, nextMeta),
+    organizationDocuments: await formatOrganizationDocuments(corporate, nextMeta, null),
+  };
+}
+
+async function saveGstWithoutCin({ userId, corporate, kycRequest, meta, gst, context }) {
+  const normalizedGst = validateGst(gst);
+
+  if (await db.schema.hasColumn('corporates', 'gstin')) {
+    await db('corporates')
+      .where({ id: corporate.id })
+      .update({
+        gstin: normalizedGst,
+        updated_at: db.fn.now(),
+      });
+  }
+
+  await updateKycMeta(kycRequest.id, {
+    gst: normalizedGst,
+    companyDetailsVerified: true,
+    companyDetailsSkipped: false,
+    companyDetailsVerifiedAt: new Date().toISOString(),
+  });
+
+  await createAuditLog({
+    userId,
+    userRole: 'corporate',
+    module: 'onboarding',
+    action: 'update',
+    status: 'success',
+    referenceId: kycRequest.id,
+    referenceType: 'kyc_request',
+    meta: { stage: 'gst_saved', gst: normalizedGst },
+    ipAddress: context.ipAddress,
+    userAgent: context.userAgent,
+  });
+
+  const updated = { ...corporate, gstin: normalizedGst };
+  const nextMeta = {
+    ...meta,
+    gst: normalizedGst,
+    companyDetailsVerified: true,
+    companyDetailsSkipped: false,
+  };
+
+  return {
+    ...buildTrackerFromContext(updated, nextMeta),
+    cinVerified: true,
+    skipped: false,
+    gstSaved: true,
+    cin: updated.cin || null,
+    gst: normalizedGst,
+    organizationDocuments: await formatOrganizationDocuments(updated, nextMeta, null),
+  };
+}
+
+async function verifyCin({ userId, cin, skip = false, gst, context }) {
   const { corporate, kycRequest } = await loadCorporateContext(userId);
   assertOnboardingEditable(corporate, kycRequest);
 
@@ -1356,15 +1464,29 @@ async function verifyCin({ userId, cin, context }) {
       isNri: true,
       cinVerified: true,
       skipped: true,
+      gstSaved: false,
+      cin: corporate.cin || null,
+      gst: resolveGst(corporate, meta),
       organizationDocuments: await formatOrganizationDocuments(corporate, meta, null),
     };
   }
 
-  if (!cin && !corporate.cin) {
-    throw new AppError('cin is required', 400);
+  const cinInput = String(cin || '').trim();
+  const gstInput = String(gst || '').trim();
+
+  if (parseBoolean(skip)) {
+    return skipCinVerification({ userId, corporate, kycRequest, meta, context });
   }
 
-  const normalizedCin = validateCin(cin || corporate.cin);
+  if (!cinInput && gstInput) {
+    return saveGstWithoutCin({ userId, corporate, kycRequest, meta, gst: gstInput, context });
+  }
+
+  if (!cinInput && !corporate.cin) {
+    throw new AppError('Provide cin, gst, or set skip to true', 400);
+  }
+
+  const normalizedCin = validateCin(cinInput || corporate.cin);
   const details = await surepassService.companyDetails(normalizedCin);
   const info = details.companyInfo || {};
 
@@ -1443,6 +1565,7 @@ async function verifyCin({ userId, cin, context }) {
 
   await updateKycMeta(kycRequest.id, {
     companyDetailsVerified: true,
+    companyDetailsSkipped: false,
     companyDetailsVerifiedAt: new Date().toISOString(),
     companyDetailsClientId: details.clientId || null,
   });
@@ -1464,11 +1587,17 @@ async function verifyCin({ userId, cin, context }) {
   const nextMeta = {
     ...meta,
     companyDetailsVerified: true,
+    companyDetailsSkipped: false,
     companyDetailsClientId: details.clientId || null,
   };
 
   return {
     ...buildTrackerFromContext(updated, nextMeta),
+    cinVerified: true,
+    skipped: false,
+    gstSaved: false,
+    cin: updated.cin || normalizedCin,
+    gst: resolveGst(updated, nextMeta),
     organizationDocuments: await formatOrganizationDocuments(updated, nextMeta, null),
   };
 }
