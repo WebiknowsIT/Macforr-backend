@@ -82,6 +82,7 @@ router.put('/devices/:deviceId', authMiddleware, devicesController.update);
 router.delete('/devices/:deviceId', authMiddleware, devicesController.revoke);
 
 router.get('/portfolio', ...investorAccess, portfolioController.getPortfolio);
+router.get('/portfolio/detail', ...investorAccess, portfolioController.getPortfolioDetail);
 
 router.get('/unlisted-shares', authMiddleware, unlistedSharesController.index);
 router.get('/unlisted-shares/:id/pricing', authMiddleware, unlistedSharesController.pricing);

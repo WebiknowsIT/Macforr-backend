@@ -14,6 +14,21 @@ const getPortfolio = asyncHandler(async (req, res) => {
   });
 });
 
+const getPortfolioDetail = asyncHandler(async (req, res) => {
+  const data = await portfolioService.getPortfolioDetail({
+    userId: req.user.id,
+    query: req.query,
+    req,
+  });
+
+  res.json({
+    success: true,
+    message: 'Portfolio detail fetched successfully',
+    data,
+  });
+});
+
 module.exports = {
   getPortfolio,
+  getPortfolioDetail,
 };

@@ -2698,6 +2698,36 @@
                 },
                 "description": "Portfolio holdings. summary totals only available products. digital_silver and fds are empty (available false, Data not available)."
               }
+            },
+            {
+              "name": "Detail",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{investorAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/investor/portfolio/detail?type=unlisted_shares",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "investor", "portfolio", "detail"],
+                  "query": [
+                    {
+                      "key": "type",
+                      "value": "unlisted_shares",
+                      "description": "all | unlisted_shares | gold | digital_gold | digital_silver | fds. Aliases: unlisted, gold, silver, fd."
+                    }
+                  ]
+                },
+                "description": "Holdings detail screen. type=unlisted_shares returns each company (logo, qty, avg, invested, current value, Verified/Unverified). type=digital_gold returns the gold position. type=all returns unlisted companies plus gold when held. digital_silver and fds return available=false."
+              }
             }
           ]
         },
