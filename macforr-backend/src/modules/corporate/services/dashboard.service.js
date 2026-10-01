@@ -29,7 +29,7 @@ async function buildProfileCompletion(corporate) {
   const signupCompleted = corporate.signup_step >= SIGNUP_STEP.COMPLETED;
   const kycApproved = corporate.kyc_status === 'approved';
   const tracker = await getTrackerForCorporate(corporate);
-  const onboardingComplete = tracker.completedSteps >= tracker.totalSteps || Boolean(tracker.debtComplete);
+  const onboardingComplete = tracker.totalSteps > 0 && tracker.completedSteps >= tracker.totalSteps;
 
   if (!signupCompleted) {
     return {

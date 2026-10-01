@@ -511,34 +511,36 @@ function buildOnboardingTracker({
   debtComplete,
 }) {
   const clampedStep = Math.min(Math.max(Number(kycStep) || 0, 0), KYC_STEP.SUBMITTED);
-  const completion = [
-    Boolean(panVerified) || clampedStep >= KYC_STEP.PAN,
-    Boolean(ownerComplete),
-    Boolean(documentsComplete),
-    Boolean(profileMediaComplete),
-    Boolean(businessOverviewComplete),
-    Boolean(financialsComplete),
-    Boolean(debtComplete),
-  ];
+  const completionByKey = {
+    pan: Boolean(panVerified) || clampedStep >= KYC_STEP.PAN,
+    owner: Boolean(ownerComplete),
+    documents: Boolean(documentsComplete),
+    profileMedia: Boolean(profileMediaComplete),
+    businessOverview: Boolean(businessOverviewComplete),
+    financials: Boolean(financialsComplete),
+    debt: Boolean(debtComplete),
+  };
+  const activeSteps = ONBOARDING_STEPS.filter((step) => step.active !== false);
+  const completion = activeSteps.map((step) => Boolean(completionByKey[step.key]));
 
   let currentIndex = completion.findIndex((done) => !done);
   if (currentIndex === -1) {
-    currentIndex = ONBOARDING_STEPS.length;
+    currentIndex = activeSteps.length;
   }
 
-  const totalSteps = ONBOARDING_STEPS.length;
+  const totalSteps = activeSteps.length;
   const completedSteps = completion.filter(Boolean).length;
-  const current = currentIndex < totalSteps ? ONBOARDING_STEPS[currentIndex] : null;
+  const current = currentIndex < totalSteps ? activeSteps[currentIndex] : null;
 
   return {
     currentStep: Math.min(currentIndex + 1, totalSteps),
     totalSteps,
     completedSteps,
     remainingSteps: Math.max(totalSteps - completedSteps, 0),
-    progressPercent: Math.round((completedSteps / totalSteps) * 100),
+    progressPercent: totalSteps ? Math.round((completedSteps / totalSteps) * 100) : 0,
     currentStepKey: current?.key || null,
     currentStepLabel: current?.label || null,
-    steps: ONBOARDING_STEPS.map((step, index) => ({
+    steps: activeSteps.map((step, index) => ({
       key: step.key,
       label: step.label,
       status: completion[index]
@@ -697,7 +699,7 @@ async function getStatus({ userId, req }) {
     businessOverview: await formatBusinessOverview(corporate, meta, req),
     financialInformation: await formatFinancialInformation(corporate, meta, req),
     debtStructure: await formatDebtStructure(corporate, meta, req),
-    onboardingComplete: getDebtCompletion(meta),
+    onboardingComplete: tracker.totalSteps > 0 && tracker.completedSteps >= tracker.totalSteps,
   };
 }
 
@@ -1232,24 +1234,31 @@ async function uploadESignature({ userId, file, source, req, context }) {
   };
 }
 
-function validateCin(cin) {
-  const normalized = String(cin || '').trim().toUpperCase();
+const CIN_PATTERN = /^[UL][0-9]{5}[A-Z]{2}[0-9]{4}[A-Z]{3}[0-9]{6}$/;
+const GST_PATTERN = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/;
 
-  if (!/^[UL][0-9]{5}[A-Z]{2}[0-9]{4}[A-Z]{3}[0-9]{6}$/.test(normalized)) {
+function classifyRegistrationNumber(value) {
+  const normalized = String(value || '').trim().toUpperCase();
+  if (!normalized) return null;
+  if (CIN_PATTERN.test(normalized)) return { kind: 'cin', value: normalized };
+  if (GST_PATTERN.test(normalized)) return { kind: 'gst', value: normalized };
+  return null;
+}
+
+function validateCin(cin) {
+  const classified = classifyRegistrationNumber(cin);
+  if (!classified || classified.kind !== 'cin') {
     throw new AppError('Invalid CIN format', 400);
   }
-
-  return normalized;
+  return classified.value;
 }
 
 function validateGst(gst) {
-  const normalized = String(gst || '').trim().toUpperCase();
-
-  if (!/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/.test(normalized)) {
+  const classified = classifyRegistrationNumber(gst);
+  if (!classified || classified.kind !== 'gst') {
     throw new AppError('Invalid GST format', 400);
   }
-
-  return normalized;
+  return classified.value;
 }
 
 function resolveGst(corporate, meta) {
@@ -1450,13 +1459,14 @@ async function saveGstWithoutCin({ userId, corporate, kycRequest, meta, gst, con
   };
 }
 
-async function verifyCin({ userId, cin, skip = false, gst, context }) {
+async function verifyCin({ userId, idNumber, skip = false, context }) {
   const { corporate, kycRequest } = await loadCorporateContext(userId);
   assertOnboardingEditable(corporate, kycRequest);
 
   const meta = parseMeta(kycRequest.meta);
   assertPanVerified(corporate, meta);
   assertOwnerComplete(corporate, meta);
+  assertProfileMediaComplete(meta);
 
   if (isNriCorporate(corporate, meta)) {
     return {
@@ -1471,22 +1481,27 @@ async function verifyCin({ userId, cin, skip = false, gst, context }) {
     };
   }
 
-  const cinInput = String(cin || '').trim();
-  const gstInput = String(gst || '').trim();
-
   if (parseBoolean(skip)) {
     return skipCinVerification({ userId, corporate, kycRequest, meta, context });
   }
 
-  if (!cinInput && gstInput) {
-    return saveGstWithoutCin({ userId, corporate, kycRequest, meta, gst: gstInput, context });
+  const registration = classifyRegistrationNumber(idNumber);
+  if (!registration) {
+    throw new AppError('idNumber must be a valid CIN or GST, or set skip to true', 400);
   }
 
-  if (!cinInput && !corporate.cin) {
-    throw new AppError('Provide cin, gst, or set skip to true', 400);
+  if (registration.kind === 'gst') {
+    return saveGstWithoutCin({
+      userId,
+      corporate,
+      kycRequest,
+      meta,
+      gst: registration.value,
+      context,
+    });
   }
 
-  const normalizedCin = validateCin(cinInput || corporate.cin);
+  const normalizedCin = registration.value;
   const details = await surepassService.companyDetails(normalizedCin);
   const info = details.companyInfo || {};
 
@@ -1608,6 +1623,7 @@ async function uploadOrganizationDocument({ userId, file, documentType, label, r
 
   const meta = parseMeta(kycRequest.meta);
   assertOwnerComplete(corporate, meta);
+  assertProfileMediaComplete(meta);
   assertCinVerified(meta, corporate);
 
   const type = String(documentType || '').trim().toLowerCase();
@@ -1810,6 +1826,7 @@ async function completeOrganizationDocuments({ userId, context }) {
 
   const meta = parseMeta(kycRequest.meta);
   assertOwnerComplete(corporate, meta);
+  assertProfileMediaComplete(meta);
   assertCinVerified(meta, corporate);
 
   const nextStep = Math.max(corporate.kyc_step, KYC_STEP.DOCUMENTS);
@@ -1956,7 +1973,14 @@ const PROFILE_SECTION_KEYS = {
   contact: [
     'website',
     'linkedin',
-    'otherSocialUrl',
+    'youtube',
+    'instagram',
+    'instagramUrl',
+    'facebook',
+    'facebookUrl',
+    'x',
+    'xUrl',
+    'twitter',
     'contactPhone',
     'businessEmail',
     'googleMapsUrl',
@@ -2153,7 +2177,10 @@ async function formatCompanyProfile(corporate, meta, req) {
       businessEmail: corporate.business_email || null,
       website: corporate.website || null,
       linkedin: corporate.linkedin || null,
-      otherSocialUrl: corporate.other_social_url || null,
+      youtube: corporate.youtube_url || null,
+      instagram: corporate.instagram_url || null,
+      facebook: corporate.facebook_url || null,
+      x: corporate.x_url || null,
       googleMapsUrl: corporate.google_maps_url || null,
       operatingGeographies: geographies.map((row) => ({
         id: Number(row.id),
@@ -2230,7 +2257,14 @@ async function buildCompanyProfileUpdates(corporate, payload) {
     ['description', 'description'],
     ['website', 'website'],
     ['linkedin', 'linkedin'],
-    ['otherSocialUrl', 'other_social_url'],
+    ['youtube', 'youtube_url'],
+    ['instagram', 'instagram_url'],
+    ['instagramUrl', 'instagram_url'],
+    ['facebook', 'facebook_url'],
+    ['facebookUrl', 'facebook_url'],
+    ['x', 'x_url'],
+    ['xUrl', 'x_url'],
+    ['twitter', 'x_url'],
     ['contactPhone', 'contact_phone'],
     ['businessEmail', 'business_email'],
     ['googleMapsUrl', 'google_maps_url'],
@@ -2415,7 +2449,7 @@ async function saveCompanyProfile({
   assertOnboardingEditable(corporate, kycRequest);
 
   const meta = parseMeta(kycRequest.meta);
-  assertDocumentsComplete(meta);
+  assertOwnerComplete(corporate, meta);
 
   const sectionPayload = pickSectionPayload(payload || {}, section);
   const updates = await buildCompanyProfileUpdates(corporate, sectionPayload);
@@ -2532,7 +2566,7 @@ async function uploadCompanyProfileMedia({ userId, file, kind, req, context }) {
   assertOnboardingEditable(corporate, kycRequest);
 
   const meta = parseMeta(kycRequest.meta);
-  assertDocumentsComplete(meta);
+  assertOwnerComplete(corporate, meta);
 
   if (!file) {
     throw new AppError('file is required', 400);
@@ -2580,7 +2614,7 @@ async function completeCompanyProfile({ userId, req, context }) {
   assertOnboardingEditable(corporate, kycRequest);
 
   const meta = parseMeta(kycRequest.meta);
-  assertDocumentsComplete(meta);
+  assertOwnerComplete(corporate, meta);
 
   const profile = await getProfileSubSteps(corporate, meta);
   const missing = PROFILE_SUB_STEPS.filter(
@@ -3137,7 +3171,7 @@ async function saveAuthorizedCapital({ userId, payload, file, req, context }) {
   assertOnboardingEditable(corporate, kycRequest);
 
   const meta = parseMeta(kycRequest.meta);
-  assertProfileMediaComplete(meta);
+  assertDocumentsComplete(meta);
 
   const numberOfShares = parseRequiredMoney(
     payload.numberOfShares ?? payload.authorizedShareCount,
@@ -3214,7 +3248,7 @@ async function savePaidUpCapital({ userId, payload, file, req, context }) {
   assertOnboardingEditable(corporate, kycRequest);
 
   const meta = parseMeta(kycRequest.meta);
-  assertProfileMediaComplete(meta);
+  assertDocumentsComplete(meta);
 
   const authorizedShares = toNumber(corporate.authorized_share_count);
   const authorizedAmount = toNumber(corporate.authorized_share_amount);
@@ -3297,7 +3331,7 @@ async function uploadCapitalDocument({ userId, file, kind, req, context }) {
   assertOnboardingEditable(corporate, kycRequest);
 
   const meta = parseMeta(kycRequest.meta);
-  assertProfileMediaComplete(meta);
+  assertDocumentsComplete(meta);
 
   const normalizedKind = String(kind || '').trim().toLowerCase();
   if (!['authorized', 'paid_up', 'paid-up'].includes(normalizedKind)) {
@@ -3350,7 +3384,7 @@ async function addShareholder({ userId, payload, req, context }) {
   assertOnboardingEditable(corporate, kycRequest);
 
   const meta = parseMeta(kycRequest.meta);
-  assertProfileMediaComplete(meta);
+  assertDocumentsComplete(meta);
 
   const parsed = parseShareholderFields(payload || {});
   await assertShareholderPaidUpCap(corporate, parsed.totalPaidUpValue);
@@ -3433,7 +3467,7 @@ async function uploadShareholders({ userId, file, req, context }) {
   assertOnboardingEditable(corporate, kycRequest);
 
   const meta = parseMeta(kycRequest.meta);
-  assertProfileMediaComplete(meta);
+  assertDocumentsComplete(meta);
 
   if (!file) {
     throw new AppError('file is required', 400);
@@ -3555,7 +3589,7 @@ async function completeBusinessOverview({ userId, req, context }) {
   assertOnboardingEditable(corporate, kycRequest);
 
   const meta = parseMeta(kycRequest.meta);
-  assertProfileMediaComplete(meta);
+  assertDocumentsComplete(meta);
 
   const capital = await getCapitalSubSteps(corporate);
   if (!capital.authorizedDone) {

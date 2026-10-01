@@ -116,15 +116,13 @@ const uploadESignature = asyncHandler(async (req, res) => {
 });
 
 const verifyCin = asyncHandler(async (req, res) => {
-  const cin = req.body.cin || req.body.id_number || req.body.idNumber;
+  const idNumber = req.body.idNumber || req.body.id_number || req.body.cin || req.body.gst;
   const skip = req.body.skip ?? req.body.skipCin ?? req.body.skip_cin;
-  const gst = req.body.gst || req.body.gstin || req.body.gst_number || req.body.gstNumber;
 
   const data = await onboardingService.verifyCin({
     userId: req.user.id,
-    cin,
+    idNumber,
     skip,
-    gst,
     context: buildRequestContext(req),
   });
 

@@ -3,11 +3,12 @@ const { KYC_STEP } = require('./kycSteps');
 const ONBOARDING_STEPS = [
   { key: 'pan', label: 'PAN Verification', minStep: KYC_STEP.PAN },
   { key: 'owner', label: 'Owner Verification', minStep: KYC_STEP.DIRECTORS },
-  { key: 'documents', label: 'Organization Doc.', minStep: KYC_STEP.DOCUMENTS },
   { key: 'profileMedia', label: 'Company Profile Media', minStep: KYC_STEP.BANK_DEMAT },
-  { key: 'businessOverview', label: 'Business Overview & Capital' },
-  { key: 'financials', label: 'Financial Information' },
-  { key: 'debt', label: 'Debt Structure' },
+  { key: 'documents', label: 'Organization Doc.', minStep: KYC_STEP.DOCUMENTS },
+  // Kept for a later release. active: false excludes them from progress and the step list.
+  { key: 'businessOverview', label: 'Business Overview & Capital', active: false },
+  { key: 'financials', label: 'Financial Information', active: false },
+  { key: 'debt', label: 'Debt Structure', active: false },
 ];
 
 const OWNER_POSITIONS = [
