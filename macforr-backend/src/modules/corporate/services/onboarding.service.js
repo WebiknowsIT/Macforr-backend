@@ -1234,24 +1234,31 @@ async function uploadESignature({ userId, file, source, req, context }) {
   };
 }
 
-function validateCin(cin) {
-  const normalized = String(cin || '').trim().toUpperCase();
+const CIN_PATTERN = /^[UL][0-9]{5}[A-Z]{2}[0-9]{4}[A-Z]{3}[0-9]{6}$/;
+const GST_PATTERN = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/;
 
-  if (!/^[UL][0-9]{5}[A-Z]{2}[0-9]{4}[A-Z]{3}[0-9]{6}$/.test(normalized)) {
+function classifyRegistrationNumber(value) {
+  const normalized = String(value || '').trim().toUpperCase();
+  if (!normalized) return null;
+  if (CIN_PATTERN.test(normalized)) return { kind: 'cin', value: normalized };
+  if (GST_PATTERN.test(normalized)) return { kind: 'gst', value: normalized };
+  return null;
+}
+
+function validateCin(cin) {
+  const classified = classifyRegistrationNumber(cin);
+  if (!classified || classified.kind !== 'cin') {
     throw new AppError('Invalid CIN format', 400);
   }
-
-  return normalized;
+  return classified.value;
 }
 
 function validateGst(gst) {
-  const normalized = String(gst || '').trim().toUpperCase();
-
-  if (!/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/.test(normalized)) {
+  const classified = classifyRegistrationNumber(gst);
+  if (!classified || classified.kind !== 'gst') {
     throw new AppError('Invalid GST format', 400);
   }
-
-  return normalized;
+  return classified.value;
 }
 
 function resolveGst(corporate, meta) {
@@ -1452,7 +1459,7 @@ async function saveGstWithoutCin({ userId, corporate, kycRequest, meta, gst, con
   };
 }
 
-async function verifyCin({ userId, cin, skip = false, gst, context }) {
+async function verifyCin({ userId, idNumber, skip = false, context }) {
   const { corporate, kycRequest } = await loadCorporateContext(userId);
   assertOnboardingEditable(corporate, kycRequest);
 
@@ -1473,22 +1480,27 @@ async function verifyCin({ userId, cin, skip = false, gst, context }) {
     };
   }
 
-  const cinInput = String(cin || '').trim();
-  const gstInput = String(gst || '').trim();
-
   if (parseBoolean(skip)) {
     return skipCinVerification({ userId, corporate, kycRequest, meta, context });
   }
 
-  if (!cinInput && gstInput) {
-    return saveGstWithoutCin({ userId, corporate, kycRequest, meta, gst: gstInput, context });
+  const registration = classifyRegistrationNumber(idNumber);
+  if (!registration) {
+    throw new AppError('idNumber must be a valid CIN or GST, or set skip to true', 400);
   }
 
-  if (!cinInput && !corporate.cin) {
-    throw new AppError('Provide cin, gst, or set skip to true', 400);
+  if (registration.kind === 'gst') {
+    return saveGstWithoutCin({
+      userId,
+      corporate,
+      kycRequest,
+      meta,
+      gst: registration.value,
+      context,
+    });
   }
 
-  const normalizedCin = validateCin(cinInput || corporate.cin);
+  const normalizedCin = registration.value;
   const details = await surepassService.companyDetails(normalizedCin);
   const info = details.companyInfo || {};
 

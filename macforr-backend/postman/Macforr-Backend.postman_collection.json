@@ -4565,10 +4565,10 @@
                     ],
                     "body": {
                       "mode": "raw",
-                      "raw": "{\n  \"cin\": \"U65999MH1995PLC123456\",\n  \"skip\": false,\n  \"gst\": \"\"\n}"
+                      "raw": "{\n  \"idNumber\": \"U65999MH1995PLC123456\",\n  \"skip\": false\n}"
                     },
                     "url": "{{baseUrl}}/api/corporate/onboarding/documents/cin/verify",
-                    "description": "CIN is optional. Send cin to verify via Surepass company-details (omit cin to reuse the CIN from PAN). Send { \"skip\": true } to skip CIN. When the company has no CIN, send { \"gst\": \"27AAPFU0939F1ZV\" } instead. One of cin, gst, or skip is required."
+                    "description": "One field for both CIN and GST. Frontend sends the value in idNumber. A CIN (21 characters, starts with U or L) is verified with Surepass. A GSTIN (15 characters) is saved as GST. skip=true skips this step. Example GST: { \"idNumber\": \"27AAPFU0939F1ZV\", \"skip\": false }."
                   }
                 },
                 {
