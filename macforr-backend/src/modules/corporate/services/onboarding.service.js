@@ -1466,6 +1466,7 @@ async function verifyCin({ userId, idNumber, skip = false, context }) {
   const meta = parseMeta(kycRequest.meta);
   assertPanVerified(corporate, meta);
   assertOwnerComplete(corporate, meta);
+  assertProfileMediaComplete(meta);
 
   if (isNriCorporate(corporate, meta)) {
     return {
@@ -1622,6 +1623,7 @@ async function uploadOrganizationDocument({ userId, file, documentType, label, r
 
   const meta = parseMeta(kycRequest.meta);
   assertOwnerComplete(corporate, meta);
+  assertProfileMediaComplete(meta);
   assertCinVerified(meta, corporate);
 
   const type = String(documentType || '').trim().toLowerCase();
@@ -1824,6 +1826,7 @@ async function completeOrganizationDocuments({ userId, context }) {
 
   const meta = parseMeta(kycRequest.meta);
   assertOwnerComplete(corporate, meta);
+  assertProfileMediaComplete(meta);
   assertCinVerified(meta, corporate);
 
   const nextStep = Math.max(corporate.kyc_step, KYC_STEP.DOCUMENTS);
@@ -1970,7 +1973,14 @@ const PROFILE_SECTION_KEYS = {
   contact: [
     'website',
     'linkedin',
-    'otherSocialUrl',
+    'youtube',
+    'instagram',
+    'instagramUrl',
+    'facebook',
+    'facebookUrl',
+    'x',
+    'xUrl',
+    'twitter',
     'contactPhone',
     'businessEmail',
     'googleMapsUrl',
@@ -2167,7 +2177,10 @@ async function formatCompanyProfile(corporate, meta, req) {
       businessEmail: corporate.business_email || null,
       website: corporate.website || null,
       linkedin: corporate.linkedin || null,
-      otherSocialUrl: corporate.other_social_url || null,
+      youtube: corporate.youtube_url || null,
+      instagram: corporate.instagram_url || null,
+      facebook: corporate.facebook_url || null,
+      x: corporate.x_url || null,
       googleMapsUrl: corporate.google_maps_url || null,
       operatingGeographies: geographies.map((row) => ({
         id: Number(row.id),
@@ -2244,7 +2257,14 @@ async function buildCompanyProfileUpdates(corporate, payload) {
     ['description', 'description'],
     ['website', 'website'],
     ['linkedin', 'linkedin'],
-    ['otherSocialUrl', 'other_social_url'],
+    ['youtube', 'youtube_url'],
+    ['instagram', 'instagram_url'],
+    ['instagramUrl', 'instagram_url'],
+    ['facebook', 'facebook_url'],
+    ['facebookUrl', 'facebook_url'],
+    ['x', 'x_url'],
+    ['xUrl', 'x_url'],
+    ['twitter', 'x_url'],
     ['contactPhone', 'contact_phone'],
     ['businessEmail', 'business_email'],
     ['googleMapsUrl', 'google_maps_url'],
@@ -2429,7 +2449,7 @@ async function saveCompanyProfile({
   assertOnboardingEditable(corporate, kycRequest);
 
   const meta = parseMeta(kycRequest.meta);
-  assertDocumentsComplete(meta);
+  assertOwnerComplete(corporate, meta);
 
   const sectionPayload = pickSectionPayload(payload || {}, section);
   const updates = await buildCompanyProfileUpdates(corporate, sectionPayload);
@@ -2546,7 +2566,7 @@ async function uploadCompanyProfileMedia({ userId, file, kind, req, context }) {
   assertOnboardingEditable(corporate, kycRequest);
 
   const meta = parseMeta(kycRequest.meta);
-  assertDocumentsComplete(meta);
+  assertOwnerComplete(corporate, meta);
 
   if (!file) {
     throw new AppError('file is required', 400);
@@ -2594,7 +2614,7 @@ async function completeCompanyProfile({ userId, req, context }) {
   assertOnboardingEditable(corporate, kycRequest);
 
   const meta = parseMeta(kycRequest.meta);
-  assertDocumentsComplete(meta);
+  assertOwnerComplete(corporate, meta);
 
   const profile = await getProfileSubSteps(corporate, meta);
   const missing = PROFILE_SUB_STEPS.filter(
@@ -3151,7 +3171,7 @@ async function saveAuthorizedCapital({ userId, payload, file, req, context }) {
   assertOnboardingEditable(corporate, kycRequest);
 
   const meta = parseMeta(kycRequest.meta);
-  assertProfileMediaComplete(meta);
+  assertDocumentsComplete(meta);
 
   const numberOfShares = parseRequiredMoney(
     payload.numberOfShares ?? payload.authorizedShareCount,
@@ -3228,7 +3248,7 @@ async function savePaidUpCapital({ userId, payload, file, req, context }) {
   assertOnboardingEditable(corporate, kycRequest);
 
   const meta = parseMeta(kycRequest.meta);
-  assertProfileMediaComplete(meta);
+  assertDocumentsComplete(meta);
 
   const authorizedShares = toNumber(corporate.authorized_share_count);
   const authorizedAmount = toNumber(corporate.authorized_share_amount);
@@ -3311,7 +3331,7 @@ async function uploadCapitalDocument({ userId, file, kind, req, context }) {
   assertOnboardingEditable(corporate, kycRequest);
 
   const meta = parseMeta(kycRequest.meta);
-  assertProfileMediaComplete(meta);
+  assertDocumentsComplete(meta);
 
   const normalizedKind = String(kind || '').trim().toLowerCase();
   if (!['authorized', 'paid_up', 'paid-up'].includes(normalizedKind)) {
@@ -3364,7 +3384,7 @@ async function addShareholder({ userId, payload, req, context }) {
   assertOnboardingEditable(corporate, kycRequest);
 
   const meta = parseMeta(kycRequest.meta);
-  assertProfileMediaComplete(meta);
+  assertDocumentsComplete(meta);
 
   const parsed = parseShareholderFields(payload || {});
   await assertShareholderPaidUpCap(corporate, parsed.totalPaidUpValue);
@@ -3447,7 +3467,7 @@ async function uploadShareholders({ userId, file, req, context }) {
   assertOnboardingEditable(corporate, kycRequest);
 
   const meta = parseMeta(kycRequest.meta);
-  assertProfileMediaComplete(meta);
+  assertDocumentsComplete(meta);
 
   if (!file) {
     throw new AppError('file is required', 400);
@@ -3569,7 +3589,7 @@ async function completeBusinessOverview({ userId, req, context }) {
   assertOnboardingEditable(corporate, kycRequest);
 
   const meta = parseMeta(kycRequest.meta);
-  assertProfileMediaComplete(meta);
+  assertDocumentsComplete(meta);
 
   const capital = await getCapitalSubSteps(corporate);
   if (!capital.authorizedDone) {

@@ -4312,7 +4312,7 @@
         },
         {
           "name": "Onboarding",
-          "description": "Corporate onboarding after signup (login required). Current flow is 4 steps: PAN, Owner, Organization Doc., Company Profile Media. Progress percentage uses only these four. Business Overview & Capital, Financial Information, and Debt Structure stay in this collection for a later release and are not part of progress.",
+          "description": "Corporate onboarding after signup (login required). Current flow is 4 steps: PAN, Owner, Company Profile Media, Organization Doc. Progress percentage uses only these four. Business Overview & Capital, Financial Information, and Debt Structure stay in this collection for a later release and are not part of progress.",
           "item": [
             {
               "name": "Status",
@@ -4540,8 +4540,203 @@
               ]
             },
             {
-              "name": "3. Organization Doc.",
-              "description": "Step 3 of 4. Verify CIN, skip it, or save GST when the company has no CIN. Then optionally upload Incorporation / GST / IEC / MSME / Other. Save and Continue calls complete.",
+              "name": "3. Company Profile Media",
+              "description": "Step 3 of 4. Requires Owner Verification. Four sub-steps matching the Figma flow: 1) Company Branding, 2) Company Information, 3) Contact & Business Presence, 4) Company Profile Details (showcase). Then Review & Confirm via Complete. GET profile returns currentSubStep, totalSubSteps, and subSteps[]. Showcase is optional. Complete requires branding, information, and contact.",
+              "item": [
+                {
+                  "name": "3.1 Company Branding",
+                  "description": "Sub-step 1. Company name, logo (PNG/JPG, 1:1), optional cover banner (16:9). JSON or multipart.",
+                  "item": [
+                    {
+                      "name": "Save branding",
+                      "request": {
+                        "auth": {
+                          "type": "bearer",
+                          "bearer": [
+                            {
+                              "key": "token",
+                              "value": "{{corporateAccessToken}}",
+                              "type": "string"
+                            }
+                          ]
+                        },
+                        "method": "PUT",
+                        "header": [],
+                        "body": {
+                          "mode": "formdata",
+                          "formdata": [
+                            {
+                              "key": "companyName",
+                              "value": "Zepto Limited",
+                              "type": "text"
+                            },
+                            {
+                              "key": "logo",
+                              "type": "file",
+                              "description": "Optional. Choose a JPEG, PNG, or WebP file (1:1). Do not select a folder."
+                            },
+                            {
+                              "key": "cover",
+                              "type": "file",
+                              "description": "Optional. Choose a JPEG, PNG, or WebP file (16:9). Do not select a folder."
+                            }
+                          ]
+                        },
+                        "url": "{{baseUrl}}/api/corporate/onboarding/profile/branding",
+                        "description": "Save And Continue / Finish Later for Company Branding. JSON body { companyName } also accepted when no files are uploaded."
+                      }
+                    }
+                  ]
+                },
+                {
+                  "name": "3.2 Company Information",
+                  "description": "Sub-step 2. Business type, industry, sub-industry, turnover, description, year established.",
+                  "item": [
+                    {
+                      "name": "Save information",
+                      "request": {
+                        "auth": {
+                          "type": "bearer",
+                          "bearer": [
+                            {
+                              "key": "token",
+                              "value": "{{corporateAccessToken}}",
+                              "type": "string"
+                            }
+                          ]
+                        },
+                        "method": "PUT",
+                        "header": [
+                          {
+                            "key": "Content-Type",
+                            "value": "application/json"
+                          }
+                        ],
+                        "body": {
+                          "mode": "raw",
+                          "raw": "{\n  \"businessTypeId\": 1,\n  \"industryCategoryId\": 1,\n  \"subIndustryCategoryId\": 1,\n  \"turnoverBand\": \"below_5cr\",\n  \"description\": \"Describe your company, mission, products, and business operations.\",\n  \"establishedDay\": \"14\",\n  \"establishedMonth\": \"03\",\n  \"establishedYear\": \"2015\"\n}"
+                        },
+                        "url": "{{baseUrl}}/api/corporate/onboarding/profile/information",
+                        "description": "Save And Continue / Finish Later. turnoverBand: below_5cr | 5cr_to_20cr | 20cr_to_50cr | 50cr_above. establishedOn (YYYY-MM-DD) can be sent instead of day/month/year."
+                      }
+                    }
+                  ]
+                },
+                {
+                  "name": "3.3 Contact & Business Presence",
+                  "description": "Sub-step 3. Phone, email, optional website, LinkedIn, YouTube, Instagram, Facebook, X, maps, and registered office address.",
+                  "item": [
+                    {
+                      "name": "Save contact",
+                      "request": {
+                        "auth": {
+                          "type": "bearer",
+                          "bearer": [
+                            {
+                              "key": "token",
+                              "value": "{{corporateAccessToken}}",
+                              "type": "string"
+                            }
+                          ]
+                        },
+                        "method": "PUT",
+                        "header": [
+                          {
+                            "key": "Content-Type",
+                            "value": "application/json"
+                          }
+                        ],
+                        "body": {
+                          "mode": "raw",
+                          "raw": "{\n  \"contactPhone\": \"+91 7777091021\",\n  \"businessEmail\": \"cosec@zeptonow.com\",\n  \"website\": \"https://zeptonow.com\",\n  \"linkedin\": \"https://linkedin.com/company/zepto\",\n  \"youtube\": \"https://youtube.com/@zepto\",\n  \"instagram\": \"https://instagram.com/zepto\",\n  \"facebook\": \"https://facebook.com/zepto\",\n  \"x\": \"https://x.com/zepto\",\n  \"googleMapsUrl\": \"https://maps.google.com/?q=Mumbai\",\n  \"registeredOffice\": {\n    \"addressLine1\": \"Andheri East\",\n    \"addressLine2\": \"\",\n    \"stateId\": 1,\n    \"cityId\": 1,\n    \"pinCode\": \"400059\"\n  }\n}"
+                        },
+                        "url": "{{baseUrl}}/api/corporate/onboarding/profile/contact",
+                        "description": "Save And Continue / Finish Later. Social links are youtube, instagram, facebook, and x. Flat addressLine1, stateId, cityId, pinCode also accepted."
+                      }
+                    }
+                  ]
+                },
+                {
+                  "name": "3.4 Company Profile Details",
+                  "description": "Sub-step 4. Optional company video (upload or YouTube URL) and presentation PDF.",
+                  "item": [
+                    {
+                      "name": "Save showcase",
+                      "request": {
+                        "auth": {
+                          "type": "bearer",
+                          "bearer": [
+                            {
+                              "key": "token",
+                              "value": "{{corporateAccessToken}}",
+                              "type": "string"
+                            }
+                          ]
+                        },
+                        "method": "PUT",
+                        "header": [],
+                        "body": {
+                          "mode": "formdata",
+                          "formdata": [
+                            {
+                              "key": "youtubeUrl",
+                              "value": "https://www.youtube.com/watch?v=xxxxxxxxxxx",
+                              "type": "text",
+                              "description": "Optional. Paste YouTube link. A video file, if uploaded, replaces this URL."
+                            },
+                            {
+                              "key": "video",
+                              "type": "file",
+                              "src": [],
+                              "description": "Optional. MP4, MOV, or WebM."
+                            },
+                            {
+                              "key": "presentation",
+                              "type": "file",
+                              "src": [],
+                              "description": "Optional. PDF."
+                            }
+                          ]
+                        },
+                        "url": "{{baseUrl}}/api/corporate/onboarding/profile/showcase",
+                        "description": "Save And Continue / Finish Later for Showcase Your Business. JSON { youtubeUrl } also accepted when no files are uploaded. All fields optional."
+                      }
+                    }
+                  ]
+                },
+                {
+                  "name": "Complete company profile",
+                  "request": {
+                    "auth": {
+                      "type": "bearer",
+                      "bearer": [
+                        {
+                          "key": "token",
+                          "value": "{{corporateAccessToken}}",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "method": "POST",
+                    "header": [
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      }
+                    ],
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{}"
+                    },
+                    "url": "{{baseUrl}}/api/corporate/onboarding/profile/complete",
+                    "description": "Review & Confirm. Requires Company Branding (company name), Company Information, and Contact & Business Presence. Showcase is optional."
+                  }
+                }
+              ]
+            },
+            {
+              "name": "4. Organization Doc.",
+              "description": "Step 4 of 4. Finishing this step is 100% onboarding progress. Requires Company Profile Media. Verify CIN, skip it, or save GST when the company has no CIN. Then optionally upload Incorporation / GST / IEC / MSME / Other. Save and Continue calls complete.",
               "item": [
                 {
                   "name": "1. Verify CIN",
@@ -4685,202 +4880,7 @@
                       "raw": "{}"
                     },
                     "url": "{{baseUrl}}/api/corporate/onboarding/documents/complete",
-                    "description": "Save And Continue. Requires CIN verified, GST saved, or CIN skipped. Documents are optional, so this can complete with zero files. Marks Organization Doc. Complete."
-                  }
-                }
-              ]
-            },
-            {
-              "name": "4. Company Profile Media",
-              "description": "Step 4 of 4. Finishing this step is 100% onboarding progress. Four sub-steps matching the Figma flow: 1) Company Branding, 2) Company Information, 3) Contact & Business Presence, 4) Company Profile Details (showcase). Then Review & Confirm via Complete. GET profile returns currentSubStep, totalSubSteps, and subSteps[]. Showcase is optional. Complete requires branding, information, and contact.",
-              "item": [
-                {
-                  "name": "4.1 Company Branding",
-                  "description": "Sub-step 1. Company name, logo (PNG/JPG, 1:1), optional cover banner (16:9). JSON or multipart.",
-                  "item": [
-                    {
-                      "name": "Save branding",
-                      "request": {
-                        "auth": {
-                          "type": "bearer",
-                          "bearer": [
-                            {
-                              "key": "token",
-                              "value": "{{corporateAccessToken}}",
-                              "type": "string"
-                            }
-                          ]
-                        },
-                        "method": "PUT",
-                        "header": [],
-                        "body": {
-                          "mode": "formdata",
-                          "formdata": [
-                            {
-                              "key": "companyName",
-                              "value": "Zepto Limited",
-                              "type": "text"
-                            },
-                            {
-                              "key": "logo",
-                              "type": "file",
-                              "description": "Optional. Choose a JPEG, PNG, or WebP file (1:1). Do not select a folder."
-                            },
-                            {
-                              "key": "cover",
-                              "type": "file",
-                              "description": "Optional. Choose a JPEG, PNG, or WebP file (16:9). Do not select a folder."
-                            }
-                          ]
-                        },
-                        "url": "{{baseUrl}}/api/corporate/onboarding/profile/branding",
-                        "description": "Save And Continue / Finish Later for Company Branding. JSON body { companyName } also accepted when no files are uploaded."
-                      }
-                    }
-                  ]
-                },
-                {
-                  "name": "4.2 Company Information",
-                  "description": "Sub-step 2. Business type, industry, sub-industry, turnover, description, year established.",
-                  "item": [
-                    {
-                      "name": "Save information",
-                      "request": {
-                        "auth": {
-                          "type": "bearer",
-                          "bearer": [
-                            {
-                              "key": "token",
-                              "value": "{{corporateAccessToken}}",
-                              "type": "string"
-                            }
-                          ]
-                        },
-                        "method": "PUT",
-                        "header": [
-                          {
-                            "key": "Content-Type",
-                            "value": "application/json"
-                          }
-                        ],
-                        "body": {
-                          "mode": "raw",
-                          "raw": "{\n  \"businessTypeId\": 1,\n  \"industryCategoryId\": 1,\n  \"subIndustryCategoryId\": 1,\n  \"turnoverBand\": \"below_5cr\",\n  \"description\": \"Describe your company, mission, products, and business operations.\",\n  \"establishedDay\": \"14\",\n  \"establishedMonth\": \"03\",\n  \"establishedYear\": \"2015\"\n}"
-                        },
-                        "url": "{{baseUrl}}/api/corporate/onboarding/profile/information",
-                        "description": "Save And Continue / Finish Later. turnoverBand: below_5cr | 5cr_to_20cr | 20cr_to_50cr | 50cr_above. establishedOn (YYYY-MM-DD) can be sent instead of day/month/year."
-                      }
-                    }
-                  ]
-                },
-                {
-                  "name": "4.3 Contact & Business Presence",
-                  "description": "Sub-step 3. Phone, email, optional website/LinkedIn/social/maps, registered office address.",
-                  "item": [
-                    {
-                      "name": "Save contact",
-                      "request": {
-                        "auth": {
-                          "type": "bearer",
-                          "bearer": [
-                            {
-                              "key": "token",
-                              "value": "{{corporateAccessToken}}",
-                              "type": "string"
-                            }
-                          ]
-                        },
-                        "method": "PUT",
-                        "header": [
-                          {
-                            "key": "Content-Type",
-                            "value": "application/json"
-                          }
-                        ],
-                        "body": {
-                          "mode": "raw",
-                          "raw": "{\n  \"contactPhone\": \"+91 7777091021\",\n  \"businessEmail\": \"cosec@zeptonow.com\",\n  \"website\": \"https://zeptonow.com\",\n  \"linkedin\": \"https://linkedin.com/company/zepto\",\n  \"otherSocialUrl\": \"\",\n  \"googleMapsUrl\": \"https://maps.google.com/?q=Mumbai\",\n  \"registeredOffice\": {\n    \"addressLine1\": \"Andheri East\",\n    \"addressLine2\": \"\",\n    \"stateId\": 1,\n    \"cityId\": 1,\n    \"pinCode\": \"400059\"\n  }\n}"
-                        },
-                        "url": "{{baseUrl}}/api/corporate/onboarding/profile/contact",
-                        "description": "Save And Continue / Finish Later. Flat addressLine1, stateId, cityId, pinCode also accepted."
-                      }
-                    }
-                  ]
-                },
-                {
-                  "name": "4.4 Company Profile Details",
-                  "description": "Sub-step 4. Optional company video (upload or YouTube URL) and presentation PDF.",
-                  "item": [
-                    {
-                      "name": "Save showcase",
-                      "request": {
-                        "auth": {
-                          "type": "bearer",
-                          "bearer": [
-                            {
-                              "key": "token",
-                              "value": "{{corporateAccessToken}}",
-                              "type": "string"
-                            }
-                          ]
-                        },
-                        "method": "PUT",
-                        "header": [],
-                        "body": {
-                          "mode": "formdata",
-                          "formdata": [
-                            {
-                              "key": "youtubeUrl",
-                              "value": "https://www.youtube.com/watch?v=xxxxxxxxxxx",
-                              "type": "text",
-                              "description": "Optional. Paste YouTube link. A video file, if uploaded, replaces this URL."
-                            },
-                            {
-                              "key": "video",
-                              "type": "file",
-                              "src": [],
-                              "description": "Optional. MP4, MOV, or WebM."
-                            },
-                            {
-                              "key": "presentation",
-                              "type": "file",
-                              "src": [],
-                              "description": "Optional. PDF."
-                            }
-                          ]
-                        },
-                        "url": "{{baseUrl}}/api/corporate/onboarding/profile/showcase",
-                        "description": "Save And Continue / Finish Later for Showcase Your Business. JSON { youtubeUrl } also accepted when no files are uploaded. All fields optional."
-                      }
-                    }
-                  ]
-                },
-                {
-                  "name": "Complete company profile",
-                  "request": {
-                    "auth": {
-                      "type": "bearer",
-                      "bearer": [
-                        {
-                          "key": "token",
-                          "value": "{{corporateAccessToken}}",
-                          "type": "string"
-                        }
-                      ]
-                    },
-                    "method": "POST",
-                    "header": [
-                      {
-                        "key": "Content-Type",
-                        "value": "application/json"
-                      }
-                    ],
-                    "body": {
-                      "mode": "raw",
-                      "raw": "{}"
-                    },
-                    "url": "{{baseUrl}}/api/corporate/onboarding/profile/complete",
-                    "description": "Review & Confirm. Requires Company Branding (company name), Company Information, and Contact & Business Presence. Showcase is optional."
+                    "description": "Save And Continue. Requires CIN verified, GST saved, or CIN skipped. Documents are optional, so this can complete with zero files. Marks Organization Doc. Complete and finishes the 4-step onboarding progress. Requires Company Profile Media."
                   }
                 }
               ]
