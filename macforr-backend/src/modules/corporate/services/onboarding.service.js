@@ -511,34 +511,36 @@ function buildOnboardingTracker({
   debtComplete,
 }) {
   const clampedStep = Math.min(Math.max(Number(kycStep) || 0, 0), KYC_STEP.SUBMITTED);
-  const completion = [
-    Boolean(panVerified) || clampedStep >= KYC_STEP.PAN,
-    Boolean(ownerComplete),
-    Boolean(documentsComplete),
-    Boolean(profileMediaComplete),
-    Boolean(businessOverviewComplete),
-    Boolean(financialsComplete),
-    Boolean(debtComplete),
-  ];
+  const completionByKey = {
+    pan: Boolean(panVerified) || clampedStep >= KYC_STEP.PAN,
+    owner: Boolean(ownerComplete),
+    documents: Boolean(documentsComplete),
+    profileMedia: Boolean(profileMediaComplete),
+    businessOverview: Boolean(businessOverviewComplete),
+    financials: Boolean(financialsComplete),
+    debt: Boolean(debtComplete),
+  };
+  const activeSteps = ONBOARDING_STEPS.filter((step) => step.active !== false);
+  const completion = activeSteps.map((step) => Boolean(completionByKey[step.key]));
 
   let currentIndex = completion.findIndex((done) => !done);
   if (currentIndex === -1) {
-    currentIndex = ONBOARDING_STEPS.length;
+    currentIndex = activeSteps.length;
   }
 
-  const totalSteps = ONBOARDING_STEPS.length;
+  const totalSteps = activeSteps.length;
   const completedSteps = completion.filter(Boolean).length;
-  const current = currentIndex < totalSteps ? ONBOARDING_STEPS[currentIndex] : null;
+  const current = currentIndex < totalSteps ? activeSteps[currentIndex] : null;
 
   return {
     currentStep: Math.min(currentIndex + 1, totalSteps),
     totalSteps,
     completedSteps,
     remainingSteps: Math.max(totalSteps - completedSteps, 0),
-    progressPercent: Math.round((completedSteps / totalSteps) * 100),
+    progressPercent: totalSteps ? Math.round((completedSteps / totalSteps) * 100) : 0,
     currentStepKey: current?.key || null,
     currentStepLabel: current?.label || null,
-    steps: ONBOARDING_STEPS.map((step, index) => ({
+    steps: activeSteps.map((step, index) => ({
       key: step.key,
       label: step.label,
       status: completion[index]
@@ -697,7 +699,7 @@ async function getStatus({ userId, req }) {
     businessOverview: await formatBusinessOverview(corporate, meta, req),
     financialInformation: await formatFinancialInformation(corporate, meta, req),
     debtStructure: await formatDebtStructure(corporate, meta, req),
-    onboardingComplete: getDebtCompletion(meta),
+    onboardingComplete: tracker.totalSteps > 0 && tracker.completedSteps >= tracker.totalSteps,
   };
 }
 
