@@ -80,11 +80,13 @@ function parseMeta(meta) {
 function getOwnerCompletion(corporate, meta) {
   const aadhaarVerified = Boolean(meta.aadhaarVerified || corporate.aadhaar_masked);
   const signatureSaved = Boolean(meta.eSignature?.fileUrl);
+  const digilockerRequired = !isNriCorporate(corporate, meta);
 
   return {
     aadhaarVerified,
     signatureSaved,
-    complete: aadhaarVerified && signatureSaved,
+    digilockerRequired,
+    complete: (digilockerRequired ? aadhaarVerified : true) && signatureSaved,
   };
 }
 
@@ -586,6 +588,7 @@ function formatOwnerVerification(corporate, meta, req) {
     positionLabel: person.position ? OWNER_POSITION_LABELS[person.position] || person.position : null,
     aadhaarMasked: corporate.aadhaar_masked || meta.aadhaarDetails?.maskedAadhaar || null,
     aadhaarVerified: owner.aadhaarVerified,
+    digilockerRequired: owner.digilockerRequired,
     eSignature: signature
       ? {
           fileUrl: resolvePublicUploadUrl(signature.fileUrl, req),
@@ -680,6 +683,7 @@ async function getStatus({ userId, req }) {
     gst: corporate.gstin || meta.gst || null,
     companyName: panDetails.companyName || (corporate.company_name === 'Pending' ? null : corporate.company_name),
     isNri: isNriCorporate(corporate, meta),
+    digilockerRequired: !isNriCorporate(corporate, meta),
     panVerified: Boolean(meta.panVerified || corporate.pan || isNriCorporate(corporate, meta)),
     panDetails,
     authorizedPerson: meta.authorizedPerson || null,
@@ -750,6 +754,7 @@ async function verifyPan({ userId, pan, isNri = false, context }) {
         documentsComplete: false,
       }),
       isNri: true,
+      digilockerRequired: false,
       panVerified: true,
       panSkipped: true,
       companyDetailsVerified: true,
@@ -934,6 +939,7 @@ async function saveOwner({ userId, fullName, companyPosition, context }) {
       positionLabel: OWNER_POSITION_LABELS[position] || position,
     },
     aadhaarVerified: Boolean(meta.aadhaarVerified || corporate.aadhaar_masked),
+    digilockerRequired: !isNriCorporate(corporate, meta),
   };
 }
 
@@ -1176,7 +1182,11 @@ async function uploadESignature({ userId, file, source, req, context }) {
     throw new AppError('Please save authorized person details first', 400);
   }
 
-  if (!meta.aadhaarVerified && !corporate.aadhaar_masked) {
+  if (
+    !isNriCorporate(corporate, meta) &&
+    !meta.aadhaarVerified &&
+    !corporate.aadhaar_masked
+  ) {
     throw new AppError('Please verify Aadhaar first', 400);
   }
 

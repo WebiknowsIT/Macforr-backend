@@ -4381,7 +4381,7 @@
                 "method": "GET",
                 "header": [],
                 "url": "{{baseUrl}}/api/corporate/onboarding/status",
-                "description": "7-step tracker plus progressPercent = round(completedSteps / 7 * 100). Owner Verification is complete only after Aadhaar + e-signature. Nested payloads: ownerVerification, organizationDocuments, companyProfile, businessOverview, financialInformation, debtStructure."
+                "description": "Onboarding tracker. Owner Verification is complete after Aadhaar + e-signature. For NRI (isNri=true), digilockerRequired is false and Aadhaar is not required; e-signature still completes Owner Verification. Nested payloads: ownerVerification, organizationDocuments, companyProfile, businessOverview, financialInformation, debtStructure."
               }
             },
             {
@@ -4460,14 +4460,14 @@
                       "raw": "{\n  \"isNri\": true\n}"
                     },
                     "url": "{{baseUrl}}/api/corporate/onboarding/pan/verify",
-                    "description": "NRI corporate flow. Skips PAN Comprehensive and later CIN/company-details verification. Sets corporates.is_nri=true and marks pan + company verification complete."
+                    "description": "NRI corporate flow. Skips PAN Comprehensive, Digilocker Aadhaar, and later CIN/company-details verification. Sets corporates.is_nri=true. Owner Verification still needs the authorized person and e-signature. digilockerRequired is false."
                   }
                 }
               ]
             },
             {
               "name": "2. Owner Verification",
-              "description": "Step 2 of 4. Save authorized person, verify Aadhaar via Digilocker, then upload/scan e-signature. Owner is Complete only after signature.",
+              "description": "Step 2 of 4. Save authorized person, verify Aadhaar via Digilocker, then upload/scan e-signature. Owner is Complete only after signature. NRI corporates skip Digilocker (digilockerRequired=false) and can upload the signature right after saving the authorized person.",
               "item": [
                 {
                   "name": "1. Save authorized person",
@@ -4585,7 +4585,7 @@
                       ]
                     },
                     "url": "{{baseUrl}}/api/corporate/onboarding/owner/signature",
-                    "description": "Last Owner Verification step. Marks Owner Verification Complete. source=scan (Scan Sign) or upload (Upload File). Response includes ownerVerification for the details modal."
+                    "description": "Last Owner Verification step. Marks Owner Verification Complete. source=scan (Scan Sign) or upload (Upload File). Indian corporates must verify Aadhaar first. NRI corporates can upload the signature without Digilocker. Response includes ownerVerification for the details modal."
                   }
                 }
               ]
