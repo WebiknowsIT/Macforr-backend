@@ -2741,6 +2741,44 @@
                 },
                 "description": "Holdings detail screen. type=unlisted_shares returns each company (logo, qty, avg, invested, current value, Verified/Unverified). type=digital_gold returns the gold position. type=all returns unlisted companies plus gold when held. digital_silver and fds return available=false."
               }
+            },
+            {
+              "name": "Private holdings",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{investorAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/api/investor/portfolio/private-holdings",
+                "description": "Companies that mapped this investor during onboarding shareholder upload. Each card includes invested, current value, P&L, verification, and the latest published corporate announcement."
+              }
+            },
+            {
+              "name": "Private holding detail",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{investorAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/api/investor/portfolio/private-holdings/1",
+                "description": "One private holding. :id is corporate_investors.id and must belong to the logged-in investor. Includes published announcements, overview, about, directors, and annual reports."
+              }
             }
           ]
         },
