@@ -16,6 +16,7 @@ const networkingController = require('./controllers/networking.controller');
 const communitiesController = require('./controllers/communities.controller');
 const ordersController = require('./controllers/orders.controller');
 const profileController = require('./controllers/profile.controller');
+const announcementsController = require('./controllers/announcements.controller');
 const { createDevicesController } = require('../auth/controllers/devices.controller');
 const {
   uploadOrderDocumentPdf,
@@ -31,6 +32,7 @@ const {
   uploadNetworkingReelCreative,
   uploadCommunityAttachment,
   uploadCommunityImage,
+  uploadCorporateAnnouncementMedia,
   handleMulterUpload,
 } = require('../../shared/middlewares/upload.middleware');
 const {
@@ -63,6 +65,18 @@ function optionalOnboardingDocument(req, res, next) {
   return handleMulterUpload(
     uploadOnboardingOrganizationDocument,
     'Capital document must be 10MB or smaller.'
+  )(req, res, next);
+}
+
+function optionalAnnouncementMedia(req, res, next) {
+  const contentType = String(req.headers['content-type'] || '');
+  if (!contentType.includes('multipart/form-data')) {
+    return next();
+  }
+
+  return handleMulterUpload(
+    uploadCorporateAnnouncementMedia,
+    'Each attachment must be 20MB or smaller.'
   )(req, res, next);
 }
 
@@ -338,6 +352,28 @@ router.post('/kyc/demat', ...corporateAccess, kycController.saveDematDetails);
 router.post('/kyc/submit', ...corporateAccess, kycController.submitKyc);
 
 router.get('/dashboard', ...corporateAccess, dashboardController.getDashboard);
+
+router.get('/announcements/categories', ...corporateAccess, announcementsController.listCategories);
+router.get('/announcements', ...corporateAccess, announcementsController.listAnnouncements);
+router.get('/announcements/:id', ...corporateAccess, announcementsController.getAnnouncement);
+router.post(
+  '/announcements',
+  ...corporateAccess,
+  optionalAnnouncementMedia,
+  announcementsController.createAnnouncement
+);
+router.put(
+  '/announcements/:id',
+  ...corporateAccess,
+  optionalAnnouncementMedia,
+  announcementsController.updateAnnouncement
+);
+router.post(
+  '/announcements/:id/publish',
+  ...corporateAccess,
+  announcementsController.publishAnnouncement
+);
+router.delete('/announcements/:id', ...corporateAccess, announcementsController.deleteAnnouncement);
 
 // Orders / Manage Orders (loan + corporate card applications)
 router.get('/orders/summary', ...corporateAccess, ordersController.getSummary);

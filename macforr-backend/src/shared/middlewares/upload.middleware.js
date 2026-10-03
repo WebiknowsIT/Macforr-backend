@@ -21,6 +21,7 @@ const INVESTOR_KYC_COI_DIR = path.join(UPLOAD_ROOT, 'investor-kyc-coi');
 const NETWORKING_REELS_DIR = path.join(UPLOAD_ROOT, 'networking-reels');
 const COMMUNITY_ATTACHMENTS_DIR = path.join(UPLOAD_ROOT, 'community-attachments');
 const COMMUNITY_IMAGES_DIR = path.join(UPLOAD_ROOT, 'community-images');
+const CORPORATE_ANNOUNCEMENTS_DIR = path.join(UPLOAD_ROOT, 'corporate-announcements');
 
 /** Shared logo / profile image limits (loans, corporates, investors) */
 const LOAN_LOGO_MAX_BYTES = 2 * 1024 * 1024; // 2MB
@@ -53,6 +54,7 @@ function ensureUploadDirs() {
     NETWORKING_REELS_DIR,
     COMMUNITY_ATTACHMENTS_DIR,
     COMMUNITY_IMAGES_DIR,
+    CORPORATE_ANNOUNCEMENTS_DIR,
   ].forEach((dir) => {
     if (!fs.existsSync(dir)) {
       fs.mkdirSync(dir, { recursive: true });
@@ -991,6 +993,93 @@ function deleteLocalCommunityAttachment(fileUrl) {
   return deleteLocalUpload(fileUrl, '/uploads/community-attachments/', COMMUNITY_ATTACHMENTS_DIR);
 }
 
+const ANNOUNCEMENT_ATTACHMENT_MIME_TYPES = new Set([
+  'image/jpeg',
+  'image/jpg',
+  'image/png',
+  'image/webp',
+  'image/gif',
+  'video/mp4',
+  'video/quicktime',
+  'video/webm',
+  'application/pdf',
+  'application/msword',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  'application/vnd.ms-excel',
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  'application/vnd.ms-powerpoint',
+  'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+  'text/plain',
+]);
+
+const announcementAttachmentStorage = multer.diskStorage({
+  destination(_req, _file, cb) {
+    ensureUploadDirs();
+    cb(null, CORPORATE_ANNOUNCEMENTS_DIR);
+  },
+  filename(_req, file, cb) {
+    const ext = path.extname(file.originalname || '').toLowerCase() || '.bin';
+    const safeExt = /^\.(jpe?g|png|webp|gif|mp4|mov|webm|pdf|doc|docx|xls|xlsx|ppt|pptx|txt)$/i.test(
+      ext
+    )
+      ? ext
+      : '.bin';
+    const unique = `${Date.now()}-${Math.round(Math.random() * 1e9)}`;
+    cb(null, `${unique}${safeExt}`);
+  },
+});
+
+function announcementAttachmentFileFilter(_req, file, cb) {
+  if (!ANNOUNCEMENT_ATTACHMENT_MIME_TYPES.has(file.mimetype)) {
+    cb(
+      new AppError(
+        'Attachment must be an image, video, or document (PDF/DOC/XLS/PPT/TXT).',
+        400
+      )
+    );
+    return;
+  }
+  cb(null, true);
+}
+
+const uploadCorporateAnnouncementMedia = multer({
+  storage: announcementAttachmentStorage,
+  fileFilter: announcementAttachmentFileFilter,
+  limits: {
+    fileSize: 20 * 1024 * 1024,
+    files: 10,
+  },
+}).fields([
+  { name: 'attachments', maxCount: 10 },
+  { name: 'media', maxCount: 10 },
+  { name: 'files', maxCount: 10 },
+  { name: 'file', maxCount: 10 },
+]);
+
+function pickCorporateAnnouncementFiles(req) {
+  const files = req?.files;
+  if (!files) return [];
+  if (Array.isArray(files)) return files;
+  return [
+    ...(files.attachments || []),
+    ...(files.media || []),
+    ...(files.files || []),
+    ...(files.file || []),
+  ];
+}
+
+function buildCorporateAnnouncementUrl(_req, filename) {
+  return `/uploads/corporate-announcements/${filename}`;
+}
+
+function deleteLocalCorporateAnnouncement(fileUrl) {
+  return deleteLocalUpload(
+    fileUrl,
+    '/uploads/corporate-announcements/',
+    CORPORATE_ANNOUNCEMENTS_DIR
+  );
+}
+
 const COMMUNITY_IMAGE_MIME_TYPES = new Set([
   'image/jpeg',
   'image/jpg',
@@ -1264,6 +1353,10 @@ module.exports = {
   pickNetworkingReelFile,
   uploadCommunityAttachment,
   pickCommunityAttachmentFile,
+  uploadCorporateAnnouncementMedia,
+  pickCorporateAnnouncementFiles,
+  buildCorporateAnnouncementUrl,
+  deleteLocalCorporateAnnouncement,
   buildCommunityAttachmentUrl,
   deleteLocalCommunityAttachment,
   uploadCommunityImage,

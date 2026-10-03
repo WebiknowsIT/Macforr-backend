@@ -2686,8 +2686,14 @@
                 "header": [],
                 "url": {
                   "raw": "{{baseUrl}}/api/investor/portfolio?type=all",
-                  "host": ["{{baseUrl}}"],
-                  "path": ["api", "investor", "portfolio"],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "investor",
+                    "portfolio"
+                  ],
                   "query": [
                     {
                       "key": "type",
@@ -2716,8 +2722,15 @@
                 "header": [],
                 "url": {
                   "raw": "{{baseUrl}}/api/investor/portfolio/detail?type=unlisted_shares",
-                  "host": ["{{baseUrl}}"],
-                  "path": ["api", "investor", "portfolio", "detail"],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "investor",
+                    "portfolio",
+                    "detail"
+                  ],
                   "query": [
                     {
                       "key": "type",
@@ -2727,6 +2740,44 @@
                   ]
                 },
                 "description": "Holdings detail screen. type=unlisted_shares returns each company (logo, qty, avg, invested, current value, Verified/Unverified). type=digital_gold returns the gold position. type=all returns unlisted companies plus gold when held. digital_silver and fds return available=false."
+              }
+            },
+            {
+              "name": "Private holdings",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{investorAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/api/investor/portfolio/private-holdings",
+                "description": "Companies that mapped this investor during onboarding shareholder upload. Each card includes invested, current value, P&L, verification, and the latest published corporate announcement."
+              }
+            },
+            {
+              "name": "Private holding detail",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{investorAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/api/investor/portfolio/private-holdings/1",
+                "description": "One private holding. :id is corporate_investors.id and must belong to the logged-in investor. Includes published announcements, overview, about, directors, and annual reports."
               }
             }
           ]
@@ -5778,6 +5829,244 @@
                 "header": [],
                 "url": "{{baseUrl}}/api/corporate/dashboard",
                 "description": "profile.percentage is onboarding progress from completed steps (completedSteps / 7 * 100). Also returns currentStepKey/currentStepLabel for the Continue CTA. Investor metrics, shareholding, services, announcements."
+              }
+            }
+          ]
+        },
+        {
+          "name": "Announcements",
+          "description": "Company profile notice board. Categories: Business Update, Financial Update, Product Launch, Award & Recognition, Others. status=published is Existing Announcements. status=draft is the Draft tab. Description limit is 1000 characters. Attachments are optional files or a YouTube link.",
+          "item": [
+            {
+              "name": "List categories",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{corporateAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/api/corporate/announcements/categories",
+                "description": "Dropdown values for Announcement Category: business_update, financial_update, product_launch, award_recognition, others."
+              }
+            },
+            {
+              "name": "List existing",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{corporateAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/api/corporate/announcements?status=published",
+                "description": "Existing Announcements tab. Each item includes categoryLabel, timeLabel (Today at 6:45 PM), description, and attachments."
+              }
+            },
+            {
+              "name": "List drafts",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{corporateAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/api/corporate/announcements?status=draft",
+                "description": "Draft tab."
+              }
+            },
+            {
+              "name": "Get announcement",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{corporateAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/api/corporate/announcements/1",
+                "description": "View Announcement. Use the id returned by create or list."
+              }
+            },
+            {
+              "name": "Publish announcement",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{corporateAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [],
+                "body": {
+                  "mode": "formdata",
+                  "formdata": [
+                    {
+                      "key": "title",
+                      "value": "Series A Funding Successfully Closed",
+                      "type": "text"
+                    },
+                    {
+                      "key": "category",
+                      "value": "Business Update",
+                      "type": "text"
+                    },
+                    {
+                      "key": "description",
+                      "value": "Zepto is pleased to announce the launch of its largest automated fulfilment centre in Bengaluru, Karnataka.",
+                      "type": "text"
+                    },
+                    {
+                      "key": "status",
+                      "value": "published",
+                      "type": "text"
+                    },
+                    {
+                      "key": "youtubeUrl",
+                      "value": "",
+                      "type": "text",
+                      "description": "Optional. Paste a YouTube link."
+                    },
+                    {
+                      "key": "attachmentTitles",
+                      "value": "[\"Project overview and infrastructure highlights.\"]",
+                      "type": "text",
+                      "description": "Optional captions, same order as attachments."
+                    },
+                    {
+                      "key": "attachments",
+                      "type": "file",
+                      "src": [],
+                      "description": "Optional. PDF, image, video, or office document."
+                    }
+                  ]
+                },
+                "url": "{{baseUrl}}/api/corporate/announcements",
+                "description": "Publish Announcement. Form-data. attachments can be repeated (PDF, image, video, DOC, XLS, PPT, TXT, up to 10 files, 20MB each). attachmentTitles is an optional JSON array aligned with the files, used as the caption under each file. youtubeUrl is optional. Omit files and send JSON with the same fields when there is no upload."
+              }
+            },
+            {
+              "name": "Save draft",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{corporateAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"title\": \"Series A Funding Successfully Closed\",\n  \"category\": \"Business Update\",\n  \"description\": \"\",\n  \"youtubeUrl\": \"\",\n  \"status\": \"draft\"\n}"
+                },
+                "url": "{{baseUrl}}/api/corporate/announcements",
+                "description": "Save Draft. Description can be empty. Title and category are required."
+              }
+            },
+            {
+              "name": "Update announcement",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{corporateAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"title\": \"Series A Funding Successfully Closed\",\n  \"category\": \"Business Update\",\n  \"description\": \"Updated summary of the announcement.\",\n  \"youtubeUrl\": \"https://www.youtube.com/watch?v=xxxxxxxxxxx\",\n  \"status\": \"published\",\n  \"removeAttachmentIds\": []\n}"
+                },
+                "url": "{{baseUrl}}/api/corporate/announcements/1",
+                "description": "Edit title, category, description, youtubeUrl, or status. Send removeAttachmentIds to drop files. Multipart can add more attachments."
+              }
+            },
+            {
+              "name": "Publish draft",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{corporateAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [],
+                "url": "{{baseUrl}}/api/corporate/announcements/1/publish",
+                "description": "Publishes a saved draft. Title, category, and description must already be set."
+              }
+            },
+            {
+              "name": "Delete announcement",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{corporateAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "DELETE",
+                "header": [],
+                "url": "{{baseUrl}}/api/corporate/announcements/1",
+                "description": "Removes the announcement from Existing and Draft lists."
               }
             }
           ]
