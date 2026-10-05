@@ -1992,6 +1992,9 @@ const PROFILE_SECTION_KEYS = {
     'xUrl',
     'twitter',
     'contactPhone',
+    'countryCode',
+    'isdCode',
+    'phoneIsdCode',
     'businessEmail',
     'googleMapsUrl',
     'addressLine1',
@@ -2127,8 +2130,53 @@ function applyProfileMediaFile(corporate, kind, file, req, updates) {
   return { kind: normalizedKind, column, fileUrl };
 }
 
+function isPlaceholderSignupEmail(email) {
+  return /@signup\.macforr\.local$/i.test(String(email || ''));
+}
+
+function normalizeCountryCode(value) {
+  const raw = String(value || '').trim();
+  if (!raw) return null;
+  const digits = raw.replace(/\D/g, '');
+  if (!digits || digits.length > 4) {
+    throw new AppError('countryCode must be a valid calling code', 400);
+  }
+  return `+${digits}`;
+}
+
+async function loadSignupContact(userId) {
+  if (!userId) {
+    return { phone: null, countryCode: null, email: null };
+  }
+
+  const user = await db('users').where({ id: userId }).whereNull('deleted_at').first();
+  if (!user) {
+    return { phone: null, countryCode: null, email: null };
+  }
+
+  return {
+    phone: String(user.phone || '').trim() || null,
+    countryCode: String(user.phone_isd_code || '').trim() || null,
+    email: isPlaceholderSignupEmail(user.email) ? null : String(user.email || '').trim() || null,
+  };
+}
+
+function applySignupContactDefaults(sectionPayload, corporate, signupContact) {
+  if (!String(sectionPayload.contactPhone || corporate.contact_phone || '').trim() && signupContact.phone) {
+    sectionPayload.contactPhone = signupContact.phone;
+  }
+  if (!String(sectionPayload.businessEmail || corporate.business_email || '').trim() && signupContact.email) {
+    sectionPayload.businessEmail = signupContact.email;
+  }
+
+  const incomingCode = sectionPayload.countryCode ?? sectionPayload.isdCode ?? sectionPayload.phoneIsdCode;
+  if (!String(incomingCode || corporate.contact_phone_isd || '').trim() && signupContact.countryCode) {
+    sectionPayload.countryCode = signupContact.countryCode;
+  }
+}
+
 async function formatCompanyProfile(corporate, meta, req) {
-  const [businessType, industry, subCategory, state, city, geographies, profile] = await Promise.all([
+  const [businessType, industry, subCategory, state, city, geographies, profile, signupContact] = await Promise.all([
     corporate.business_type_id
       ? db('business_types').where({ id: corporate.business_type_id }).whereNull('deleted_at').first()
       : null,
@@ -2146,6 +2194,7 @@ async function formatCompanyProfile(corporate, meta, req) {
       : null,
     listOperatingGeographies(corporate.id),
     getProfileSubSteps(corporate, meta),
+    loadSignupContact(corporate.user_id),
   ]);
 
   const turnoverKey = canonicalizeTurnoverBand(corporate.turnover_band);
@@ -2183,8 +2232,9 @@ async function formatCompanyProfile(corporate, meta, req) {
       establishedYear: corporate.established || establishedParts.year,
     },
     contact: {
-      contactPhone: corporate.contact_phone || null,
-      businessEmail: corporate.business_email || null,
+      countryCode: corporate.contact_phone_isd || signupContact.countryCode || null,
+      contactPhone: corporate.contact_phone || signupContact.phone || null,
+      businessEmail: corporate.business_email || signupContact.email || null,
       website: corporate.website || null,
       linkedin: corporate.linkedin || null,
       youtube: corporate.youtube_url || null,
@@ -2289,6 +2339,11 @@ async function buildCompanyProfileUpdates(corporate, payload) {
     if (payload[key] !== undefined) {
       updates[column] = payload[key] ? String(payload[key]).trim() : null;
     }
+  }
+
+  const countryCodeInput = payload.countryCode ?? payload.isdCode ?? payload.phoneIsdCode;
+  if (countryCodeInput !== undefined) {
+    updates.contact_phone_isd = countryCodeInput ? normalizeCountryCode(countryCodeInput) : null;
   }
 
   if (payload.turnoverBand !== undefined) {
@@ -2462,6 +2517,10 @@ async function saveCompanyProfile({
   assertOwnerComplete(corporate, meta);
 
   const sectionPayload = pickSectionPayload(payload || {}, section);
+  if (!section || section === 'contact') {
+    const signupContact = await loadSignupContact(userId);
+    applySignupContactDefaults(sectionPayload, corporate, signupContact);
+  }
   const updates = await buildCompanyProfileUpdates(corporate, sectionPayload);
 
   if (!section || section === 'branding') {
