@@ -316,6 +316,210 @@ async function loadAttachments(announcementIds) {
   return grouped;
 }
 
+const SAMPLE_ANNOUNCEMENT = {
+  id: 9101,
+  title: 'The Nifty 50 plunged to 23,775 level, halting a 5-day winning streak',
+  description:
+    'The Nifty 50 plunged to 23,775 level, halting a 5-day winning streak, as global cues turned weak and investors booked profits.',
+  publishedAt: '2026-10-18T09:30:00.000Z',
+};
+
+const SAMPLE_HOLDINGS = [
+  {
+    id: 9001,
+    corporateId: 9001,
+    companyName: 'ABC Pvt Ltd',
+    holdingType: 'share_holding',
+    holdingTypeLabel: 'Share Holding',
+    quantity: 1000,
+    invested: 50000,
+    currentValue: 70000,
+    averagePrice: 50,
+    pnl: 20000,
+    pnlPercent: 40,
+    lastUpdated: '2026-10-12T00:00:00.000Z',
+    verified: true,
+    announcement: null,
+    overview: {
+      investmentType: 'equity',
+      investmentTypeLabel: 'Equity',
+      instrumentClass: 'equity_shares',
+      instrumentClassLabel: 'Equity Shares',
+      entryRound: null,
+      investmentDate: '2024-03-15',
+    },
+    about: 'ABC Pvt Ltd is a privately held company in the investor shareholder register.',
+  },
+  {
+    id: 9002,
+    corporateId: 9002,
+    companyName: 'XYZ Ltd',
+    holdingType: 'esop',
+    holdingTypeLabel: 'ESOP',
+    quantity: 500,
+    invested: 20000,
+    currentValue: 35000,
+    averagePrice: 40,
+    pnl: 15000,
+    pnlPercent: 75,
+    lastUpdated: '2026-10-10T00:00:00.000Z',
+    verified: true,
+    announcement: SAMPLE_ANNOUNCEMENT,
+    overview: {
+      investmentType: 'equity',
+      investmentTypeLabel: 'Equity',
+      instrumentClass: 'esop',
+      instrumentClassLabel: 'ESOP',
+      entryRound: null,
+      investmentDate: '2023-06-01',
+    },
+    about: 'XYZ Ltd granted these shares under its employee stock option plan.',
+  },
+  {
+    id: 9003,
+    corporateId: 9003,
+    companyName: 'PQR Technologies',
+    holdingType: 'startup_investment',
+    holdingTypeLabel: 'Startup Investment',
+    quantity: 100,
+    invested: 50000,
+    currentValue: 53500,
+    averagePrice: 500,
+    pnl: 3500,
+    pnlPercent: 7,
+    lastUpdated: '2026-10-19T00:00:00.000Z',
+    verified: false,
+    announcement: null,
+    detailAnnouncement: SAMPLE_ANNOUNCEMENT,
+    overview: {
+      investmentType: 'startup_investment',
+      investmentTypeLabel: 'Startup Investment',
+      instrumentClass: null,
+      instrumentClassLabel: null,
+      entryRound: 'Seed',
+      investmentDate: '2023-01-12',
+    },
+    about:
+      'PQR Technologies builds software for private-market investors. This sample holding is shown until a company maps you on its shareholder list.',
+    strengths: [
+      'Growing private-market investor base',
+      'Recurring revenue from portfolio companies',
+    ],
+    weaknesses: [
+      'Early-stage valuation can change between funding rounds',
+      'Limited public financial disclosure',
+    ],
+    directors: [
+      { id: 1, name: 'Ashishkumar Chauhan', designation: 'Managing Director & CEO' },
+      { id: 2, name: 'S Sudarshan', designation: 'Public Interest Director' },
+    ],
+    documents: [
+      { id: 1, financialYear: '2025', label: 'FY2025', fileName: 'FY2025.pdf', fileUrl: null },
+      { id: 2, financialYear: '2024', label: 'FY2024', fileName: 'FY2024.pdf', fileUrl: null },
+      { id: 3, financialYear: '2023', label: 'FY2023', fileName: 'FY2023.pdf', fileUrl: null },
+    ],
+  },
+];
+
+function sampleCard(holding) {
+  return {
+    id: holding.id,
+    corporateId: holding.corporateId,
+    companyName: holding.companyName,
+    logoUrl: null,
+    holdingType: holding.holdingType,
+    holdingTypeLabel: holding.holdingTypeLabel,
+    quantity: holding.quantity,
+    invested: holding.invested,
+    currentValue: holding.currentValue,
+    averagePrice: holding.averagePrice,
+    pnl: holding.pnl,
+    pnlPercent: holding.pnlPercent,
+    lastUpdated: holding.lastUpdated,
+    lastUpdatedLabel: formatDateLabel(holding.lastUpdated),
+    verified: holding.verified,
+    verificationLabel: holding.verified ? 'Verified' : 'Under Review',
+    verificationMessage: holding.verified ? null : VERIFICATION_IN_PROGRESS,
+    hasLatestAnnouncement: Boolean(holding.announcement),
+    latestAnnouncement: holding.announcement,
+  };
+}
+
+function sampleAnnouncement(announcement) {
+  if (!announcement) return [];
+  return [
+    {
+      ...announcement,
+      category: 'business_update',
+      categoryLabel: 'Business Update',
+      youtubeUrl: null,
+      timeLabel: formatTimeLabel(announcement.publishedAt),
+      attachments: [],
+    },
+  ];
+}
+
+function buildSampleList() {
+  const holdings = SAMPLE_HOLDINGS.map(sampleCard);
+  const summary = holdings.reduce(
+    (totals, holding) => {
+      totals.invested = money(totals.invested + holding.invested);
+      totals.currentPrice = money(totals.currentPrice + holding.currentValue);
+      totals.pnl = money(totals.pnl + holding.pnl);
+      return totals;
+    },
+    { invested: 0, currentPrice: 0, pnl: 0 }
+  );
+
+  return {
+    tab: 'private_holdings',
+    sample: true,
+    managedByLabel: MANAGED_BY_LABEL,
+    summary: {
+      ...summary,
+      pnlPercent: pnlPercent(summary.pnl, summary.invested),
+    },
+    holdings,
+  };
+}
+
+function buildSampleDetail(holdingId) {
+  const holding = SAMPLE_HOLDINGS.find((item) => item.id === Number(holdingId));
+  if (!holding) return null;
+
+  const announcement = holding.detailAnnouncement || holding.announcement;
+
+  return {
+    id: holding.id,
+    corporateId: holding.corporateId,
+    companyName: holding.companyName,
+    logoUrl: null,
+    holdingType: holding.holdingType,
+    holdingTypeLabel: holding.holdingTypeLabel,
+    verified: holding.verified,
+    verificationLabel: holding.verified ? 'Verified' : 'Under Review',
+    verificationMessage: holding.verified ? null : VERIFICATION_IN_PROGRESS,
+    verificationNote: holding.verified ? null : VERIFICATION_NOTE,
+    quantity: holding.quantity,
+    invested: holding.invested,
+    estimatedValue: holding.currentValue,
+    currentValue: holding.currentValue,
+    averagePrice: holding.averagePrice,
+    pnl: holding.pnl,
+    pnlPercent: holding.pnlPercent,
+    valuationUpdatedAt: holding.lastUpdated,
+    valuationUpdatedLabel: formatDateLabel(holding.lastUpdated),
+    latestAnnouncements: sampleAnnouncement(announcement),
+    overview: holding.overview,
+    about: holding.about,
+    strengths: holding.strengths || [],
+    weaknesses: holding.weaknesses || [],
+    directors: holding.directors || [],
+    documents: holding.documents || [],
+    sample: true,
+  };
+}
+
 async function listPrivateHoldings({ userId, req = null }) {
   await requireInvestor(userId);
 
@@ -325,6 +529,10 @@ async function listPrivateHoldings({ userId, req = null }) {
     const latest = (announcements.get(Number(row.corporate_id)) || [])[0] || null;
     return formatHoldingCard(row, latest, req);
   });
+
+  if (!holdings.length) {
+    return buildSampleList();
+  }
 
   const summary = holdings.reduce(
     (totals, holding) => {
@@ -357,6 +565,11 @@ async function getPrivateHolding({ userId, holdingId, req = null }) {
 
   const row = await holdingsQuery(userId).where('ci.id', id).first();
   if (!row) {
+    const mappedCount = await holdingsQuery(userId).clearSelect().count({ count: '*' }).first();
+    if (Number(mappedCount?.count || 0) === 0) {
+      const sample = buildSampleDetail(id);
+      if (sample) return sample;
+    }
     throw new AppError('Private holding not found', 404);
   }
 
