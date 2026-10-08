@@ -6892,7 +6892,7 @@
                           "key": "dailyBudget",
                           "value": "799",
                           "type": "text",
-                          "description": "Must be higher than current bid for public sponsored reels."
+                          "description": "Optional. Omit it, or send the current bid, to update the ad only. A new public bid must be higher than the current one."
                         },
                         {
                           "key": "durationDays",
@@ -6914,7 +6914,7 @@
                       ]
                     },
                     "url": "{{baseUrl}}/api/corporate/networking/reels/1/bid",
-                    "description": "Edit active reel with the same fields as create (file optional). Videos max 2 minutes. Public paid: can raise dailyBudget/durationDays and update targeting. Community: file/description/communityId. JSON body still works if no file."
+                    "description": "Edit an active reel. Ad fields (file, description, businessType, categoryId, subcategoryId, stateId, cityId, visibilityScope, communityId) can be updated without changing the bid. Omit dailyBudget, or send the current value, and the bid stays as-is. Raising dailyBudget (or durationDays) on a public paid reel still requires a higher bid and cannot shorten duration. Videos max 2 minutes. JSON body still works if no file."
                   }
                 },
                 {
