@@ -1,7 +1,23 @@
-const { AppError, db } = require('./shared');
+const { AppError, createAuditLog, db } = require('./shared');
 
 const TXN_STATUSES = ['pending', 'processing', 'success', 'failed', 'cancelled'];
 const TXN_TYPES = ['buy', 'sell', 'deposit', 'withdrawal', 'fee'];
+
+function approvalFields(status) {
+  if (status === 'pending') {
+    return { approvalStatus: 'pending_approval', approvalLabel: 'Pending approval' };
+  }
+  if (status === 'success') {
+    return { approvalStatus: 'approved', approvalLabel: 'Approved' };
+  }
+  if (status === 'failed') {
+    return { approvalStatus: 'rejected', approvalLabel: 'Rejected' };
+  }
+  if (status === 'cancelled') {
+    return { approvalStatus: 'cancelled', approvalLabel: 'Cancelled' };
+  }
+  return { approvalStatus: status || null, approvalLabel: status || null };
+}
 
 async function listTransactions({ query }) {
   const page = Math.max(Number(query.page || 1), 1);
@@ -82,6 +98,7 @@ async function listTransactions({ query }) {
       type: row.type,
       direction: row.direction,
       status: row.status,
+      ...approvalFields(row.status),
       referenceNo: row.reference_no,
       remarks: row.remarks,
       createdAt: row.created_at,
@@ -146,6 +163,7 @@ async function getTransactionById(transactionId) {
     type: row.type,
     direction: row.direction,
     status: row.status,
+    ...approvalFields(row.status),
     referenceNo: row.reference_no,
     externalTxnId: row.external_txn_id,
     externalResponse: row.external_response,
@@ -155,7 +173,59 @@ async function getTransactionById(transactionId) {
   };
 }
 
+async function reviewPurchase({ transactionId, decision, remarks, actor, context }) {
+  const existing = await db('transactions')
+    .where({ id: transactionId })
+    .whereNull('deleted_at')
+    .first();
+
+  if (!existing) {
+    throw new AppError('Transaction not found', 404);
+  }
+
+  if (existing.type !== 'buy' || !existing.unlisted_share_id) {
+    throw new AppError('Only an unlisted share purchase request can be reviewed', 400);
+  }
+
+  if (existing.status !== 'pending') {
+    throw new AppError('Only a pending purchase request can be approved or rejected', 400);
+  }
+
+  const status = decision === 'approve' ? 'success' : 'failed';
+  const updates = {
+    status,
+    updated_at: db.fn.now(),
+    updated_by: actor?.id || null,
+  };
+
+  if (remarks !== undefined) {
+    updates.remarks = remarks ? String(remarks).trim() : null;
+  }
+
+  await db('transactions').where({ id: transactionId }).update(updates);
+
+  await createAuditLog({
+    userId: actor?.id || null,
+    userRole: actor?.role || 'admin',
+    module: 'admin',
+    action: 'update',
+    status: 'success',
+    referenceId: transactionId,
+    referenceType: 'transaction',
+    meta: {
+      stage: decision === 'approve' ? 'unlisted_purchase_approved' : 'unlisted_purchase_rejected',
+      previousStatus: existing.status,
+      status,
+    },
+    ipAddress: context?.ipAddress || null,
+    userAgent: context?.userAgent || null,
+  });
+
+  return getTransactionById(transactionId);
+}
+
 module.exports = {
   getTransactionById,
   listTransactions,
+  reviewPurchase,
 };

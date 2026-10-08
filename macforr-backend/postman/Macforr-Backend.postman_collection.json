@@ -988,6 +988,81 @@
           }
         },
         {
+          "name": "Purchase requests — pending",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/admin/transactions?status=pending&type=buy",
+            "description": "Unlisted share purchase requests waiting for approval."
+          }
+        },
+        {
+          "name": "Purchase request — approve",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"remarks\": \"Approved\"\n}"
+            },
+            "url": "{{baseUrl}}/api/admin/transactions/1/approve",
+            "description": "Sets a pending buy to success. The holding then appears in the investor portfolio."
+          }
+        },
+        {
+          "name": "Purchase request — reject",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"remarks\": \"Rejected\"\n}"
+            },
+            "url": "{{baseUrl}}/api/admin/transactions/1/reject",
+            "description": "Sets a pending buy to failed. It does not enter the investor portfolio."
+          }
+        },
+        {
           "name": "Loans — list",
           "request": {
             "method": "GET",
@@ -2846,7 +2921,7 @@
         },
         {
           "name": "Transactions",
-          "description": "Buy flow: initiate order, list, detail, update status (e.g. Digio callback).",
+          "description": "Investor places an unlisted share buy. Status stays pending until an admin approves it. Approved (success) buys appear in the portfolio.",
           "item": [
             {
               "name": "Initiate buy",
@@ -2932,7 +3007,7 @@
               }
             },
             {
-              "name": "Update status",
+              "name": "Cancel purchase request",
               "request": {
                 "auth": {
                   "type": "bearer",
@@ -2953,10 +3028,10 @@
                 ],
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"status\": \"success\",\n  \"externalTxnId\": \"digio-123\",\n  \"remarks\": \"Signature completed\"\n}"
+                  "raw": "{\n  \"status\": \"cancelled\"\n}"
                 },
                 "url": "{{baseUrl}}/api/investor/transactions/1/status",
-                "description": "status: processing | success | failed | cancelled"
+                "description": "Investor can only cancel a pending purchase. Approval and rejection are admin actions."
               }
             }
           ]
@@ -6817,7 +6892,7 @@
                           "key": "dailyBudget",
                           "value": "799",
                           "type": "text",
-                          "description": "Must be higher than current bid for public sponsored reels."
+                          "description": "Optional. Omit it, or send the current bid, to update the ad only. A new public bid must be higher than the current one."
                         },
                         {
                           "key": "durationDays",
@@ -6839,7 +6914,7 @@
                       ]
                     },
                     "url": "{{baseUrl}}/api/corporate/networking/reels/1/bid",
-                    "description": "Edit active reel with the same fields as create (file optional). Videos max 2 minutes. Public paid: can raise dailyBudget/durationDays and update targeting. Community: file/description/communityId. JSON body still works if no file."
+                    "description": "Edit an active reel. Ad fields (file, description, businessType, categoryId, subcategoryId, stateId, cityId, visibilityScope, communityId) can be updated without changing the bid. Omit dailyBudget, or send the current value, and the bid stays as-is. Raising dailyBudget (or durationDays) on a public paid reel still requires a higher bid and cannot shorten duration. Videos max 2 minutes. JSON body still works if no file."
                   }
                 },
                 {

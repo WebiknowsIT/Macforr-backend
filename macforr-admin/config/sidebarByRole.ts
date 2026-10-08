@@ -58,6 +58,12 @@ const allAdminMenus: SidebarItem[] = [
       { id: 'sectors', path: '/masters/sectors', label: 'Sectors', icon: Building2 },
       { id: 'companies', path: '/masters/companies', label: 'Companies', icon: Factory },
       { id: 'unlisted-shares', path: '/masters/unlisted-shares', label: 'Shares', icon: Layers },
+      {
+        id: 'unlisted-share-orders',
+        path: '/unlisted-share-orders',
+        label: 'Share Orders',
+        icon: FileCheck,
+      },
     ],
   },
   {

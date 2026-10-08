@@ -10,6 +10,7 @@ interface StatusBadgeProps {
 const statusConfig = {
   // KYC Status
   pending: { label: 'Pending', className: 'bg-yellow-50 text-yellow-700 border-yellow-200' },
+  pending_approval: { label: 'Pending approval', className: 'bg-yellow-50 text-yellow-700 border-yellow-200' },
   approved: { label: 'Approved', className: 'bg-green-50 text-green-700 border-green-200' },
   rejected: { label: 'Rejected', className: 'bg-red-50 text-red-700 border-red-200' },
   under_review: { label: 'Under Review', className: 'bg-blue-50 text-blue-700 border-blue-200' },

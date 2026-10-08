@@ -1613,47 +1613,52 @@ async function updateCampaignBid({ userId, campaignId, payload, file, req }) {
   }
 
   const effectiveIsCommunity = nextScope === 'community';
+  const currentBudget = money(existing.daily_budget);
+  const currentDuration = Number(existing.duration_days || DEFAULT_DURATION_DAYS);
+  const isFirstPublicActivation =
+    !effectiveIsCommunity &&
+    (currentScope === 'community' || existing.payment_status !== 'paid');
 
-  if (hasBudgetUpdate || hasDurationUpdate) {
+  let nextBudget = currentBudget;
+  let nextDuration = currentDuration;
+  if (hasBudgetUpdate) {
+    nextBudget = parseDailyBudget(payload.dailyBudget);
+  }
+  if (hasDurationUpdate) {
+    nextDuration = parseDurationDays(payload.durationDays);
+  }
+
+  const budgetChanged = hasBudgetUpdate && nextBudget !== currentBudget;
+  const durationChanged = hasDurationUpdate && nextDuration !== currentDuration;
+
+  if (!effectiveIsCommunity && !isFirstPublicActivation) {
+    if (budgetChanged && nextBudget < currentBudget) {
+      throw new AppError('New daily budget must be higher than the current bid', 400);
+    }
+    if (durationChanged && nextDuration < currentDuration) {
+      throw new AppError('Duration cannot be reduced on a bid update', 400);
+    }
+  }
+
+  // Same dailyBudget / durationDays as the live campaign is an ad edit, not a bid change.
+  const applyBidUpdate = effectiveIsCommunity
+    ? hasBudgetUpdate || hasDurationUpdate
+    : budgetChanged ||
+      durationChanged ||
+      (isFirstPublicActivation && (hasBudgetUpdate || hasDurationUpdate));
+
+  if (applyBidUpdate) {
     if (effectiveIsCommunity) {
-      if (hasBudgetUpdate) {
-        patch.daily_budget = parseDailyBudget(payload.dailyBudget);
-      }
-      if (hasDurationUpdate) {
-        patch.duration_days = parseDurationDays(payload.durationDays);
-      }
-      if (hasBudgetUpdate || hasDurationUpdate) {
-        const estimate = buildEstimate({
-          dailyBudget: patch.daily_budget ?? existing.daily_budget ?? payload.dailyBudget,
-          durationDays: patch.duration_days ?? existing.duration_days ?? payload.durationDays,
-        });
-        patch.daily_budget = estimate.dailyBudget;
-        patch.duration_days = estimate.durationDays;
-        patch.starts_on = existing.starts_on || estimate.startsOn;
-        patch.ends_on = estimate.endsOn;
-        patch.total_amount = estimate.totalAmount;
-      }
+      const estimate = buildEstimate({
+        dailyBudget: hasBudgetUpdate ? nextBudget : existing.daily_budget,
+        durationDays: hasDurationUpdate ? nextDuration : existing.duration_days,
+      });
+      patch.daily_budget = estimate.dailyBudget;
+      patch.duration_days = estimate.durationDays;
+      patch.starts_on = existing.starts_on || estimate.startsOn;
+      patch.ends_on = estimate.endsOn;
+      patch.total_amount = estimate.totalAmount;
     } else {
-      const nextBudget = hasBudgetUpdate
-        ? parseDailyBudget(payload.dailyBudget)
-        : money(existing.daily_budget);
-      const currentBudget = money(existing.daily_budget);
-      const isFirstPublicActivation =
-        currentScope === 'community' || existing.payment_status !== 'paid';
-      if (hasBudgetUpdate && !isFirstPublicActivation && nextBudget <= currentBudget) {
-        throw new AppError('New daily budget must be higher than the current bid', 400);
-      }
-
-      const nextDuration = hasDurationUpdate
-        ? parseDurationDays(payload.durationDays)
-        : Number(existing.duration_days || DEFAULT_DURATION_DAYS);
-      if (
-        !isFirstPublicActivation &&
-        nextDuration < Number(existing.duration_days || 0)
-      ) {
-        throw new AppError('Duration cannot be reduced on a bid update', 400);
-      }
-
       const estimate = buildEstimate({
         dailyBudget: nextBudget,
         durationDays: nextDuration,
@@ -1727,7 +1732,7 @@ async function updateCampaignBid({ userId, campaignId, payload, file, req }) {
 
   await db.transaction(async (trx) => {
     await trx('reels').where({ id }).update(patch);
-    if (!effectiveIsCommunity && (hasBudgetUpdate || hasDurationUpdate)) {
+    if (!effectiveIsCommunity && applyBidUpdate) {
       await recalculateActiveReelCampaignRanks(trx);
     } else if (hasVisibility && nextScope === 'community' && currentScope === 'public') {
       await recalculateActiveReelCampaignRanks(trx);
@@ -1739,7 +1744,7 @@ async function updateCampaignBid({ userId, campaignId, payload, file, req }) {
     ...details,
     amountDue,
     message:
-      !effectiveIsCommunity && (hasBudgetUpdate || hasDurationUpdate)
+      !effectiveIsCommunity && applyBidUpdate
         ? 'Bid updated successfully'
         : 'Campaign updated successfully',
   };

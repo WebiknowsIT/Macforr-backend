@@ -9,6 +9,7 @@ type ListTransactionsParams = {
   status?: string
   type?: string
   page?: number
+  limit?: number
 }
 
 function toQueryString(params: ListTransactionsParams) {
@@ -17,6 +18,7 @@ function toQueryString(params: ListTransactionsParams) {
   if (params.status !== undefined) searchParams.set('status', params.status)
   if (params.type !== undefined) searchParams.set('type', params.type)
   if (params.page !== undefined) searchParams.set('page', String(params.page))
+  if (params.limit !== undefined) searchParams.set('limit', String(params.limit))
   return searchParams.toString()
 }
 
@@ -34,4 +36,18 @@ export function getTransaction(id: string) {
   return requestJson<TransactionDetailsResponse>(`/api/admin/transactions/${id}`, {
     method: 'GET',
   })
+}
+
+export function reviewTransaction(
+  id: string | number,
+  decision: 'approve' | 'reject',
+  remarks?: string
+) {
+  return requestJson<TransactionDetailsResponse>(
+    `/api/admin/transactions/${id}/${decision}`,
+    {
+      method: 'POST',
+      body: JSON.stringify({ remarks: remarks ?? '' }),
+    }
+  )
 }

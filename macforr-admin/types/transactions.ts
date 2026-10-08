@@ -28,6 +28,8 @@ export type AdminTransaction = {
   type: BackendTransactionType
   direction: 'credit' | 'debit'
   status: BackendTransactionStatus
+  approvalStatus?: string | null
+  approvalLabel?: string | null
   referenceNo: string | null
   remarks: string | null
   externalTxnId?: string | null
