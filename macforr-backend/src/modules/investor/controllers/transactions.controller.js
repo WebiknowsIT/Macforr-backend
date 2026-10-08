@@ -44,7 +44,7 @@ const initiate = asyncHandler(async (req, res) => {
 
   res.status(201).json({
     success: true,
-    message: 'Transaction initiated successfully',
+    message: 'Purchase request submitted and is pending admin approval',
     data,
   });
 });

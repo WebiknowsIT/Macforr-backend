@@ -13,6 +13,7 @@ import { StatusBadge } from '@/components/StatusBadge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { getTransaction } from '@/services/admin-api/transactions'
+import { UnlistedShareOrderActions } from '@/components/UnlistedShareOrderActions'
 import type { AdminTransaction } from '@/types/transactions'
 
 const transactionTypeLabels = {
@@ -128,7 +129,21 @@ export default function TransactionDetailsPage({ params }: TransactionDetailsPag
             <div>
               <p className="text-sm font-medium text-slate-500">Status</p>
               <div className="mt-1">
-                <StatusBadge status={transaction.status} />
+                <StatusBadge status={transaction.approvalStatus || transaction.status} />
+              </div>
+            </div>
+            <div className="sm:col-span-2">
+              <p className="text-sm font-medium text-slate-500">Review</p>
+              <div className="mt-2">
+                <UnlistedShareOrderActions
+                  transaction={transaction}
+                  onReviewed={setTransaction}
+                />
+                {transaction.status !== 'pending' ? (
+                  <p className="text-sm text-slate-500">
+                    {transaction.approvalLabel || 'This order is no longer waiting for approval.'}
+                  </p>
+                ) : null}
               </div>
             </div>
           </CardContent>

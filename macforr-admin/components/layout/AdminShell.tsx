@@ -7,7 +7,7 @@ import { PageLoader } from '@/components/ui/page-loader'
 import Navbar from '@/components/layout/Navbar'
 import NavigationLoader from '@/components/layout/NavigationLoader'
 import Sidebar from '@/components/layout/Sidebar'
-import { Sheet, SheetContent } from '@/components/ui/sheet'
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import type { AdminSessionUser } from '@/types/auth'
 
 type AdminShellProps = {
@@ -40,6 +40,9 @@ export default function AdminShell({
             side="left"
             className="w-[88vw] max-w-[320px] border-r border-slate-200/70 bg-white/95 p-0 sm:max-w-[340px]"
           >
+            <SheetHeader className="sr-only">
+              <SheetTitle>Admin menu</SheetTitle>
+            </SheetHeader>
             <Sidebar
               mobile
               currentUser={currentUser}

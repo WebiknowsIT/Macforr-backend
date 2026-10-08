@@ -2,7 +2,21 @@ const db = require('../../../config/db');
 const AppError = require('../../../shared/errors/AppError');
 const { getUnlistedShareDetails } = require('../../admin/services/unlistedSharesService');
 
-const MUTABLE_STATUSES = ['success', 'failed', 'cancelled'];
+function approvalFields(status) {
+  if (status === 'pending') {
+    return { approvalStatus: 'pending_approval', approvalLabel: 'Pending approval' };
+  }
+  if (status === 'success') {
+    return { approvalStatus: 'approved', approvalLabel: 'Approved' };
+  }
+  if (status === 'failed') {
+    return { approvalStatus: 'rejected', approvalLabel: 'Rejected' };
+  }
+  if (status === 'cancelled') {
+    return { approvalStatus: 'cancelled', approvalLabel: 'Cancelled' };
+  }
+  return { approvalStatus: status || null, approvalLabel: status || null };
+}
 
 function buildReferenceNo() {
   const ts = Date.now().toString().slice(-8);
@@ -70,6 +84,7 @@ async function listInvestorTransactions({ userId, query }) {
       type: row.type,
       direction: row.direction,
       status: row.status,
+      ...approvalFields(row.status),
       referenceNo: row.reference_no,
       remarks: row.remarks,
       createdAt: row.created_at,
@@ -128,6 +143,7 @@ async function getInvestorTransactionById({ userId, transactionId }) {
     type: row.type,
     direction: row.direction,
     status: row.status,
+    ...approvalFields(row.status),
     referenceNo: row.reference_no,
     externalTxnId: row.external_txn_id,
     externalResponse: row.external_response,
@@ -214,9 +230,11 @@ async function initiateTransaction({ userId, payload }) {
       appliedTier,
     },
     nextStep: {
-      type: 'signature',
-      provider: 'digio',
-      message: 'Signature required to complete this order.',
+      type: 'admin_approval',
+      status: 'pending',
+      approvalStatus: 'pending_approval',
+      approvalLabel: 'Pending approval',
+      message: 'Purchase request submitted. It will appear in your portfolio after admin approval.',
     },
   };
 }
@@ -228,14 +246,18 @@ async function updateInvestorTransactionStatus({
 }) {
   const status = String(payload.status || '').trim();
 
-  if (!MUTABLE_STATUSES.includes(status)) {
-    throw new AppError('status must be success, failed, or cancelled', 400);
+  if (status !== 'cancelled') {
+    throw new AppError('Only cancellation is allowed. Purchase approval is done by admin.', 400);
   }
 
-  await getInvestorTransactionById({ userId, transactionId });
+  const existing = await getInvestorTransactionById({ userId, transactionId });
+
+  if (existing.status !== 'pending') {
+    throw new AppError('Only a pending purchase request can be cancelled', 400);
+  }
 
   const updates = {
-    status,
+    status: 'cancelled',
     updated_at: db.fn.now(),
     updated_by: userId,
   };

@@ -988,6 +988,81 @@
           }
         },
         {
+          "name": "Purchase requests — pending",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/admin/transactions?status=pending&type=buy",
+            "description": "Unlisted share purchase requests waiting for approval."
+          }
+        },
+        {
+          "name": "Purchase request — approve",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"remarks\": \"Approved\"\n}"
+            },
+            "url": "{{baseUrl}}/api/admin/transactions/1/approve",
+            "description": "Sets a pending buy to success. The holding then appears in the investor portfolio."
+          }
+        },
+        {
+          "name": "Purchase request — reject",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"remarks\": \"Rejected\"\n}"
+            },
+            "url": "{{baseUrl}}/api/admin/transactions/1/reject",
+            "description": "Sets a pending buy to failed. It does not enter the investor portfolio."
+          }
+        },
+        {
           "name": "Loans — list",
           "request": {
             "method": "GET",
@@ -2846,7 +2921,7 @@
         },
         {
           "name": "Transactions",
-          "description": "Buy flow: initiate order, list, detail, update status (e.g. Digio callback).",
+          "description": "Investor places an unlisted share buy. Status stays pending until an admin approves it. Approved (success) buys appear in the portfolio.",
           "item": [
             {
               "name": "Initiate buy",
@@ -2932,7 +3007,7 @@
               }
             },
             {
-              "name": "Update status",
+              "name": "Cancel purchase request",
               "request": {
                 "auth": {
                   "type": "bearer",
@@ -2953,10 +3028,10 @@
                 ],
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"status\": \"success\",\n  \"externalTxnId\": \"digio-123\",\n  \"remarks\": \"Signature completed\"\n}"
+                  "raw": "{\n  \"status\": \"cancelled\"\n}"
                 },
                 "url": "{{baseUrl}}/api/investor/transactions/1/status",
-                "description": "status: processing | success | failed | cancelled"
+                "description": "Investor can only cancel a pending purchase. Approval and rejection are admin actions."
               }
             }
           ]

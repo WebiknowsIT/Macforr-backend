@@ -202,6 +202,8 @@ router.delete('/reels/:id', ...adminAccess, reelsController.destroy);
 
 router.get('/transactions', ...adminAccess, transactionsController.index);
 router.get('/transactions/:id', ...adminAccess, transactionsController.show);
+router.post('/transactions/:id/approve', ...adminAccess, transactionsController.approve);
+router.post('/transactions/:id/reject', ...adminAccess, transactionsController.reject);
 
 router.get('/loans', ...adminAccess, loansController.index);
 router.post(
