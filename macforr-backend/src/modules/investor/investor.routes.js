@@ -111,6 +111,8 @@ router.get('/gold/transactions', ...investorAccess, goldController.transactions)
 router.get('/gold/buy-price', ...investorAccess, goldController.buyPrice);
 router.post('/gold/buy/verify', ...investorAccess, goldController.buyVerify);
 router.post('/gold/buy/confirm', ...investorAccess, goldController.buyConfirm);
+router.post('/gold/buy/:txId/pay', ...investorAccess, goldController.startGoldBuyPayment);
+router.post('/gold/buy/:txId/pay/verify', ...investorAccess, goldController.verifyGoldBuyPayment);
 router.get('/gold/buy/:txId/status', ...investorAccess, goldController.buyStatus);
 router.get('/gold/transactions/:txId/invoice', ...investorAccess, goldController.invoice);
 router.get('/gold/sell-price', ...investorAccess, goldController.sellPrice);

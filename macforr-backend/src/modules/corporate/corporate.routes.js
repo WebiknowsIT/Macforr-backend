@@ -475,6 +475,12 @@ router.put(
   optionalNetworkingReelFile,
   networkingController.updateCampaignBid
 );
+router.post('/networking/reels/:id/pay', ...corporateAccess, networkingController.startReelPayment);
+router.post(
+  '/networking/reels/:id/pay/verify',
+  ...corporateAccess,
+  networkingController.verifyReelPayment
+);
 router.get('/networking/reels/:id', ...corporateAccess, networkingController.getMyReelCampaign);
 router.delete('/networking/reels/:id', ...corporateAccess, networkingController.deleteReel);
 router.post('/networking/reels/:id/save', ...corporateAccess, networkingController.saveReel);

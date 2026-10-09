@@ -492,7 +492,7 @@ async function runInstallment({ userId, sipId, payload = {} }) {
       payload.pincode || payload.pinCode || payload.pin_code || mapped.pin_code || ''
     ).trim();
 
-    const confirm = await goldService.buyConfirm({
+    const confirm = await goldService.confirmVerifiedBuy({
       userId,
       payload: {
         txId: buy.txId,

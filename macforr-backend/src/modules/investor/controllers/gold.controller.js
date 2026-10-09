@@ -97,6 +97,32 @@ const buyConfirm = asyncHandler(async (req, res) => {
   });
 });
 
+const startGoldBuyPayment = asyncHandler(async (req, res) => {
+  const data = await goldService.startGoldBuyPayment({
+    userId: req.user.id,
+    txId: parseId(req.params.txId, 'txId'),
+    payload: req.body || {},
+  });
+  res.json({
+    success: true,
+    message: data.message || 'Payment order created',
+    data,
+  });
+});
+
+const verifyGoldBuyPayment = asyncHandler(async (req, res) => {
+  const data = await goldService.verifyGoldBuyPayment({
+    userId: req.user.id,
+    txId: parseId(req.params.txId, 'txId'),
+    payload: req.body || {},
+  });
+  res.json({
+    success: true,
+    message: data.message || 'Payment verified',
+    data,
+  });
+});
+
 const buyStatus = asyncHandler(async (req, res) => {
   const data = await goldService.buyStatus({
     userId: req.user.id,
@@ -276,6 +302,8 @@ module.exports = {
   buyPrice,
   buyVerify,
   buyConfirm,
+  startGoldBuyPayment,
+  verifyGoldBuyPayment,
   buyStatus,
   invoice,
   sellPrice,

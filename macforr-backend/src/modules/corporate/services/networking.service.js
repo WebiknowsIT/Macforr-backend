@@ -23,6 +23,7 @@ const {
   toStoredUploadPath,
 } = require('../../../shared/middlewares/upload.middleware');
 const communitiesService = require('./communities.service');
+const paymentsService = require('../../../shared/services/payments.service');
 const {
   applyDiscoverableBusinessFilter,
   businessVerifiedSelectSql,
@@ -1409,6 +1410,20 @@ async function createReelCampaign({ userId, payload, file, req }) {
     );
   }
 
+  const unpaidCampaign = await db('reels')
+    .where({ corporate_id: corporate.id, status: 'pending_payment' })
+    .whereNull('deleted_at')
+    .andWhere(function publicScopeOnly() {
+      this.whereNull('visibility_scope').orWhere('visibility_scope', 'public');
+    })
+    .first();
+  if (unpaidCampaign) {
+    throw new AppError(
+      'You have a reel waiting for payment. Complete payment or delete it before creating another.',
+      409
+    );
+  }
+
   const description = parseDescription(payload?.description);
   const businessType = parseBusinessTypeTarget(payload?.businessType);
   const industryId = parseOptionalFk(payload?.categoryId || payload?.industryId, 'categoryId');
@@ -1443,7 +1458,7 @@ async function createReelCampaign({ userId, payload, file, req }) {
         description,
         source: 'corporate',
         sponsored: true,
-        status: 'active',
+        status: 'pending_payment',
         visibility_scope: 'public',
         community_id: null,
         business_type: businessType,
@@ -1459,17 +1474,30 @@ async function createReelCampaign({ userId, payload, file, req }) {
         platform_fee: estimate.payment.platformFee,
         gst_amount: estimate.payment.gstAmount,
         payable_amount: estimate.payment.totalPayable,
-        paid_amount: estimate.payment.totalPayable,
-        payment_status: 'paid',
-        paid_at: trx.fn.now(),
+        paid_amount: 0,
+        payment_status: 'pending',
+        paid_at: null,
+        rank: null,
         created_by: userId,
         updated_by: userId,
       })
       .returning(['id']);
 
-    await recalculateActiveReelCampaignRanks(trx);
-
     return { reelId: reel.id };
+  });
+
+  const checkout = await paymentsService.createPaymentCheckout({
+    userId,
+    purpose: 'reel_campaign',
+    referenceId: String(created.reelId),
+    amountRupees: estimate.payment.totalPayable,
+    receipt: `reel_${created.reelId}`,
+    notes: { purpose: 'reel_campaign', reelId: String(created.reelId), action: 'activate' },
+    meta: {
+      action: 'activate',
+      reelId: created.reelId,
+      payableAmount: estimate.payment.totalPayable,
+    },
   });
 
   const details = await getMyReelCampaign({
@@ -1479,7 +1507,9 @@ async function createReelCampaign({ userId, payload, file, req }) {
 
   return {
     ...details,
-    message: 'Campaign activated successfully',
+    payment: checkout,
+    amountDue: estimate.payment.totalPayable,
+    message: 'Campaign saved. Complete payment to activate it.',
   };
 }
 
@@ -1647,6 +1677,8 @@ async function updateCampaignBid({ userId, campaignId, payload, file, req }) {
       durationChanged ||
       (isFirstPublicActivation && (hasBudgetUpdate || hasDurationUpdate));
 
+  let pendingPublicBid = null;
+
   if (applyBidUpdate) {
     if (effectiveIsCommunity) {
       const estimate = buildEstimate({
@@ -1666,20 +1698,44 @@ async function updateCampaignBid({ userId, campaignId, payload, file, req }) {
       const alreadyPaid = money(existing.paid_amount);
       amountDue = money(Math.max(0, estimate.payment.totalPayable - alreadyPaid));
 
-      Object.assign(patch, {
-        daily_budget: estimate.dailyBudget,
-        duration_days: estimate.durationDays,
-        starts_on: existing.starts_on || estimate.startsOn,
-        ends_on: estimate.endsOn,
-        total_amount: estimate.totalAmount,
-        platform_fee: estimate.payment.platformFee,
-        gst_amount: estimate.payment.gstAmount,
-        payable_amount: estimate.payment.totalPayable,
-        paid_amount: money(alreadyPaid + amountDue),
-        payment_status: 'paid',
-        paid_at: db.fn.now(),
-      });
+      if (amountDue <= 0) {
+        Object.assign(patch, {
+          daily_budget: estimate.dailyBudget,
+          duration_days: estimate.durationDays,
+          starts_on: existing.starts_on || estimate.startsOn,
+          ends_on: estimate.endsOn,
+          total_amount: estimate.totalAmount,
+          platform_fee: estimate.payment.platformFee,
+          gst_amount: estimate.payment.gstAmount,
+          payable_amount: estimate.payment.totalPayable,
+          paid_amount: alreadyPaid,
+          payment_status: 'paid',
+        });
+      } else {
+        pendingPublicBid = {
+          dailyBudget: estimate.dailyBudget,
+          durationDays: estimate.durationDays,
+          startsOn: existing.starts_on || estimate.startsOn,
+          endsOn: estimate.endsOn,
+          totalAmount: estimate.totalAmount,
+          platformFee: estimate.payment.platformFee,
+          gstAmount: estimate.payment.gstAmount,
+          payableAmount: estimate.payment.totalPayable,
+          paidAmount: money(alreadyPaid + amountDue),
+          amountDue,
+        };
+        patch.payment_status = existing.payment_status === 'paid' ? 'paid' : 'pending';
+      }
     }
+  }
+
+  if (
+    !effectiveIsCommunity &&
+    currentScope === 'community' &&
+    existing.payment_status !== 'paid' &&
+    !pendingPublicBid
+  ) {
+    throw new AppError('dailyBudget is required to pay when switching this reel to public', 400);
   }
 
   if (hasDescription) {
@@ -1732,7 +1788,7 @@ async function updateCampaignBid({ userId, campaignId, payload, file, req }) {
 
   await db.transaction(async (trx) => {
     await trx('reels').where({ id }).update(patch);
-    if (!effectiveIsCommunity && applyBidUpdate) {
+    if (!effectiveIsCommunity && applyBidUpdate && !pendingPublicBid) {
       await recalculateActiveReelCampaignRanks(trx);
     } else if (hasVisibility && nextScope === 'community' && currentScope === 'public') {
       await recalculateActiveReelCampaignRanks(trx);
@@ -1740,13 +1796,31 @@ async function updateCampaignBid({ userId, campaignId, payload, file, req }) {
   });
 
   const details = await getMyReelCampaign({ userId, campaignId: id });
+
+  let payment = null;
+  if (pendingPublicBid) {
+    payment = await paymentsService.createPaymentCheckout({
+      userId,
+      purpose: 'reel_campaign',
+      referenceId: String(id),
+      amountRupees: pendingPublicBid.amountDue,
+      receipt: `reel_bid_${id}`,
+      notes: { purpose: 'reel_campaign', reelId: String(id), action: 'raise_bid' },
+      meta: {
+        action: 'raise_bid',
+        reelId: Number(id),
+        ...pendingPublicBid,
+      },
+    });
+  }
+
   return {
     ...details,
     amountDue,
-    message:
-      !effectiveIsCommunity && applyBidUpdate
-        ? 'Bid updated successfully'
-        : 'Campaign updated successfully',
+    payment,
+    message: pendingPublicBid
+      ? 'Complete payment to update the bid'
+      : 'Campaign updated successfully',
   };
 }
 
@@ -1857,8 +1931,8 @@ async function deleteReel({ userId, reelId }) {
     throw new AppError('Reel not found', 404);
   }
 
-  if (String(existing.status || '').toLowerCase() !== 'completed') {
-    throw new AppError('Only completed ads can be deleted from My Ads', 400);
+  if (!['completed', 'pending_payment'].includes(String(existing.status || '').toLowerCase())) {
+    throw new AppError('Only completed ads, or ads waiting for payment, can be deleted', 400);
   }
 
   await db('reels')
@@ -1870,6 +1944,10 @@ async function deleteReel({ userId, reelId }) {
       updated_by: userId,
       updated_at: db.fn.now(),
     });
+
+  await db('razorpay_payments')
+    .where({ purpose: 'reel_campaign', reference_id: String(id), status: 'created' })
+    .update({ status: 'cancelled', updated_at: db.fn.now() });
 
   return {
     id: String(id),
@@ -1916,6 +1994,116 @@ async function getReelPerformance({ userId, campaignId }) {
   };
 }
 
+async function fulfillReelPayment(payment) {
+  const meta = payment.meta || {};
+  const reelId = Number(meta.reelId || payment.reference_id);
+  const reel = await db('reels').where({ id: reelId }).whereNull('deleted_at').first();
+  if (!reel) {
+    throw new AppError('Reel campaign not found', 404);
+  }
+
+  if (meta.action === 'raise_bid') {
+    await db('reels')
+      .where({ id: reelId })
+      .update({
+        daily_budget: meta.dailyBudget,
+        duration_days: meta.durationDays,
+        starts_on: reel.starts_on || meta.startsOn,
+        ends_on: meta.endsOn,
+        total_amount: meta.totalAmount,
+        platform_fee: meta.platformFee,
+        gst_amount: meta.gstAmount,
+        payable_amount: meta.payableAmount,
+        paid_amount: meta.paidAmount,
+        payment_status: 'paid',
+        paid_at: db.fn.now(),
+        status: 'active',
+        visibility_scope: 'public',
+        updated_at: db.fn.now(),
+      });
+  } else {
+    await db('reels')
+      .where({ id: reelId })
+      .update({
+        status: 'active',
+        payment_status: 'paid',
+        paid_amount: meta.payableAmount || reel.payable_amount,
+        paid_at: db.fn.now(),
+        updated_at: db.fn.now(),
+      });
+  }
+
+  await recalculateActiveReelCampaignRanks();
+}
+
+async function startReelPayment({ userId, campaignId }) {
+  const { corporate } = await loadCorporateByUserId(userId);
+  const id = parsePositiveInt(campaignId, 'campaign id');
+  const reel = await db('reels')
+    .where({ id, corporate_id: corporate.id })
+    .whereNull('deleted_at')
+    .first();
+
+  if (!reel) {
+    throw new AppError('Reel campaign not found', 404);
+  }
+
+  if (reel.status === 'active' && reel.payment_status === 'paid') {
+    throw new AppError('This campaign is already paid. Raise the bid to pay the difference.', 400);
+  }
+
+  if (reel.status !== 'pending_payment') {
+    throw new AppError('This campaign is not waiting for payment', 400);
+  }
+
+  const checkout = await paymentsService.createPaymentCheckout({
+    userId,
+    purpose: 'reel_campaign',
+    referenceId: String(id),
+    amountRupees: money(reel.payable_amount),
+    receipt: `reel_${id}`,
+    notes: { purpose: 'reel_campaign', reelId: String(id), action: 'activate' },
+    meta: {
+      action: 'activate',
+      reelId: id,
+      payableAmount: money(reel.payable_amount),
+    },
+  });
+
+  const details = await getMyReelCampaign({ userId, campaignId: id });
+  return {
+    ...details,
+    payment: checkout,
+    amountDue: money(reel.payable_amount),
+    message: 'Complete payment to activate this campaign',
+  };
+}
+
+async function verifyReelPayment({ userId, campaignId, payload }) {
+  const { corporate } = await loadCorporateByUserId(userId);
+  const id = parsePositiveInt(campaignId, 'campaign id');
+  const reel = await db('reels')
+    .where({ id, corporate_id: corporate.id })
+    .whereNull('deleted_at')
+    .first();
+  if (!reel) {
+    throw new AppError('Reel campaign not found', 404);
+  }
+
+  await paymentsService.verifyCheckout({
+    userId,
+    orderId: payload?.razorpayOrderId || payload?.razorpay_order_id,
+    paymentId: payload?.razorpayPaymentId || payload?.razorpay_payment_id,
+    signature: payload?.razorpaySignature || payload?.razorpay_signature,
+  });
+
+  const details = await getMyReelCampaign({ userId, campaignId: id });
+  return {
+    ...details,
+    message: 'Payment captured and campaign updated',
+  };
+}
+
 module.exports = {
   createReelCampaign,
   deleteReel,
@@ -1936,5 +2124,8 @@ module.exports = {
   unsaveBusiness,
   unsaveReel,
   updateCampaignBid,
+  startReelPayment,
+  verifyReelPayment,
+  fulfillReelPayment,
   uploadReelCreative,
 };
