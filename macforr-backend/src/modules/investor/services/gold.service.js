@@ -410,27 +410,39 @@ async function buyVerify({ userId, payload = {} }) {
   return mappedVerify;
 }
 
-async function buyConfirm({ userId, payload = {} }) {
+async function executeBuyConfirm({ userId, txId, pinCode }) {
   const mapped = await requireMappedSafeGoldUser(userId);
-  const txId = toNumber(payload.txId ?? payload.tx_id);
-  if (!txId) {
+  const id = toNumber(txId);
+  if (!id) {
     throw new AppError('txId is required', 400);
   }
 
-  const pinCode = String(
-    payload.pincode || payload.pinCode || payload.pin_code || mapped.pin_code || ''
-  ).trim();
-  if (!pinCode || !/^\d{6}$/.test(pinCode)) {
+  const existing = await db('investor_gold_transactions')
+    .where({ user_id: userId, safegold_tx_id: id, type: 'buy' })
+    .whereNull('deleted_at')
+    .first();
+
+  if (existing?.status === 'confirmed') {
+    return {
+      safegoldUserId: mapped.safegold_user_id,
+      txId: id,
+      safegold: existing.confirm_response,
+      alreadyConfirmed: true,
+    };
+  }
+
+  const resolvedPin = String(pinCode || mapped.pin_code || '').trim();
+  if (!resolvedPin || !/^\d{6}$/.test(resolvedPin)) {
     throw new AppError('Valid 6-digit pincode is required', 400);
   }
 
   const response = await safegold.buyGoldConfirm(mapped.safegold_user_id, {
-    tx_id: txId,
-    pincode: pinCode,
+    tx_id: id,
+    pincode: resolvedPin,
   });
 
   await db('investor_gold_transactions')
-    .where({ user_id: userId, safegold_tx_id: txId, type: 'buy' })
+    .where({ user_id: userId, safegold_tx_id: id, type: 'buy' })
     .whereNull('deleted_at')
     .update({
       status: 'confirmed',
@@ -440,9 +452,152 @@ async function buyConfirm({ userId, payload = {} }) {
 
   return {
     safegoldUserId: mapped.safegold_user_id,
-    txId,
+    txId: id,
     safegold: response,
   };
+}
+
+async function buyConfirm({ userId, payload = {} }) {
+  const txId = toNumber(payload.txId ?? payload.tx_id);
+  if (!txId) {
+    throw new AppError('txId is required', 400);
+  }
+
+  const tx = await db('investor_gold_transactions')
+    .where({ user_id: userId, safegold_tx_id: txId, type: 'buy' })
+    .whereNull('deleted_at')
+    .first();
+  if (!tx) {
+    throw new AppError('Gold purchase not found', 404);
+  }
+  if (tx.status === 'confirmed') {
+    return executeBuyConfirm({ userId, txId, pinCode: payload.pincode || payload.pinCode });
+  }
+
+  const payment = await db('razorpay_payments')
+    .where({ purpose: 'gold_buy', reference_id: String(tx.id), status: 'paid' })
+    .orderBy('id', 'desc')
+    .first();
+  if (!payment) {
+    throw new AppError(
+      'Payment is required before confirming this gold purchase. Call POST /gold/buy/:txId/pay.',
+      402
+    );
+  }
+
+  return executeBuyConfirm({
+    userId,
+    txId,
+    pinCode: payload.pincode || payload.pinCode || payload.pin_code,
+  });
+}
+
+async function startGoldBuyPayment({ userId, txId, payload = {} }) {
+  const mapped = await requireMappedSafeGoldUser(userId);
+  const id = toNumber(txId);
+  if (!id) throw new AppError('Valid txId is required', 400);
+
+  const tx = await db('investor_gold_transactions')
+    .where({ user_id: userId, safegold_tx_id: id, type: 'buy' })
+    .whereNull('deleted_at')
+    .first();
+  if (!tx) {
+    throw new AppError('Gold purchase not found. Call buy verify first.', 404);
+  }
+  if (tx.status === 'confirmed') {
+    throw new AppError('This purchase is already confirmed', 400);
+  }
+  if (tx.status !== 'verified') {
+    throw new AppError('Verify the buy before paying', 400);
+  }
+
+  const pinCode = String(
+    payload.pincode || payload.pinCode || payload.pin_code || mapped.pin_code || ''
+  ).trim();
+  if (!pinCode || !/^\d{6}$/.test(pinCode)) {
+    throw new AppError('Valid 6-digit pincode is required', 400);
+  }
+
+  const paymentsService = require('../../../shared/services/payments.service');
+  const checkout = await paymentsService.createPaymentCheckout({
+    userId,
+    purpose: 'gold_buy',
+    referenceId: String(tx.id),
+    amountRupees: tx.price,
+    receipt: `gold_${tx.id}`,
+    notes: { purpose: 'gold_buy', txId: String(id) },
+    meta: {
+      txId: id,
+      userId,
+      pincode: pinCode,
+      buyPrice: Number(tx.price),
+    },
+  });
+
+  return {
+    txId: id,
+    localTxId: tx.id,
+    buyPrice: Number(tx.price),
+    payment: checkout,
+    message: 'Complete payment to confirm this gold purchase',
+  };
+}
+
+async function verifyGoldBuyPayment({ userId, txId, payload = {} }) {
+  const id = toNumber(txId);
+  const tx = await db('investor_gold_transactions')
+    .where({ user_id: userId, safegold_tx_id: id, type: 'buy' })
+    .whereNull('deleted_at')
+    .first();
+  if (!tx) {
+    throw new AppError('Gold purchase not found', 404);
+  }
+
+  const paymentsService = require('../../../shared/services/payments.service');
+  await paymentsService.verifyCheckout({
+    userId,
+    orderId: payload.razorpayOrderId || payload.razorpay_order_id,
+    paymentId: payload.razorpayPaymentId || payload.razorpay_payment_id,
+    signature: payload.razorpaySignature || payload.razorpay_signature,
+  });
+
+  const updated = await db('investor_gold_transactions')
+    .where({ id: tx.id })
+    .first();
+
+  return {
+    txId: id,
+    localTxId: tx.id,
+    status: updated?.status || null,
+    safegold: updated?.confirm_response || null,
+    message: 'Payment captured and gold purchase confirmed',
+  };
+}
+
+async function confirmVerifiedBuy({ userId, payload = {} }) {
+  return executeBuyConfirm({
+    userId,
+    txId: payload.txId ?? payload.tx_id,
+    pinCode: payload.pincode || payload.pinCode || payload.pin_code,
+  });
+}
+
+async function fulfillGoldPayment(payment) {
+  const meta = payment.meta || {};
+  const tx = await db('investor_gold_transactions')
+    .where({ id: payment.reference_id })
+    .whereNull('deleted_at')
+    .first();
+  if (!tx) {
+    throw new AppError('Gold purchase not found', 404);
+  }
+  if (tx.status === 'confirmed') return;
+
+  await executeBuyConfirm({
+    userId: tx.user_id,
+    txId: meta.txId || tx.safegold_tx_id,
+    pinCode: meta.pincode,
+  });
 }
 
 async function buyStatus({ userId, txId }) {
@@ -589,6 +744,10 @@ module.exports = {
   getSellPrice,
   buyVerify,
   buyConfirm,
+  confirmVerifiedBuy,
+  startGoldBuyPayment,
+  verifyGoldBuyPayment,
+  fulfillGoldPayment,
   buyStatus,
   getInvoice,
   sellVerify,

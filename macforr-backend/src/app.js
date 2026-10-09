@@ -17,7 +17,15 @@ app.use(
     credentials: true,
   })
 );
-app.use(express.json());
+app.use(
+  express.json({
+    verify(req, _res, buf) {
+      if (req.originalUrl && req.originalUrl.includes('/payments/razorpay/webhook')) {
+        req.rawBody = buf;
+      }
+    },
+  })
+);
 // Local / direct Express access
 app.use('/uploads', express.static(UPLOAD_ROOT));
 // Live (LiteSpeed proxies /api → Express, but not /uploads)

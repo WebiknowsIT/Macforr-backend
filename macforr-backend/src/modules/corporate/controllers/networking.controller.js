@@ -89,7 +89,34 @@ const updateCampaignBid = asyncHandler(async (req, res) => {
 
   res.json({
     success: true,
-    message: data.message || 'Bid updated successfully',
+    message: data.message || 'Campaign updated successfully',
+    data,
+  });
+});
+
+const startReelPayment = asyncHandler(async (req, res) => {
+  const data = await networkingService.startReelPayment({
+    userId: req.user.id,
+    campaignId: req.params.id,
+  });
+
+  res.json({
+    success: true,
+    message: data.message || 'Payment order created',
+    data,
+  });
+});
+
+const verifyReelPayment = asyncHandler(async (req, res) => {
+  const data = await networkingService.verifyReelPayment({
+    userId: req.user.id,
+    campaignId: req.params.id,
+    payload: req.body || {},
+  });
+
+  res.json({
+    success: true,
+    message: data.message || 'Payment verified',
     data,
   });
 });
@@ -281,5 +308,7 @@ module.exports = {
   unsaveBusiness,
   unsaveReel,
   updateCampaignBid,
+  startReelPayment,
+  verifyReelPayment,
   uploadReelCreative,
 };
