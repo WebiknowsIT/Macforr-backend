@@ -98,9 +98,6 @@ const startReelPayment = asyncHandler(async (req, res) => {
   const data = await networkingService.startReelPayment({
     userId: req.user.id,
     campaignId: req.params.id,
-    payload: req.body,
-    file: pickNetworkingReelFile(req) || req.file,
-    req,
   });
 
   res.json({

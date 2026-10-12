@@ -475,12 +475,7 @@ router.put(
   optionalNetworkingReelFile,
   networkingController.updateCampaignBid
 );
-router.post(
-  '/networking/reels/:id/pay',
-  ...corporateAccess,
-  optionalNetworkingReelFile,
-  networkingController.startReelPayment
-);
+router.post('/networking/reels/:id/pay', ...corporateAccess, networkingController.startReelPayment);
 router.post(
   '/networking/reels/:id/pay/verify',
   ...corporateAccess,
