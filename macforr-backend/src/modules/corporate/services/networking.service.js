@@ -100,21 +100,6 @@ function addDaysIso(isoDate, days) {
   return date.toISOString().slice(0, 10);
 }
 
-function withPaymentOrder(payload, checkout) {
-  if (!checkout?.orderId) return payload;
-  return {
-    ...payload,
-    orderId: checkout.orderId,
-    order_id: checkout.orderId,
-    key: checkout.key,
-    keyId: checkout.keyId,
-    razorpayOrderId: checkout.razorpayOrderId,
-    razorpayKeyId: checkout.razorpayKeyId,
-    amountPaise: checkout.amountPaise,
-    currency: checkout.currency,
-  };
-}
-
 function money(value) {
   return Number(Number(value || 0).toFixed(2));
 }
@@ -1520,15 +1505,12 @@ async function createReelCampaign({ userId, payload, file, req }) {
     campaignId: created.reelId,
   });
 
-  return withPaymentOrder(
-    {
-      ...details,
-      payment: checkout,
-      amountDue: estimate.payment.totalPayable,
-      message: 'Campaign saved. Complete payment to activate it.',
-    },
-    checkout
-  );
+  return {
+    ...details,
+    payment: checkout,
+    amountDue: estimate.payment.totalPayable,
+    message: 'Campaign saved. Complete payment to activate it.',
+  };
 }
 
 async function updateCampaignBid({ userId, campaignId, payload, file, req }) {
@@ -1877,19 +1859,16 @@ async function updateCampaignBid({ userId, campaignId, payload, file, req }) {
     });
   }
 
-  return withPaymentOrder(
-    {
-      ...details,
-      amountDue,
-      payment,
-      message: payment
-        ? awaitingPayment
-          ? 'Complete payment to post this campaign'
-          : 'Complete payment to update the bid'
-        : 'Campaign updated successfully',
-    },
-    payment
-  );
+  return {
+    ...details,
+    amountDue,
+    payment,
+    message: payment
+      ? awaitingPayment
+        ? 'Complete payment to post this campaign'
+        : 'Complete payment to update the bid'
+      : 'Campaign updated successfully',
+  };
 }
 
 function myCampaignsBaseQuery(corporateId) {
@@ -2104,34 +2083,7 @@ async function fulfillReelPayment(payment) {
   await recalculateActiveReelCampaignRanks();
 }
 
-function hasReelSubmitPayload(payload, file) {
-  if (file) return true;
-  if (!payload || typeof payload !== 'object') return false;
-  const keys = [
-    'description',
-    'businessType',
-    'categoryId',
-    'industryId',
-    'subcategoryId',
-    'subCategoryId',
-    'stateId',
-    'cityId',
-    'coverageId',
-    'dailyBudget',
-    'durationDays',
-    'visibilityScope',
-    'visibility',
-    'communityId',
-    'community_id',
-  ];
-  return keys.some((key) => Object.prototype.hasOwnProperty.call(payload, key));
-}
-
-async function startReelPayment({ userId, campaignId, payload, file, req }) {
-  if (hasReelSubmitPayload(payload, file)) {
-    return updateCampaignBid({ userId, campaignId, payload, file, req });
-  }
-
+async function startReelPayment({ userId, campaignId }) {
   const { corporate } = await loadCorporateByUserId(userId);
   const id = parsePositiveInt(campaignId, 'campaign id');
   const reel = await db('reels')
@@ -2144,13 +2096,7 @@ async function startReelPayment({ userId, campaignId, payload, file, req }) {
   }
 
   if (reel.status === 'active' && reel.payment_status === 'paid') {
-    const details = await getMyReelCampaign({ userId, campaignId: id });
-    return {
-      ...details,
-      payment: null,
-      amountDue: 0,
-      message: 'Campaign is already paid. No further payment is required.',
-    };
+    throw new AppError('This campaign is already paid. Raise the bid to pay the difference.', 400);
   }
 
   if (reel.status !== 'pending_payment') {
@@ -2172,15 +2118,12 @@ async function startReelPayment({ userId, campaignId, payload, file, req }) {
   });
 
   const details = await getMyReelCampaign({ userId, campaignId: id });
-  return withPaymentOrder(
-    {
-      ...details,
-      payment: checkout,
-      amountDue: money(reel.payable_amount),
-      message: 'Complete payment to activate this campaign',
-    },
-    checkout
-  );
+  return {
+    ...details,
+    payment: checkout,
+    amountDue: money(reel.payable_amount),
+    message: 'Complete payment to activate this campaign',
+  };
 }
 
 async function verifyReelPayment({ userId, campaignId, payload }) {
