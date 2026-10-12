@@ -2083,7 +2083,34 @@ async function fulfillReelPayment(payment) {
   await recalculateActiveReelCampaignRanks();
 }
 
-async function startReelPayment({ userId, campaignId }) {
+function hasReelSubmitPayload(payload, file) {
+  if (file) return true;
+  if (!payload || typeof payload !== 'object') return false;
+  const keys = [
+    'description',
+    'businessType',
+    'categoryId',
+    'industryId',
+    'subcategoryId',
+    'subCategoryId',
+    'stateId',
+    'cityId',
+    'coverageId',
+    'dailyBudget',
+    'durationDays',
+    'visibilityScope',
+    'visibility',
+    'communityId',
+    'community_id',
+  ];
+  return keys.some((key) => Object.prototype.hasOwnProperty.call(payload, key));
+}
+
+async function startReelPayment({ userId, campaignId, payload, file, req }) {
+  if (hasReelSubmitPayload(payload, file)) {
+    return updateCampaignBid({ userId, campaignId, payload, file, req });
+  }
+
   const { corporate } = await loadCorporateByUserId(userId);
   const id = parsePositiveInt(campaignId, 'campaign id');
   const reel = await db('reels')
@@ -2096,7 +2123,13 @@ async function startReelPayment({ userId, campaignId }) {
   }
 
   if (reel.status === 'active' && reel.payment_status === 'paid') {
-    throw new AppError('This campaign is already paid. Raise the bid to pay the difference.', 400);
+    const details = await getMyReelCampaign({ userId, campaignId: id });
+    return {
+      ...details,
+      payment: null,
+      amountDue: 0,
+      message: 'Campaign is already paid. No further payment is required.',
+    };
   }
 
   if (reel.status !== 'pending_payment') {

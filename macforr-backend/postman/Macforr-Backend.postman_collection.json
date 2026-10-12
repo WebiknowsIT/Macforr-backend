@@ -6920,7 +6920,7 @@
                     "method": "POST",
                     "header": [],
                     "url": "{{baseUrl}}/api/corporate/networking/reels/1/pay",
-                    "description": "Creates a new Razorpay order for a reel still in pending_payment. Create already returns an order; call this to retry. Bid increases return their own order from the bid update."
+                    "description": "One Pay & Submit call. Send the same form fields as create/bid. Pending reel: returns data.payment.razorpay for the full amount. Already paid, same dailyBudget and durationDays: saves the ad and payment is null. Already paid with a higher bid or longer duration: returns an order for the difference only. Empty body on a pending reel retries the payment order. Empty body on a paid reel returns success with payment null. Verify with POST .../pay/verify only when data.payment is present."
                   }
                 },
                 {
