@@ -20,20 +20,49 @@ function parseMeta(value) {
   }
 }
 
+function firstInsertedRow(inserted) {
+  if (!inserted) return null;
+  if (Array.isArray(inserted)) return inserted[0] || null;
+  return inserted;
+}
+
 function mapCheckout(row) {
+  if (!row?.razorpay_order_id) {
+    throw new AppError('Payment order details missing', 502);
+  }
+
+  const key = razorpay.keyId();
+  if (!key) {
+    throw new AppError('Razorpay key is not configured', 503);
+  }
+
+  const orderId = row.razorpay_order_id;
+  const amountPaise = Number(row.amount_paise);
+  const currency = row.currency || 'INR';
+
   return {
     paymentId: String(row.id),
     purpose: row.purpose,
     referenceId: row.reference_id,
     status: row.status,
-    amount: Number(row.amount_paise) / 100,
-    amountPaise: Number(row.amount_paise),
-    currency: row.currency || 'INR',
+    amount: amountPaise / 100,
+    amountPaise,
+    currency,
+    key,
+    keyId: key,
+    orderId,
+    order_id: orderId,
+    razorpayOrderId: orderId,
+    razorpayKeyId: key,
+    razorpay_order_id: orderId,
+    razorpay_key_id: key,
     razorpay: {
-      keyId: razorpay.keyId(),
-      orderId: row.razorpay_order_id,
-      amount: Number(row.amount_paise),
-      currency: row.currency || 'INR',
+      key,
+      keyId: key,
+      orderId,
+      order_id: orderId,
+      amount: amountPaise,
+      currency,
       mock: razorpay.isMockEnabled(),
     },
   };
@@ -75,8 +104,7 @@ async function createPaymentCheckout({
     })
     .returning('*');
 
-  const row = inserted?.[0];
-  return mapCheckout(row);
+  return mapCheckout(firstInsertedRow(inserted));
 }
 
 async function fulfillPayment(paymentRow) {
