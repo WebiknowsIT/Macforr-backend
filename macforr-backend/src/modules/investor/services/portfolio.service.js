@@ -110,13 +110,13 @@ async function loadUnlistedSharePositions(userId, req) {
 
   for (const row of rows) {
     const shareId = row.share_id ? Number(row.share_id) : null;
-    const key = shareId || `unknown:${row.company_name || row.share_name || 'holding'}`;
+    const key = shareId || `unknown:${row.share_name || row.company_name || 'holding'}`;
     const qty = Number(row.quantity || 0);
     const amount = Number(row.amount || 0);
     const existing = grouped.get(key) || {
       id: shareId,
       type: 'unlisted_shares',
-      name: row.company_name || row.share_name || 'Unlisted share',
+      name: row.share_name || row.company_name || 'Unlisted share',
       logoUrl: resolvePublicUploadUrl(row.logo_url, req),
       quantity: 0,
       investedRaw: 0,
