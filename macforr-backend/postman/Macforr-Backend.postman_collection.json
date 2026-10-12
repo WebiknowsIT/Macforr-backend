@@ -7031,7 +7031,7 @@
                       ]
                     },
                     "url": "{{baseUrl}}/api/corporate/networking/reels/1/bid",
-                    "description": "Edit an active reel. Ad fields can be updated without changing the bid. Raising dailyBudget or durationDays on a public reel returns data.payment.razorpay for the difference and applies the new bid only after payment is captured. Omit dailyBudget, or send the current value, to update the ad only. Videos max 2 minutes."
+                    "description": "Edit an active reel, or Pay & Submit a reel still in pending_payment. Ad fields can be updated without changing the bid. A pending_payment reel returns data.payment.razorpay for the full amount and stays unpaid until pay/verify or the webhook. Raising dailyBudget or durationDays on an already paid public reel returns an order for the difference only. Omit dailyBudget, or send the current value, to update a paid ad only. Videos max 2 minutes."
                   }
                 },
                 {

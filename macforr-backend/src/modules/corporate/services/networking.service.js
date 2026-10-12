@@ -1525,14 +1525,16 @@ async function updateCampaignBid({ userId, campaignId, payload, file, req }) {
     throw new AppError('Reel campaign not found', 404);
   }
 
-  if (existing.status !== 'active') {
+  const awaitingPayment = existing.status === 'pending_payment';
+
+  if (!awaitingPayment && existing.status !== 'active') {
     throw new AppError('Only an active campaign can be updated', 400);
   }
 
   const currentScope = existing.visibility_scope || 'public';
   const isCommunity = currentScope === 'community';
 
-  if (!isCommunity && existing.payment_status !== 'paid') {
+  if (!isCommunity && !awaitingPayment && existing.payment_status !== 'paid') {
     throw new AppError('Only an active paid campaign can be updated', 400);
   }
 
@@ -1605,6 +1607,9 @@ async function updateCampaignBid({ userId, campaignId, payload, file, req }) {
 
     await communitiesService.assertCommunityContentPublisher(corporate.id, communityId);
     patch.community_id = communityId;
+    if (awaitingPayment) {
+      patch.status = 'active';
+    }
 
     // Community reels are not sponsored-feed campaigns: drop payment/rank only.
     // Keep (or update) targeting + budget fields from the request.
@@ -1698,7 +1703,30 @@ async function updateCampaignBid({ userId, campaignId, payload, file, req }) {
       const alreadyPaid = money(existing.paid_amount);
       amountDue = money(Math.max(0, estimate.payment.totalPayable - alreadyPaid));
 
-      if (amountDue <= 0) {
+      if (awaitingPayment) {
+        Object.assign(patch, {
+          daily_budget: estimate.dailyBudget,
+          duration_days: estimate.durationDays,
+          starts_on: estimate.startsOn,
+          ends_on: estimate.endsOn,
+          total_amount: estimate.totalAmount,
+          platform_fee: estimate.payment.platformFee,
+          gst_amount: estimate.payment.gstAmount,
+          payable_amount: estimate.payment.totalPayable,
+          paid_amount: 0,
+          payment_status: 'pending',
+          status: 'pending_payment',
+          rank: null,
+        });
+        amountDue = estimate.payment.totalPayable;
+        pendingPublicBid = {
+          action: 'activate',
+          dailyBudget: estimate.dailyBudget,
+          durationDays: estimate.durationDays,
+          payableAmount: estimate.payment.totalPayable,
+          amountDue,
+        };
+      } else if (amountDue <= 0) {
         Object.assign(patch, {
           daily_budget: estimate.dailyBudget,
           duration_days: estimate.durationDays,
@@ -1799,17 +1827,34 @@ async function updateCampaignBid({ userId, campaignId, payload, file, req }) {
 
   let payment = null;
   if (pendingPublicBid) {
+    const action = pendingPublicBid.action || 'raise_bid';
     payment = await paymentsService.createPaymentCheckout({
       userId,
       purpose: 'reel_campaign',
       referenceId: String(id),
       amountRupees: pendingPublicBid.amountDue,
-      receipt: `reel_bid_${id}`,
-      notes: { purpose: 'reel_campaign', reelId: String(id), action: 'raise_bid' },
+      receipt: action === 'activate' ? `reel_${id}` : `reel_bid_${id}`,
+      notes: { purpose: 'reel_campaign', reelId: String(id), action },
       meta: {
-        action: 'raise_bid',
+        action,
         reelId: Number(id),
         ...pendingPublicBid,
+      },
+    });
+  } else if (awaitingPayment && !effectiveIsCommunity) {
+    const payable = money(existing.payable_amount);
+    amountDue = payable;
+    payment = await paymentsService.createPaymentCheckout({
+      userId,
+      purpose: 'reel_campaign',
+      referenceId: String(id),
+      amountRupees: payable,
+      receipt: `reel_${id}`,
+      notes: { purpose: 'reel_campaign', reelId: String(id), action: 'activate' },
+      meta: {
+        action: 'activate',
+        reelId: Number(id),
+        payableAmount: payable,
       },
     });
   }
@@ -1818,8 +1863,10 @@ async function updateCampaignBid({ userId, campaignId, payload, file, req }) {
     ...details,
     amountDue,
     payment,
-    message: pendingPublicBid
-      ? 'Complete payment to update the bid'
+    message: payment
+      ? awaitingPayment
+        ? 'Complete payment to post this campaign'
+        : 'Complete payment to update the bid'
       : 'Campaign updated successfully',
   };
 }
