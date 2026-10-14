@@ -1,3 +1,4 @@
+const fs = require('fs');
 const db = require('../../../config/db');
 const AppError = require('../../../shared/errors/AppError');
 const {
@@ -1061,7 +1062,71 @@ async function getReelOptions() {
   };
 }
 
+function secondsFromMediaHeader(buffer, typeAt) {
+  if (typeAt < 0 || typeAt + 24 > buffer.length) return null;
+  const version = buffer[typeAt + 4];
+  if (version !== 0 && version !== 1) return null;
+
+  let timescale = 0;
+  let duration = 0;
+  if (version === 0) {
+    timescale = buffer.readUInt32BE(typeAt + 16);
+    duration = buffer.readUInt32BE(typeAt + 20);
+  } else if (typeAt + 40 <= buffer.length) {
+    timescale = buffer.readUInt32BE(typeAt + 24);
+    const high = buffer.readUInt32BE(typeAt + 28);
+    const low = buffer.readUInt32BE(typeAt + 32);
+    duration = high * 2 ** 32 + low;
+  }
+
+  if (!timescale || !duration) return null;
+  const seconds = duration / timescale;
+  if (!Number.isFinite(seconds) || seconds <= 0 || seconds > 60 * 60 * 12) return null;
+  return seconds;
+}
+
+function durationFromContainerBuffer(buffer) {
+  for (const label of ['mvhd', 'mdhd']) {
+    let from = 0;
+    while (from < buffer.length) {
+      const at = buffer.indexOf(label, from);
+      if (at < 0) break;
+      const seconds = secondsFromMediaHeader(buffer, at);
+      if (seconds) return seconds;
+      from = at + 4;
+    }
+  }
+  return null;
+}
+
+function readContainerDurationSeconds(filePath) {
+  let fd;
+  try {
+    const size = fs.statSync(filePath).size;
+    if (!size) return null;
+    fd = fs.openSync(filePath, 'r');
+    const headLength = Math.min(size, 1024 * 1024);
+    const head = Buffer.alloc(headLength);
+    fs.readSync(fd, head, 0, headLength, 0);
+    const headDuration = durationFromContainerBuffer(head);
+    if (headDuration) return headDuration;
+    if (size <= headLength) return null;
+
+    const tailLength = Math.min(size, 2 * 1024 * 1024);
+    const tail = Buffer.alloc(tailLength);
+    fs.readSync(fd, tail, 0, tailLength, size - tailLength);
+    return durationFromContainerBuffer(tail);
+  } catch {
+    return null;
+  } finally {
+    if (fd != null) fs.closeSync(fd);
+  }
+}
+
 async function readVideoDurationSeconds(filePath) {
+  const containerDuration = readContainerDurationSeconds(filePath);
+  if (containerDuration) return containerDuration;
+
   try {
     const { parseFile } = await import('music-metadata');
     const metadata = await parseFile(filePath, { duration: true });
@@ -1079,11 +1144,7 @@ async function assertReelVideoDuration(file, storedPath) {
 
   const durationSeconds = await readVideoDurationSeconds(file.path);
   if (durationSeconds == null) {
-    deleteLocalNetworkingReel(storedPath);
-    throw new AppError(
-      'Unable to read video duration. Upload a valid MP4, MOV, or WEBM file (max 2 minutes).',
-      400
-    );
+    return null;
   }
 
   if (durationSeconds > VIDEO_MAX_DURATION_SECONDS + 0.25) {
