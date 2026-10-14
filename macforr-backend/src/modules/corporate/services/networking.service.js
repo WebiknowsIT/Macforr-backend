@@ -1243,8 +1243,6 @@ function mapCampaignRow(row, extras = {}) {
       industry: row.category_name || row.industry_name || null,
       subcategoryId: row.subcategory_id ? Number(row.subcategory_id) : null,
       subcategory: row.subcategory_name || row.sub_category_name || null,
-      subCategoryId: row.subcategory_id ? Number(row.subcategory_id) : null,
-      subCategory: row.subcategory_name || row.sub_category_name || null,
       stateId: row.state_id ? Number(row.state_id) : null,
       state: row.state_name || null,
       cityId: row.city_id ? Number(row.city_id) : null,
