@@ -17,6 +17,7 @@ const communitiesController = require('./controllers/communities.controller');
 const ordersController = require('./controllers/orders.controller');
 const profileController = require('./controllers/profile.controller');
 const announcementsController = require('./controllers/announcements.controller');
+const notificationsController = require('./controllers/notifications.controller');
 const { createDevicesController } = require('../auth/controllers/devices.controller');
 const {
   uploadOrderDocumentPdf,
@@ -352,6 +353,12 @@ router.post('/kyc/demat', ...corporateAccess, kycController.saveDematDetails);
 router.post('/kyc/submit', ...corporateAccess, kycController.submitKyc);
 
 router.get('/dashboard', ...corporateAccess, dashboardController.getDashboard);
+router.get('/notifications', ...corporateAccess, notificationsController.listNotifications);
+router.post(
+  '/notifications/dispatch',
+  ...corporateAccess,
+  notificationsController.dispatchNotifications
+);
 
 router.get('/announcements/categories', ...corporateAccess, announcementsController.listCategories);
 router.get('/announcements', ...corporateAccess, announcementsController.listAnnouncements);
