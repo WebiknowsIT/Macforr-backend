@@ -1,4 +1,5 @@
 const db = require('../../../config/db');
+const pushService = require('../../../shared/services/push.service');
 
 const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
@@ -63,7 +64,28 @@ async function insertNotification({ userId, type, referenceId, title, message, k
     })
     .returning('*');
 
-  return inserted?.[0] || null;
+  const row = inserted?.[0] || null;
+  if (row) {
+    pushService
+      .notifyUser({
+        userId,
+        title,
+        body: message,
+        data: {
+          kind,
+          type,
+          notificationId: String(row.id),
+          referenceId: referenceId != null ? String(referenceId) : '',
+          reelId: meta && meta.reelId != null ? String(meta.reelId) : '',
+          announcementId: meta && meta.announcementId != null ? String(meta.announcementId) : '',
+        },
+      })
+      .catch((error) => {
+        console.error('Push notification failed:', error.message);
+      });
+  }
+
+  return row;
 }
 
 async function dispatchReelExpiryReminders() {

@@ -32,9 +32,15 @@ async function start() {
     const { logAuthDevBypassWarning } = require('./shared/utils/authDevBypass');
     const { logSurepassMockWarning } = require('./shared/services/surepass.service');
     const { logSafeGoldMockWarning } = require('./shared/integrations/safegold/safegold.client');
+    const { logFirebaseWarning } = require('./shared/integrations/firebase/firebase.client');
+    const {
+      startNotificationDispatchScheduler,
+    } = require('./modules/corporate/services/notificationDispatch.scheduler');
     logAuthDevBypassWarning();
     logSurepassMockWarning();
     logSafeGoldMockWarning();
+    logFirebaseWarning();
+    startNotificationDispatchScheduler();
     console.log(`Server running on port ${PORT}`);
   });
 
