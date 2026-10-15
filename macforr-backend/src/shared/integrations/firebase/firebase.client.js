@@ -4,6 +4,7 @@ const path = require('path');
 let app = null;
 let initTried = false;
 let messaging = null;
+let initError = null;
 
 function loadServiceAccount() {
   const filePath = String(process.env.FIREBASE_SERVICE_ACCOUNT_PATH || '').trim();
@@ -37,28 +38,45 @@ function loadServiceAccount() {
   return null;
 }
 
-function getMessaging() {
+function getMessagingClient() {
   if (initTried) return messaging;
   initTried = true;
 
-  const serviceAccount = loadServiceAccount();
-  if (!serviceAccount) return null;
+  try {
+    const serviceAccount = loadServiceAccount();
+    if (!serviceAccount) return null;
 
-  const admin = require('firebase-admin');
-  app = admin.initializeApp({
-    credential: admin.credential.cert(serviceAccount),
-  });
-  messaging = admin.messaging(app);
-  return messaging;
+    if (!serviceAccount.private_key || !serviceAccount.client_email) {
+      initError = 'google.json is not a Firebase service account key. It must include private_key and client_email.';
+      console.warn(`Firebase push: ${initError}`);
+      return null;
+    }
+
+    const { initializeApp, cert } = require('firebase-admin/app');
+    const { getMessaging } = require('firebase-admin/messaging');
+    app = initializeApp({
+      credential: cert(serviceAccount),
+    });
+    messaging = getMessaging(app);
+    return messaging;
+  } catch (error) {
+    initError = error.message;
+    console.error('Firebase push init failed:', error.message);
+    return null;
+  }
 }
 
 function isConfigured() {
-  return Boolean(getMessaging());
+  return Boolean(getMessagingClient());
 }
 
 function logFirebaseWarning() {
   if (isConfigured()) {
     console.log('Firebase push: enabled');
+    return;
+  }
+  if (initError) {
+    console.warn(`Firebase push: disabled. ${initError} In-app notifications still save.`);
     return;
   }
   console.warn(
@@ -73,7 +91,7 @@ const INVALID_TOKEN_CODES = new Set([
 ]);
 
 async function sendMulticast({ tokens, title, body, data }) {
-  const client = getMessaging();
+  const client = getMessagingClient();
   if (!client || !tokens.length) {
     return { sent: 0, invalidTokens: [], skipped: true };
   }
