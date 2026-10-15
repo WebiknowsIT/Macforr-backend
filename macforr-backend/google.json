@@ -1,0 +1,48 @@
+{
+  "project_info": {
+    "project_number": "625730320037",
+    "firebase_url": "https://macforr-corporate-default-rtdb.firebaseio.com",
+    "project_id": "macforr-corporate",
+    "storage_bucket": "macforr-corporate.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:625730320037:android:fd054ced4793ee7f88ff4c",
+        "android_client_info": {
+          "package_name": "com.macforr.corporate"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "625730320037-iuuaafmud7ii5k0o88gaht3nl61ubv5c.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.macforr.corporate",
+            "certificate_hash": "032b873cf10dc893957bf49ae5f062b5dfdd1e86"
+          }
+        },
+        {
+          "client_id": "625730320037-ba5le3j5105idpnmhd86qvltkk1rn9f4.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAfv5H0Ged9TsdCDYlDGy56Tf84mBkx-Tk"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "625730320037-ba5le3j5105idpnmhd86qvltkk1rn9f4.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
