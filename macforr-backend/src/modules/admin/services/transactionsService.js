@@ -204,6 +204,18 @@ async function reviewPurchase({ transactionId, decision, remarks, actor, context
 
   await db('transactions').where({ id: transactionId }).update(updates);
 
+  if (decision === 'approve') {
+    try {
+      const investorNotifications = require('../../investor/services/notifications.service');
+      await investorNotifications.notifyUnlistedPurchaseApproved({
+        ...existing,
+        status,
+      });
+    } catch (error) {
+      console.error('Purchase approval notification failed:', error.message);
+    }
+  }
+
   await createAuditLog({
     userId: actor?.id || null,
     userRole: actor?.role || 'admin',

@@ -1,4 +1,5 @@
 const notificationsService = require('./notifications.service');
+const investorNotifications = require('../../investor/services/notifications.service');
 
 const DEFAULT_INTERVAL_MS = 30 * 60 * 1000;
 const MIN_INTERVAL_MS = 60 * 1000;
@@ -21,8 +22,10 @@ function startNotificationDispatchScheduler() {
     running = true;
     try {
       const data = await notificationsService.dispatchNotifications();
-      if (data.created) {
-        console.log(`Notification dispatch created ${data.created} reminder(s)`);
+      const kycReminders = await investorNotifications.dispatchKycReminders();
+      const created = data.created + kycReminders.length;
+      if (created) {
+        console.log(`Notification dispatch created ${created} reminder(s)`);
       }
     } catch (error) {
       console.error('Notification dispatch failed:', error.message);
