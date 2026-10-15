@@ -37,25 +37,78 @@ async function getInvestorProfile(userId) {
   return investor;
 }
 
+function mapShareTransaction(row) {
+  return {
+    id: row.id,
+    source: 'unlisted_share',
+    unlistedShareId: row.unlisted_share_id,
+    unlistedShareName: row.unlisted_share_name,
+    amount: Number(row.amount || 0),
+    price: row.price != null ? Number(row.price) : null,
+    quantity: row.quantity != null ? Number(row.quantity) : null,
+    goldAmount: null,
+    safegoldTxId: null,
+    type: row.type,
+    direction: row.direction,
+    status: row.status,
+    ...approvalFields(row.status),
+    referenceNo: row.reference_no,
+    remarks: row.remarks,
+    createdAt: row.created_at,
+  };
+}
+
+function mapGoldTransaction(row) {
+  const isSell = row.type === 'sell';
+  return {
+    id: row.id,
+    source: 'gold',
+    unlistedShareId: null,
+    unlistedShareName: 'Digital gold',
+    amount: Number(row.price || 0),
+    price: null,
+    quantity: null,
+    goldAmount: row.gold_amount != null ? Number(row.gold_amount) : null,
+    safegoldTxId: row.safegold_tx_id != null ? Number(row.safegold_tx_id) : null,
+    type: row.type,
+    direction: isSell ? 'credit' : 'debit',
+    status: row.status,
+    ...approvalFields(row.status),
+    referenceNo: null,
+    remarks: null,
+    createdAt: row.created_at,
+  };
+}
+
+function sortNewest(left, right) {
+  const leftTime = new Date(left.createdAt || 0).getTime();
+  const rightTime = new Date(right.createdAt || 0).getTime();
+  if (rightTime !== leftTime) return rightTime - leftTime;
+  return Number(right.id) - Number(left.id);
+}
+
 async function listInvestorTransactions({ userId, query }) {
   const page = Math.max(Number(query.page || 1), 1);
   const limit = Math.max(Number(query.limit || 10), 1);
   const status = String(query.status || '').trim();
   const offset = (page - 1) * limit;
 
-  let baseQuery = db('transactions as t')
+  let shareQuery = db('transactions as t')
     .leftJoin('unlisted_shares as a', 'a.id', 't.unlisted_share_id')
     .where('t.user_id', userId)
     .whereNull('t.deleted_at');
 
+  let goldQuery = db('investor_gold_transactions')
+    .where({ user_id: userId })
+    .whereNull('deleted_at');
+
   if (status) {
-    baseQuery = baseQuery.andWhere('t.status', status);
+    shareQuery = shareQuery.andWhere('t.status', status);
+    goldQuery = goldQuery.andWhere('status', status);
   }
 
-  const totalResult = await baseQuery.clone().count('* as count').first();
-  const rows = await baseQuery
-    .clone()
-    .select(
+  const [shareRows, goldRows] = await Promise.all([
+    shareQuery.select(
       't.id',
       't.unlisted_share_id',
       'a.name as unlisted_share_name',
@@ -68,31 +121,29 @@ async function listInvestorTransactions({ userId, query }) {
       't.reference_no',
       't.remarks',
       't.created_at'
-    )
-    .orderBy('t.id', 'desc')
-    .limit(limit)
-    .offset(offset);
+    ),
+    goldQuery.select(
+      'id',
+      'type',
+      'safegold_tx_id',
+      'gold_amount',
+      'price',
+      'status',
+      'created_at'
+    ),
+  ]);
+
+  const items = [
+    ...shareRows.map(mapShareTransaction),
+    ...goldRows.map(mapGoldTransaction),
+  ].sort(sortNewest);
 
   return {
-    items: rows.map((row) => ({
-      id: row.id,
-      unlistedShareId: row.unlisted_share_id,
-      unlistedShareName: row.unlisted_share_name,
-      amount: Number(row.amount || 0),
-      price: row.price != null ? Number(row.price) : null,
-      quantity: row.quantity != null ? Number(row.quantity) : null,
-      type: row.type,
-      direction: row.direction,
-      status: row.status,
-      ...approvalFields(row.status),
-      referenceNo: row.reference_no,
-      remarks: row.remarks,
-      createdAt: row.created_at,
-    })),
+    items: items.slice(offset, offset + limit),
     pagination: {
       page,
       limit,
-      total: Number(totalResult.count || 0),
+      total: items.length,
     },
   };
 }

@@ -11,6 +11,7 @@ const insightsController = require('./controllers/insights.controller');
 const transactionsController = require('./controllers/transactions.controller');
 const goldController = require('./controllers/gold.controller');
 const portfolioController = require('./controllers/portfolio.controller');
+const notificationsController = require('./controllers/notifications.controller');
 const { createDevicesController } = require('../auth/controllers/devices.controller');
 const {
   handleMulterUpload,
@@ -40,6 +41,7 @@ router.post('/refresh-token', investorAuthController.refreshToken);
 router.get('/profile', authMiddleware, profileController.getProfile);
 router.put('/profile/bank', authMiddleware, profileController.changeBankAccount);
 router.post('/logout', authMiddleware, investorAuthController.logout);
+router.get('/notifications', ...investorAccess, notificationsController.listNotifications);
 
 // Investor KYC (individual + company; flow from panType)
 router.post('/kyc/aadhaar/digilocker/webhook', kycController.digilockerWebhook);
