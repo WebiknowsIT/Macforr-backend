@@ -13,6 +13,7 @@ const goldController = require('./controllers/gold.controller');
 const portfolioController = require('./controllers/portfolio.controller');
 const notificationsController = require('./controllers/notifications.controller');
 const { createDevicesController } = require('../auth/controllers/devices.controller');
+const { createDeviceTokensController } = require('../auth/controllers/deviceTokens.controller');
 const {
   handleMulterUpload,
   uploadInvestorKycCml,
@@ -21,6 +22,7 @@ const {
 
 const router = express.Router();
 const devicesController = createDevicesController('investor');
+const deviceTokensController = createDeviceTokensController('investor');
 const investorAccess = [authMiddleware, roleMiddleware('investor')];
 
 router.post('/signup/phone', signupController.submitPhone);
@@ -82,6 +84,8 @@ router.post('/devices/register', authMiddleware, devicesController.register);
 router.get('/devices', authMiddleware, devicesController.list);
 router.put('/devices/:deviceId', authMiddleware, devicesController.update);
 router.delete('/devices/:deviceId', authMiddleware, devicesController.revoke);
+router.post('/device-tokens', ...investorAccess, deviceTokensController.save);
+router.delete('/device-tokens', ...investorAccess, deviceTokensController.remove);
 
 router.get('/portfolio', ...investorAccess, portfolioController.getPortfolio);
 router.get('/portfolio/detail', ...investorAccess, portfolioController.getPortfolioDetail);

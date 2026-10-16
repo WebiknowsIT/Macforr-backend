@@ -1,7 +1,6 @@
 const AppError = require('../../../shared/errors/AppError');
 const asyncHandler = require('../../../shared/utils/asyncHandler');
 const authService = require('../../auth/auth.service');
-const pushService = require('../../../shared/services/push.service');
 
 function buildRequestContext(req) {
   return {
@@ -32,7 +31,7 @@ const checkUserExists = asyncHandler(async (req, res) => {
 });
 
 const login = asyncHandler(async (req, res) => {
-  const { identifier, email, phone, mpin, fingerprint, pushToken } = req.body;
+  const { identifier, email, phone, mpin, fingerprint } = req.body;
   const loginIdentifier = identifier || email || phone;
   const isFingerprint = fingerprint === true || fingerprint === 'true' || fingerprint === 1 || fingerprint === '1';
 
@@ -50,13 +49,6 @@ const login = asyncHandler(async (req, res) => {
     fingerprint: isFingerprint,
     context: buildRequestContext(req),
   });
-
-  if (pushToken) {
-    data.push = await pushService.registerPushToken({
-      userId: data.user.id,
-      token: pushToken,
-    });
-  }
 
   res.json({
     success: true,
@@ -167,13 +159,6 @@ const logout = asyncHandler(async (req, res) => {
       revokeDevices: req.body?.revokeDevices === true,
     },
   });
-
-  if (req.body?.pushToken) {
-    await pushService.removePushToken({
-      userId: req.user.id,
-      token: req.body.pushToken,
-    });
-  }
 
   res.json({
     success: true,

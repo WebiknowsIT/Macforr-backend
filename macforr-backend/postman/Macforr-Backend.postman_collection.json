@@ -1936,6 +1936,62 @@
               }
             },
             {
+              "name": "Save FCM device token",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{investorAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"fcm_token\": \"FCM_DEVICE_TOKEN_HERE\",\n  \"platform\": \"android\",\n  \"device_id\": \"unique-device-id\"\n}"
+                },
+                "url": "{{baseUrl}}/api/investor/device-tokens",
+                "description": "Call after login once the app has an FCM token. app_type is investor from this URL. platform: android | ios | web. Call again whenever Firebase refreshes the token."
+              }
+            },
+            {
+              "name": "Remove FCM device token",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{investorAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"fcm_token\": \"FCM_DEVICE_TOKEN_HERE\"\n}"
+                },
+                "url": "{{baseUrl}}/api/investor/device-tokens",
+                "description": "Call before logout. Body may use fcm_token or device_id."
+              }
+            },
+            {
               "name": "Logout",
               "request": {
                 "auth": {
@@ -4317,6 +4373,62 @@
                   }
                 }
               ]
+            },
+            {
+              "name": "Save FCM device token",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{corporateAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"fcm_token\": \"FCM_DEVICE_TOKEN_HERE\",\n  \"platform\": \"android\",\n  \"device_id\": \"unique-device-id\"\n}"
+                },
+                "url": "{{baseUrl}}/api/corporate/device-tokens",
+                "description": "Call after login once the app has an FCM token. app_type is corporate from this URL. platform: android | ios | web. Call again whenever Firebase refreshes the token."
+              }
+            },
+            {
+              "name": "Remove FCM device token",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{corporateAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"fcm_token\": \"FCM_DEVICE_TOKEN_HERE\"\n}"
+                },
+                "url": "{{baseUrl}}/api/corporate/device-tokens",
+                "description": "Call before logout. Body may use fcm_token or device_id."
+              }
             },
             {
               "name": "Logout",

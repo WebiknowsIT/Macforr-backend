@@ -1,7 +1,6 @@
 const AppError = require('../../../shared/errors/AppError');
 const asyncHandler = require('../../../shared/utils/asyncHandler');
 const devicesService = require('../../auth/devices.service');
-const pushService = require('../../../shared/services/push.service');
 
 function buildRequestContext(req) {
   return {
@@ -109,7 +108,7 @@ function createDevicesController(expectedRole) {
   });
 
   const biometricLogin = asyncHandler(async (req, res) => {
-    const { deviceId, challenge, signature, refreshToken, pushToken } = req.body;
+    const { deviceId, challenge, signature, refreshToken } = req.body;
 
     if (!deviceId) {
       throw new AppError('deviceId is required', 400);
@@ -123,13 +122,6 @@ function createDevicesController(expectedRole) {
       refreshToken,
       context: buildRequestContext(req),
     });
-
-    if (pushToken) {
-      data.push = await pushService.registerPushToken({
-        userId: data.user.id,
-        token: pushToken,
-      });
-    }
 
     res.json({
       success: true,

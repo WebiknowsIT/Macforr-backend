@@ -69,6 +69,7 @@ async function insertNotification({ userId, type, referenceId, title, message, k
     pushService
       .notifyUser({
         userId,
+        appType: 'corporate',
         title,
         body: message,
         data: {

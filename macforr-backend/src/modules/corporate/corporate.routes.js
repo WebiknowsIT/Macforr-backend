@@ -19,6 +19,7 @@ const profileController = require('./controllers/profile.controller');
 const announcementsController = require('./controllers/announcements.controller');
 const notificationsController = require('./controllers/notifications.controller');
 const { createDevicesController } = require('../auth/controllers/devices.controller');
+const { createDeviceTokensController } = require('../auth/controllers/deviceTokens.controller');
 const {
   uploadOrderDocumentPdf,
   uploadCorporateProfileDocumentPdf,
@@ -45,6 +46,7 @@ const {
 const router = express.Router();
 const corporateAccess = [authMiddleware, roleMiddleware('corporate'), requireSignupComplete];
 const devicesController = createDevicesController('corporate');
+const deviceTokensController = createDeviceTokensController('corporate');
 
 function optionalOnboardingProfileFields(upload) {
   return (req, res, next) => {
@@ -136,6 +138,8 @@ router.post('/devices/register', authMiddleware, devicesController.register);
 router.get('/devices', authMiddleware, devicesController.list);
 router.put('/devices/:deviceId', authMiddleware, devicesController.update);
 router.delete('/devices/:deviceId', authMiddleware, devicesController.revoke);
+router.post('/device-tokens', ...corporateAccess, deviceTokensController.save);
+router.delete('/device-tokens', ...corporateAccess, deviceTokensController.remove);
 
 router.post('/onboarding/aadhaar/digilocker/webhook', onboardingController.digilockerWebhook);
 router.get('/onboarding/status', ...corporateAccess, onboardingController.getStatus);
