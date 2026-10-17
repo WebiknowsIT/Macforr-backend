@@ -107,6 +107,8 @@ router.get('/signup/status', signupTokenMiddleware, signupController.getSignupSt
 
 router.post('/check-user', corporateAuthController.checkUserExists);
 router.post('/login', corporateAuthController.login);
+router.post('/login/verify-device', corporateAuthController.verifyLoginDevice);
+router.post('/login/resend-device-otp', corporateAuthController.resendLoginDeviceOtp);
 router.post('/forgot-mpin', corporateAuthController.requestForgotMpinOtp);
 router.post('/forgot-mpin/verify-otp', corporateAuthController.verifyForgotMpinOtp);
 router.post('/forgot-mpin/reset', corporateAuthController.resetForgotMpin);

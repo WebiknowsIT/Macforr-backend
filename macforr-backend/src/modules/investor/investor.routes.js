@@ -36,6 +36,8 @@ router.get('/signup/status', signupTokenMiddleware, signupController.getSignupSt
 
 router.post('/check-user', investorAuthController.checkUserExists);
 router.post('/login', investorAuthController.login);
+router.post('/login/verify-device', investorAuthController.verifyLoginDevice);
+router.post('/login/resend-device-otp', investorAuthController.resendLoginDeviceOtp);
 router.post('/forgot-mpin', investorAuthController.requestForgotMpinOtp);
 router.post('/forgot-mpin/verify-otp', investorAuthController.verifyForgotMpinOtp);
 router.post('/forgot-mpin/reset', investorAuthController.resetForgotMpin);

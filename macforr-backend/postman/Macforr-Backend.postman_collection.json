@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "a1b2c3d4-macforr-backend",
     "name": "Macforr Backend API",
-    "description": "Macforr backend APIs (Postman Collection v2.1). Folders: Health, Admin, Investor, Corporate, Docs. Biometric: register device after login, then challenge+signature or refreshToken login. Download: GET {{baseUrl}}/api/investor/docs/postman Orders module: GET /api/corporate/orders (+ summary, detail, documents).",
+    "description": "Macforr backend APIs (Postman Collection v2.1). Folders: Health, Admin, Investor, Corporate, Docs. Login sends X-Device-Id; a new device verifies with an email OTP. Download: GET {{baseUrl}}/api/investor/docs/postman Orders module: GET /api/corporate/orders (+ summary, detail, documents).",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -83,11 +83,15 @@
       "value": "device-uuid-001"
     },
     {
-      "key": "biometricChallenge",
+      "key": "deviceName",
+      "value": "Postman on Windows"
+    },
+    {
+      "key": "investorDeviceVerificationToken",
       "value": ""
     },
     {
-      "key": "biometricSignature",
+      "key": "corporateDeviceVerificationToken",
       "value": ""
     },
     {
@@ -1829,6 +1833,18 @@
                   {
                     "key": "Content-Type",
                     "value": "application/json"
+                  },
+                  {
+                    "key": "X-Device-Id",
+                    "value": "{{deviceId}}"
+                  },
+                  {
+                    "key": "X-Device-Name",
+                    "value": "{{deviceName}}"
+                  },
+                  {
+                    "key": "X-Platform",
+                    "value": "web"
                   }
                 ],
                 "body": {
@@ -1836,7 +1852,47 @@
                   "raw": "{\n  \"identifier\": \"investor@example.com\",\n  \"mpin\": \"1234\",\n  \"fingerprint\": false\n}"
                 },
                 "url": "{{baseUrl}}/api/investor/login",
-                "description": "identifier = email OR mobile (+91 / 10-digit both accepted). Body: { identifier, mpin } or { identifier, fingerprint: true } (mpin may be null). Also accepts email or phone as aliases. Tests script saves investorAccessToken / investorRefreshToken."
+                "description": "identifier = email OR mobile (+91 / 10-digit both accepted). Body: { identifier, mpin } or { identifier, fingerprint: true } (mpin may be null). X-Device-Id is required (mobile device id, or a UUID kept in localStorage on web). First device on an account and already-verified devices get tokens. A new device gets data.verificationRequired=true and an email OTP; call Verify new device next. Tests script saves tokens or investorDeviceVerificationToken."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const json = pm.response.json();",
+                      "if (json?.data?.accessToken) pm.collectionVariables.set('investorAccessToken', json.data.accessToken);",
+                      "if (json?.data?.refreshToken) pm.collectionVariables.set('investorRefreshToken', json.data.refreshToken);",
+                      "if (json?.data?.verificationToken) pm.collectionVariables.set('investorDeviceVerificationToken', json.data.verificationToken);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Verify new device (OTP)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "X-Device-Id",
+                    "value": "{{deviceId}}"
+                  },
+                  {
+                    "key": "X-Device-Name",
+                    "value": "{{deviceName}}"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"verificationToken\": \"{{investorDeviceVerificationToken}}\",\n  \"otp\": \"123456\"\n}"
+                },
+                "url": "{{baseUrl}}/api/investor/login/verify-device",
+                "description": "Use when login returned verificationRequired=true. OTP is emailed (dev returns data.otp). Marks this device as trusted, notifies the user's other devices, and returns accessToken/refreshToken. 5 wrong attempts require a new OTP."
               },
               "event": [
                 {
@@ -1851,6 +1907,24 @@
                   }
                 }
               ]
+            },
+            {
+              "name": "Resend new device OTP",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"verificationToken\": \"{{investorDeviceVerificationToken}}\"\n}"
+                },
+                "url": "{{baseUrl}}/api/investor/login/resend-device-otp",
+                "description": "Sends a fresh OTP for the pending new-device login. Wait 30 seconds between requests."
+              }
             },
             {
               "name": "Forgot M-PIN — request OTP",
@@ -1926,13 +2000,18 @@
                   {
                     "key": "Content-Type",
                     "value": "application/json"
+                  },
+                  {
+                    "key": "X-Device-Id",
+                    "value": "{{deviceId}}"
                   }
                 ],
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"refreshToken\": \"{{investorRefreshToken}}\"\n}"
                 },
-                "url": "{{baseUrl}}/api/investor/refresh-token"
+                "url": "{{baseUrl}}/api/investor/refresh-token",
+                "description": "Send the same X-Device-Id used at login. A refresh token from another device is rejected."
               }
             },
             {
@@ -2016,166 +2095,8 @@
                   "raw": "{\n  \"refreshToken\": \"{{investorRefreshToken}}\",\n  \"revokeDevices\": false\n}"
                 },
                 "url": "{{baseUrl}}/api/investor/logout",
-                "description": "Requires Bearer accessToken. Body optional: refreshToken (recommended), revokeDevices=true to revoke biometric devices too."
+                "description": "Requires Bearer accessToken. Body optional: refreshToken (recommended), revokeDevices=true to remove all trusted devices (every device then needs an OTP again)."
               }
-            },
-            {
-              "name": "Biometric / Devices",
-              "item": [
-                {
-                  "name": "1. Register device (after login)",
-                  "request": {
-                    "method": "POST",
-                    "header": [
-                      {
-                        "key": "Content-Type",
-                        "value": "application/json"
-                      }
-                    ],
-                    "url": "{{baseUrl}}/api/investor/devices/register",
-                    "description": "Call after MPIN/OTP login. App generates keypair; private key stays in Keychain/Keystore behind biometrics. publicKey optional but required for challenge/signature login.",
-                    "auth": {
-                      "type": "bearer",
-                      "bearer": [
-                        {
-                          "key": "token",
-                          "value": "{{investorAccessToken}}",
-                          "type": "string"
-                        }
-                      ]
-                    },
-                    "body": {
-                      "mode": "raw",
-                      "raw": "{\n  \"deviceId\": \"{{deviceId}}\",\n  \"deviceName\": \"iPhone 15\",\n  \"platform\": \"ios\",\n  \"biometricEnabled\": true,\n  \"publicKey\": \"-----BEGIN PUBLIC KEY-----\\nREPLACE_WITH_DEVICE_PUBLIC_KEY\\n-----END PUBLIC KEY-----\"\n}"
-                    }
-                  }
-                },
-                {
-                  "name": "2. List devices",
-                  "request": {
-                    "method": "GET",
-                    "header": [],
-                    "url": "{{baseUrl}}/api/investor/devices",
-                    "description": "List active trusted devices for this user.",
-                    "auth": {
-                      "type": "bearer",
-                      "bearer": [
-                        {
-                          "key": "token",
-                          "value": "{{investorAccessToken}}",
-                          "type": "string"
-                        }
-                      ]
-                    }
-                  }
-                },
-                {
-                  "name": "3. Update device / toggle biometric",
-                  "request": {
-                    "method": "PUT",
-                    "header": [
-                      {
-                        "key": "Content-Type",
-                        "value": "application/json"
-                      }
-                    ],
-                    "url": "{{baseUrl}}/api/investor/devices/{{deviceId}}",
-                    "description": "Enable/disable biometric or update device metadata / publicKey.",
-                    "auth": {
-                      "type": "bearer",
-                      "bearer": [
-                        {
-                          "key": "token",
-                          "value": "{{investorAccessToken}}",
-                          "type": "string"
-                        }
-                      ]
-                    },
-                    "body": {
-                      "mode": "raw",
-                      "raw": "{\n  \"biometricEnabled\": true,\n  \"deviceName\": \"iPhone 15 Pro\"\n}"
-                    }
-                  }
-                },
-                {
-                  "name": "4. Create biometric challenge",
-                  "request": {
-                    "method": "POST",
-                    "header": [
-                      {
-                        "key": "Content-Type",
-                        "value": "application/json"
-                      }
-                    ],
-                    "url": "{{baseUrl}}/api/investor/devices/challenge",
-                    "description": "Public. Returns challenge (expires ~5m). App unlocks private key via Face ID/fingerprint and signs the challenge (base64 signature).",
-                    "body": {
-                      "mode": "raw",
-                      "raw": "{\n  \"deviceId\": \"{{deviceId}}\"\n}"
-                    }
-                  }
-                },
-                {
-                  "name": "5. Biometric login — challenge + signature",
-                  "request": {
-                    "method": "POST",
-                    "header": [
-                      {
-                        "key": "Content-Type",
-                        "value": "application/json"
-                      }
-                    ],
-                    "url": "{{baseUrl}}/api/investor/devices/biometric-login",
-                    "description": "Public. Preferred path when publicKey was registered. Returns accessToken, refreshToken, user, device.",
-                    "body": {
-                      "mode": "raw",
-                      "raw": "{\n  \"deviceId\": \"{{deviceId}}\",\n  \"challenge\": \"{{biometricChallenge}}\",\n  \"signature\": \"{{biometricSignature}}\"\n}"
-                    }
-                  }
-                },
-                {
-                  "name": "6. Biometric login — refreshToken fallback",
-                  "request": {
-                    "method": "POST",
-                    "header": [
-                      {
-                        "key": "Content-Type",
-                        "value": "application/json"
-                      }
-                    ],
-                    "url": "{{baseUrl}}/api/investor/devices/biometric-login",
-                    "description": "Public. App stores refreshToken in secure store locked by biometrics; after unlock call this. Same session response as refresh-token.",
-                    "body": {
-                      "mode": "raw",
-                      "raw": "{\n  \"deviceId\": \"{{deviceId}}\",\n  \"refreshToken\": \"{{investorRefreshToken}}\"\n}"
-                    }
-                  }
-                },
-                {
-                  "name": "7. Revoke device",
-                  "request": {
-                    "method": "DELETE",
-                    "header": [
-                      {
-                        "key": "Content-Type",
-                        "value": "application/json"
-                      }
-                    ],
-                    "url": "{{baseUrl}}/api/investor/devices/{{deviceId}}",
-                    "description": "Revoke trusted device / disable biometric for this deviceId.",
-                    "auth": {
-                      "type": "bearer",
-                      "bearer": [
-                        {
-                          "key": "token",
-                          "value": "{{investorAccessToken}}",
-                          "type": "string"
-                        }
-                      ]
-                    }
-                  }
-                }
-              ]
             }
           ]
         },
@@ -3988,6 +3909,18 @@
                   {
                     "key": "Content-Type",
                     "value": "application/json"
+                  },
+                  {
+                    "key": "X-Device-Id",
+                    "value": "{{deviceId}}"
+                  },
+                  {
+                    "key": "X-Device-Name",
+                    "value": "{{deviceName}}"
+                  },
+                  {
+                    "key": "X-Platform",
+                    "value": "web"
                   }
                 ],
                 "body": {
@@ -3995,7 +3928,47 @@
                   "raw": "{\n  \"identifier\": \"signupcorp@test.com\",\n  \"mpin\": \"5678\",\n  \"fingerprint\": false\n}"
                 },
                 "url": "{{baseUrl}}/api/corporate/login",
-                "description": "identifier = email OR mobile (+91 / 10-digit both accepted). Body: { identifier, mpin } or { identifier, fingerprint: true } (mpin may be null). Also accepts email or phone as aliases. Tests script saves corporateAccessToken / corporateRefreshToken."
+                "description": "identifier = email OR mobile (+91 / 10-digit both accepted). Body: { identifier, mpin } or { identifier, fingerprint: true } (mpin may be null). X-Device-Id is required (mobile device id, or a UUID kept in localStorage on web). First device on an account and already-verified devices get tokens. A new device gets data.verificationRequired=true and an email OTP; call Verify new device next. Tests script saves tokens or corporateDeviceVerificationToken."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const json = pm.response.json();",
+                      "if (json?.data?.accessToken) pm.collectionVariables.set('corporateAccessToken', json.data.accessToken);",
+                      "if (json?.data?.refreshToken) pm.collectionVariables.set('corporateRefreshToken', json.data.refreshToken);",
+                      "if (json?.data?.verificationToken) pm.collectionVariables.set('corporateDeviceVerificationToken', json.data.verificationToken);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Verify new device (OTP)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "X-Device-Id",
+                    "value": "{{deviceId}}"
+                  },
+                  {
+                    "key": "X-Device-Name",
+                    "value": "{{deviceName}}"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"verificationToken\": \"{{corporateDeviceVerificationToken}}\",\n  \"otp\": \"123456\"\n}"
+                },
+                "url": "{{baseUrl}}/api/corporate/login/verify-device",
+                "description": "Use when login returned verificationRequired=true. OTP is emailed (dev returns data.otp). Marks this device as trusted, notifies the user's other devices, and returns accessToken/refreshToken. 5 wrong attempts require a new OTP."
               },
               "event": [
                 {
@@ -4010,6 +3983,24 @@
                   }
                 }
               ]
+            },
+            {
+              "name": "Resend new device OTP",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"verificationToken\": \"{{corporateDeviceVerificationToken}}\"\n}"
+                },
+                "url": "{{baseUrl}}/api/corporate/login/resend-device-otp",
+                "description": "Sends a fresh OTP for the pending new-device login. Wait 30 seconds between requests."
+              }
             },
             {
               "name": "Forgot M-PIN — request OTP",
@@ -4085,6 +4076,10 @@
                   {
                     "key": "Content-Type",
                     "value": "application/json"
+                  },
+                  {
+                    "key": "X-Device-Id",
+                    "value": "{{deviceId}}"
                   }
                 ],
                 "body": {
@@ -4455,166 +4450,8 @@
                   "raw": "{\n  \"refreshToken\": \"{{corporateRefreshToken}}\",\n  \"revokeDevices\": false\n}"
                 },
                 "url": "{{baseUrl}}/api/corporate/logout",
-                "description": "Requires Bearer accessToken. Body optional: refreshToken (recommended), revokeDevices=true to revoke biometric devices too."
+                "description": "Requires Bearer accessToken. Body optional: refreshToken (recommended), revokeDevices=true to remove all trusted devices (every device then needs an OTP again)."
               }
-            },
-            {
-              "name": "Biometric / Devices",
-              "item": [
-                {
-                  "name": "1. Register device (after login)",
-                  "request": {
-                    "method": "POST",
-                    "header": [
-                      {
-                        "key": "Content-Type",
-                        "value": "application/json"
-                      }
-                    ],
-                    "url": "{{baseUrl}}/api/corporate/devices/register",
-                    "description": "Call after MPIN/OTP login. App generates keypair; private key stays in Keychain/Keystore behind biometrics. publicKey optional but required for challenge/signature login.",
-                    "auth": {
-                      "type": "bearer",
-                      "bearer": [
-                        {
-                          "key": "token",
-                          "value": "{{corporateAccessToken}}",
-                          "type": "string"
-                        }
-                      ]
-                    },
-                    "body": {
-                      "mode": "raw",
-                      "raw": "{\n  \"deviceId\": \"{{deviceId}}\",\n  \"deviceName\": \"iPhone 15\",\n  \"platform\": \"ios\",\n  \"biometricEnabled\": true,\n  \"publicKey\": \"-----BEGIN PUBLIC KEY-----\\nREPLACE_WITH_DEVICE_PUBLIC_KEY\\n-----END PUBLIC KEY-----\"\n}"
-                    }
-                  }
-                },
-                {
-                  "name": "2. List devices",
-                  "request": {
-                    "method": "GET",
-                    "header": [],
-                    "url": "{{baseUrl}}/api/corporate/devices",
-                    "description": "List active trusted devices for this user.",
-                    "auth": {
-                      "type": "bearer",
-                      "bearer": [
-                        {
-                          "key": "token",
-                          "value": "{{corporateAccessToken}}",
-                          "type": "string"
-                        }
-                      ]
-                    }
-                  }
-                },
-                {
-                  "name": "3. Update device / toggle biometric",
-                  "request": {
-                    "method": "PUT",
-                    "header": [
-                      {
-                        "key": "Content-Type",
-                        "value": "application/json"
-                      }
-                    ],
-                    "url": "{{baseUrl}}/api/corporate/devices/{{deviceId}}",
-                    "description": "Enable/disable biometric or update device metadata / publicKey.",
-                    "auth": {
-                      "type": "bearer",
-                      "bearer": [
-                        {
-                          "key": "token",
-                          "value": "{{corporateAccessToken}}",
-                          "type": "string"
-                        }
-                      ]
-                    },
-                    "body": {
-                      "mode": "raw",
-                      "raw": "{\n  \"biometricEnabled\": true,\n  \"deviceName\": \"iPhone 15 Pro\"\n}"
-                    }
-                  }
-                },
-                {
-                  "name": "4. Create biometric challenge",
-                  "request": {
-                    "method": "POST",
-                    "header": [
-                      {
-                        "key": "Content-Type",
-                        "value": "application/json"
-                      }
-                    ],
-                    "url": "{{baseUrl}}/api/corporate/devices/challenge",
-                    "description": "Public. Returns challenge (expires ~5m). App unlocks private key via Face ID/fingerprint and signs the challenge (base64 signature).",
-                    "body": {
-                      "mode": "raw",
-                      "raw": "{\n  \"deviceId\": \"{{deviceId}}\"\n}"
-                    }
-                  }
-                },
-                {
-                  "name": "5. Biometric login — challenge + signature",
-                  "request": {
-                    "method": "POST",
-                    "header": [
-                      {
-                        "key": "Content-Type",
-                        "value": "application/json"
-                      }
-                    ],
-                    "url": "{{baseUrl}}/api/corporate/devices/biometric-login",
-                    "description": "Public. Preferred path when publicKey was registered. Returns accessToken, refreshToken, user, device.",
-                    "body": {
-                      "mode": "raw",
-                      "raw": "{\n  \"deviceId\": \"{{deviceId}}\",\n  \"challenge\": \"{{biometricChallenge}}\",\n  \"signature\": \"{{biometricSignature}}\"\n}"
-                    }
-                  }
-                },
-                {
-                  "name": "6. Biometric login — refreshToken fallback",
-                  "request": {
-                    "method": "POST",
-                    "header": [
-                      {
-                        "key": "Content-Type",
-                        "value": "application/json"
-                      }
-                    ],
-                    "url": "{{baseUrl}}/api/corporate/devices/biometric-login",
-                    "description": "Public. App stores refreshToken in secure store locked by biometrics; after unlock call this. Same session response as refresh-token.",
-                    "body": {
-                      "mode": "raw",
-                      "raw": "{\n  \"deviceId\": \"{{deviceId}}\",\n  \"refreshToken\": \"{{corporateRefreshToken}}\"\n}"
-                    }
-                  }
-                },
-                {
-                  "name": "7. Revoke device",
-                  "request": {
-                    "method": "DELETE",
-                    "header": [
-                      {
-                        "key": "Content-Type",
-                        "value": "application/json"
-                      }
-                    ],
-                    "url": "{{baseUrl}}/api/corporate/devices/{{deviceId}}",
-                    "description": "Revoke trusted device / disable biometric for this deviceId.",
-                    "auth": {
-                      "type": "bearer",
-                      "bearer": [
-                        {
-                          "key": "token",
-                          "value": "{{corporateAccessToken}}",
-                          "type": "string"
-                        }
-                      ]
-                    }
-                  }
-                }
-              ]
             }
           ]
         },

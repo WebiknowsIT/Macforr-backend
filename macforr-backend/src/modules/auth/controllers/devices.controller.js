@@ -6,6 +6,7 @@ function buildRequestContext(req) {
   return {
     ipAddress: req.ip,
     userAgent: req.get('user-agent') || null,
+    deviceId: req.get('x-device-id') || req.body?.deviceId || null,
     deviceName: req.get('x-device-name') || req.body?.deviceName || null,
   };
 }

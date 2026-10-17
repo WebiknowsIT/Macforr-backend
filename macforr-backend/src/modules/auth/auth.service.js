@@ -10,6 +10,7 @@ const {
   findReferrerByCode,
 } = require('../../shared/services/referral.service');
 const emailService = require('../../shared/services/email.service');
+const deviceVerificationService = require('./deviceVerification.service');
 const { validateMpin, validateMpinPair } = require('../../shared/utils/mpin');
 const {
   isAuthDevBypassEnabled,
@@ -128,6 +129,7 @@ async function persistRefreshToken({ user, refreshToken, context }) {
       ? new Date(decodedRefreshToken.exp * 1000)
       : new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
     device_name: context.deviceName || null,
+    device_id: context.deviceId ? String(context.deviceId).trim().slice(0, 128) : null,
     ip_address: context.ipAddress || null,
     user_agent: context.userAgent || null,
   });
@@ -794,6 +796,12 @@ async function mpinLogin({ identifier, mpin, fingerprint = false, role, context 
   }
 
   const profile = await checkProfileStatus(user);
+
+  const deviceVerification = await deviceVerificationService.evaluateLoginDevice({ user, context });
+  if (deviceVerification) {
+    return deviceVerification;
+  }
+
   const session = await createSession(user, context, profile);
 
   await createAuditLog({
@@ -804,7 +812,7 @@ async function mpinLogin({ identifier, mpin, fingerprint = false, role, context 
     status: 'success',
     referenceId: user.id,
     referenceType: 'user',
-    meta: { loginType },
+    meta: { loginType, deviceId: context.deviceId || null },
     ipAddress: context.ipAddress,
     userAgent: context.userAgent,
   });
@@ -957,6 +965,11 @@ async function refreshSession({ refreshToken, context }) {
     throw new AppError('Invalid token', 401);
   }
 
+  const requestDeviceId = String(context.deviceId || '').trim();
+  if (storedToken.device_id && requestDeviceId && requestDeviceId !== storedToken.device_id) {
+    throw new AppError('Refresh token belongs to a different device', 401);
+  }
+
   const profile = await checkProfileStatus(user);
 
   await db('auth_refresh_tokens')
@@ -966,7 +979,15 @@ async function refreshSession({ refreshToken, context }) {
       updated_at: db.fn.now(),
     });
 
-  return createSession(user, context, profile);
+  return createSession(
+    user,
+    {
+      ...context,
+      deviceId: requestDeviceId || storedToken.device_id || null,
+      deviceName: context.deviceName || storedToken.device_name || null,
+    },
+    profile
+  );
 }
 
 async function logout({ user, context }) {
@@ -1025,6 +1046,10 @@ async function logout({ user, context }) {
           updated_at: db.fn.now(),
         });
     }
+  }
+
+  if (context.revokeDevices === true) {
+    await deviceVerificationService.revokeTrustedDevices(userId);
   }
 
   await createAuditLog({
