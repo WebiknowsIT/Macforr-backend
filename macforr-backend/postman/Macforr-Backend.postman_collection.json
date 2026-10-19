@@ -7962,6 +7962,39 @@
       ]
     },
     {
+      "name": "Notifications (test)",
+      "item": [
+        {
+          "name": "Send test FCM notification",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{corporateAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fcm_token\": \"FCM_DEVICE_TOKEN_HERE\",\n  \"title\": \"Order Update\",\n  \"message\": \"Your order is dispatched\",\n  \"description\": \"Order #test is ready for dispatch\"\n}"
+            },
+            "url": "{{baseUrl}}/api/notifications/send-fcm-notification",
+            "description": "Sends one push and returns Firebase's reply per token (messageId, or errorCode/errorMessage). Any logged-in corporate, investor, or admin token works. Omit fcm_token to send to every token saved for the logged-in user via /device-tokens. data.firebase.projectId must match the Firebase project in the app's google-services.json / GoogleService-Info.plist."
+          }
+        }
+      ]
+    },
+    {
       "name": "Docs",
       "item": [
         {

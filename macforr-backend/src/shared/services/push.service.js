@@ -129,7 +129,10 @@ async function notifyUser({ userId, title, body, data, appType }) {
     .whereNull('deleted_at');
 
   if (appType) {
-    query.andWhere({ app_type: normalizeAppType(appType) });
+    const cleanAppType = normalizeAppType(appType);
+    query.andWhere(function matchingApp() {
+      this.where({ app_type: cleanAppType }).orWhereNull('app_type');
+    });
   }
 
   const rows = await query.select('token');
@@ -158,8 +161,41 @@ async function notifyUser({ userId, title, body, data, appType }) {
   return result;
 }
 
+async function sendTestPush({ userId, token, title, body, description }) {
+  const firebaseStatus = firebase.getStatus();
+  const data = stringifyData({ kind: 'test', description });
+
+  let tokens;
+  if (token) {
+    tokens = [String(token).trim()];
+  } else {
+    const rows = await db('user_push_tokens')
+      .where({ user_id: userId })
+      .whereNull('deleted_at')
+      .select('token');
+    tokens = rows.map((row) => row.token).filter(Boolean);
+    if (!tokens.length) {
+      throw new AppError('No device token saved for this user. Call POST /device-tokens first, or pass fcm_token.', 404);
+    }
+  }
+
+  const results = [];
+  for (const item of tokens) {
+    const result = await firebase.sendToToken({ token: item, title, body, data });
+    results.push({ token: `${item.slice(0, 12)}…${item.slice(-6)}`, ...result });
+  }
+
+  return {
+    firebase: firebaseStatus,
+    sent: results.filter((item) => item.success).length,
+    failed: results.filter((item) => !item.success).length,
+    results,
+  };
+}
+
 module.exports = {
   registerPushToken,
   removePushToken,
   notifyUser,
+  sendTestPush,
 };
