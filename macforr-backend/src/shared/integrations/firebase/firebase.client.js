@@ -5,6 +5,7 @@ let app = null;
 let initTried = false;
 let messaging = null;
 let initError = null;
+let projectId = null;
 
 function loadServiceAccount() {
   const filePath = String(process.env.FIREBASE_SERVICE_ACCOUNT_PATH || '').trim();
@@ -58,6 +59,7 @@ function getMessagingClient() {
       credential: cert(serviceAccount),
     });
     messaging = getMessaging(app);
+    projectId = serviceAccount.project_id || null;
     return messaging;
   } catch (error) {
     initError = error.message;
@@ -128,8 +130,49 @@ async function sendMulticast({ tokens, title, body, data }) {
   };
 }
 
+function getStatus() {
+  const configured = isConfigured();
+  return {
+    configured,
+    projectId,
+    error: configured ? null : initError,
+  };
+}
+
+async function sendToToken({ token, title, body, data }) {
+  const client = getMessagingClient();
+  if (!client) {
+    return { success: false, errorCode: 'firebase/not-configured', errorMessage: initError || 'Firebase is not configured' };
+  }
+
+  try {
+    const messageId = await client.send({
+      token,
+      notification: { title, body },
+      data,
+      android: {
+        priority: 'high',
+        notification: { sound: 'default' },
+      },
+      apns: {
+        headers: { 'apns-priority': '10' },
+        payload: { aps: { sound: 'default' } },
+      },
+    });
+    return { success: true, messageId };
+  } catch (error) {
+    return {
+      success: false,
+      errorCode: error.code || null,
+      errorMessage: error.message,
+    };
+  }
+}
+
 module.exports = {
+  getStatus,
   isConfigured,
   logFirebaseWarning,
   sendMulticast,
+  sendToToken,
 };

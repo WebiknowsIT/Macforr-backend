@@ -4,6 +4,7 @@ const investorRoutes = require('../modules/investor/investor.routes');
 const corporateRoutes = require('../modules/corporate/corporate.routes');
 const docsRoutes = require('../modules/docs/docs.routes');
 const paymentsRoutes = require('../modules/payments/payments.routes');
+const notificationsRoutes = require('../modules/notifications/notifications.routes');
 const { UPLOAD_ROOT } = require('../shared/middlewares/upload.middleware');
 
 const router = express.Router();
@@ -17,6 +18,7 @@ router.use('/investor/docs', docsRoutes);
 router.use('/corporate/docs', docsRoutes);
 
 router.use('/payments', paymentsRoutes);
+router.use('/notifications', notificationsRoutes);
 router.use('/admin', adminRoutes);
 router.use('/investor', investorRoutes);
 router.use('/corporate', corporateRoutes);

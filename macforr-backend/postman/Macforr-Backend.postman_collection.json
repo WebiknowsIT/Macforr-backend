@@ -7962,6 +7962,32 @@
       ]
     },
     {
+      "name": "Notifications (test)",
+      "item": [
+        {
+          "name": "Send test FCM notification",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fcm_token\": \"FCM_DEVICE_TOKEN_HERE\",\n  \"title\": \"Order Update\",\n  \"message\": \"Your order is dispatched\",\n  \"description\": \"Order #test is ready for dispatch\"\n}"
+            },
+            "url": "{{baseUrl}}/api/notifications/send-fcm-notification",
+            "description": "No login needed. Sends one push to fcm_token and returns Firebase's reply (messageId, or errorCode/errorMessage). fcm_token, title and message are required. data.firebase.projectId must match the Firebase project in the app's google-services.json / GoogleService-Info.plist."
+          }
+        }
+      ]
+    },
+    {
       "name": "Docs",
       "item": [
         {
