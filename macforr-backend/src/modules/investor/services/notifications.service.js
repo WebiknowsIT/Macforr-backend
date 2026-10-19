@@ -49,6 +49,7 @@ async function createNotification({ userId, type, referenceId, title, message, k
   pushService
     .notifyUser({
       userId,
+      appType: 'investor',
       title,
       body: message,
       data: {

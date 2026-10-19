@@ -1,13 +1,15 @@
 const AppError = require('../../../shared/errors/AppError');
 const asyncHandler = require('../../../shared/utils/asyncHandler');
 const authService = require('../../auth/auth.service');
-const pushService = require('../../../shared/services/push.service');
+const deviceVerificationService = require('../../auth/deviceVerification.service');
 
 function buildRequestContext(req) {
   return {
     ipAddress: req.ip,
     userAgent: req.get('user-agent') || null,
-    deviceName: req.get('x-device-name') || null,
+    deviceId: req.get('x-device-id') || req.body?.deviceId || req.body?.device_id || null,
+    deviceName: req.get('x-device-name') || req.body?.deviceName || req.body?.device_name || null,
+    platform: req.get('x-platform') || req.body?.platform || null,
   };
 }
 
@@ -32,7 +34,7 @@ const checkUserExists = asyncHandler(async (req, res) => {
 });
 
 const login = asyncHandler(async (req, res) => {
-  const { identifier, email, phone, mpin, fingerprint, pushToken } = req.body;
+  const { identifier, email, phone, mpin, fingerprint } = req.body;
   const loginIdentifier = identifier || email || phone;
   const isFingerprint = fingerprint === true || fingerprint === 'true' || fingerprint === 1 || fingerprint === '1';
 
@@ -51,16 +53,39 @@ const login = asyncHandler(async (req, res) => {
     context: buildRequestContext(req),
   });
 
-  if (pushToken) {
-    data.push = await pushService.registerPushToken({
-      userId: data.user.id,
-      token: pushToken,
-    });
-  }
+  res.json({
+    success: true,
+    message: data.verificationRequired
+      ? 'Verify this device to continue. OTP sent to your email.'
+      : 'Login successful',
+    data,
+  });
+});
+
+const verifyLoginDevice = asyncHandler(async (req, res) => {
+  const data = await deviceVerificationService.verifyLoginDevice({
+    verificationToken: req.body?.verificationToken,
+    otp: req.body?.otp,
+    role: 'investor',
+    context: buildRequestContext(req),
+  });
 
   res.json({
     success: true,
-    message: 'Login successful',
+    message: 'Device verified. Login successful',
+    data,
+  });
+});
+
+const resendLoginDeviceOtp = asyncHandler(async (req, res) => {
+  const data = await deviceVerificationService.resendLoginDeviceOtp({
+    verificationToken: req.body?.verificationToken,
+    role: 'investor',
+  });
+
+  res.json({
+    success: true,
+    message: 'OTP sent to your email',
     data,
   });
 });
@@ -168,13 +193,6 @@ const logout = asyncHandler(async (req, res) => {
     },
   });
 
-  if (req.body?.pushToken) {
-    await pushService.removePushToken({
-      userId: req.user.id,
-      token: req.body.pushToken,
-    });
-  }
-
   res.json({
     success: true,
     message: 'Logout successful',
@@ -189,6 +207,8 @@ module.exports = {
   logout,
   refreshToken,
   requestForgotMpinOtp,
+  resendLoginDeviceOtp,
   resetForgotMpin,
   verifyForgotMpinOtp,
+  verifyLoginDevice,
 };
