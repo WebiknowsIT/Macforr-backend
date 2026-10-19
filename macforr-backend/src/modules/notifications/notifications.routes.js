@@ -1,5 +1,4 @@
 const express = require('express');
-const authMiddleware = require('../../shared/middlewares/auth.middleware');
 const asyncHandler = require('../../shared/utils/asyncHandler');
 const AppError = require('../../shared/errors/AppError');
 const pushService = require('../../shared/services/push.service');
@@ -7,16 +6,15 @@ const pushService = require('../../shared/services/push.service');
 const router = express.Router();
 
 /**
- * Test push: sends one FCM message and returns Firebase's result per token.
- * Omit fcm_token to send to every token saved for the logged-in user.
+ * Test push: sends one FCM message to fcm_token and returns Firebase's result.
  */
 router.post(
   '/send-fcm-notification',
-  authMiddleware,
   asyncHandler(async (req, res) => {
     const { fcm_token: fcmToken, title, message, description } = req.body || {};
 
     const errors = [];
+    if (!fcmToken) errors.push('fcm_token is required');
     if (!title) errors.push('title is required');
     if (!message) errors.push('message is required');
     if (errors.length) {
@@ -24,7 +22,7 @@ router.post(
     }
 
     const data = await pushService.sendTestPush({
-      userId: req.user.id,
+      userId: null,
       token: fcmToken,
       title: String(title),
       body: String(message),
