@@ -7623,7 +7623,7 @@
                     "method": "POST",
                     "header": [],
                     "url": "{{baseUrl}}/api/corporate/networking/communities/1/posts",
-                    "description": "Any community member can post text and/or an image/document attachment.",
+                    "description": "Community owner/admin posts text and/or an image/document attachment. Every other active member of this community gets a \"New community announcement\" in-app notification and push (kind community_announcement, data communityId + postId). The author is not notified.",
                     "body": {
                       "mode": "formdata",
                       "formdata": [

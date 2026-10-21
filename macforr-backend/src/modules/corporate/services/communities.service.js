@@ -1,5 +1,6 @@
 const db = require('../../../config/db');
 const AppError = require('../../../shared/errors/AppError');
+const notificationsService = require('./notifications.service');
 const {
   buildCommunityAttachmentUrl,
   buildCommunityImageUrl,
@@ -852,6 +853,16 @@ async function createPost({ userId, communityId, payload, file, req }) {
       attachment_size: attachmentSize,
     })
     .returning(['id']);
+
+  try {
+    await notificationsService.notifyCommunityPost({
+      corporate,
+      community,
+      post: { id: post.id, message },
+    });
+  } catch (error) {
+    console.error('Community post notification failed:', error.message);
+  }
 
   const memberCount = await countActiveMembers(community.id);
   const row = await db('networking_community_posts as p')

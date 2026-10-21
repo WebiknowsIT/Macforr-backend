@@ -78,7 +78,8 @@ async function insertNotification({ userId, type, referenceId, title, message, k
           notificationId: String(row.id),
           referenceId: referenceId != null ? String(referenceId) : '',
           reelId: meta && meta.reelId != null ? String(meta.reelId) : '',
-          announcementId: meta && meta.announcementId != null ? String(meta.announcementId) : '',
+          communityId: meta && meta.communityId != null ? String(meta.communityId) : '',
+          postId: meta && meta.postId != null ? String(meta.postId) : '',
         },
       })
       .catch((error) => {
@@ -144,47 +145,45 @@ async function dispatchReelExpiryReminders() {
   return created;
 }
 
-async function notifyCommunityAnnouncement({ corporate, announcement }) {
-  if (!corporate?.id || !announcement?.id) return [];
+function postPreview(message) {
+  const text = String(message || '').replace(/\s+/g, ' ').trim();
+  if (!text) return null;
+  return text.length > 80 ? `${text.slice(0, 77)}...` : text;
+}
 
-  const memberships = await db('networking_community_members')
-    .where({ corporate_id: corporate.id })
-    .whereNull('deleted_at')
-    .select('community_id');
-  const communityIds = memberships.map((row) => Number(row.community_id)).filter(Boolean);
-  if (!communityIds.length) return [];
-
-  const communities = await db('networking_communities')
-    .whereIn('id', communityIds)
-    .whereNull('deleted_at')
-    .select('id', 'name');
-  const communityName = communities.map((row) => row.name).filter(Boolean).join(', ') || 'your community';
+async function notifyCommunityPost({ corporate, community, post }) {
+  if (!corporate?.id || !community?.id || !post?.id) return [];
 
   const members = await db('networking_community_members as m')
     .join('corporates as c', 'c.id', 'm.corporate_id')
-    .whereIn('m.community_id', communityIds)
+    .where('m.community_id', community.id)
     .whereNull('m.deleted_at')
     .whereNull('c.deleted_at')
+    .where('c.status', 'active')
     .whereNot('m.corporate_id', corporate.id)
     .whereNotNull('c.user_id')
     .distinct('c.user_id');
 
   const companyName = corporate.company_name || 'A company';
-  const titleText = announcement.title || 'New announcement';
+  const communityName = community.name || 'your community';
+  const preview = postPreview(post.message);
+  const message = preview
+    ? `${companyName} posted in ${communityName}: "${preview}"`
+    : `${companyName} shared a file in ${communityName}.`;
   const created = [];
 
   for (const member of members) {
     const saved = await insertNotification({
       userId: member.user_id,
       type: 'announcement',
-      referenceId: announcement.id,
+      referenceId: post.id,
       title: 'New community announcement',
-      message: `${companyName} posted "${titleText}" in ${communityName}.`,
+      message,
       kind: KINDS.COMMUNITY_ANNOUNCEMENT,
       meta: {
-        announcementId: Number(announcement.id),
+        communityId: Number(community.id),
+        postId: Number(post.id),
         corporateId: Number(corporate.id),
-        communityIds,
       },
     });
     if (saved) created.push(mapNotification(saved));
@@ -216,6 +215,6 @@ async function dispatchNotifications() {
 module.exports = {
   KINDS,
   dispatchNotifications,
-  notifyCommunityAnnouncement,
+  notifyCommunityPost,
   listMyNotifications,
 };

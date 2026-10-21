@@ -1,6 +1,5 @@
 const db = require('../../../config/db');
 const AppError = require('../../../shared/errors/AppError');
-const notificationsService = require('./notifications.service');
 const {
   buildCorporateAnnouncementUrl,
   deleteLocalCorporateAnnouncement,
@@ -374,12 +373,6 @@ async function createAnnouncement({ userId, payload, files, req }) {
     });
 
     committed = true;
-    if (status === 'published') {
-      await notificationsService.notifyCommunityAnnouncement({
-        corporate,
-        announcement: created,
-      });
-    }
     return present(created, req);
   } catch (error) {
     if (!committed) discardUploadedFiles(files);
@@ -450,12 +443,6 @@ async function updateAnnouncement({ userId, announcementId, payload, files, req 
     });
 
     committed = true;
-    if (existing.status !== 'published' && nextStatus === 'published') {
-      await notificationsService.notifyCommunityAnnouncement({
-        corporate,
-        announcement: updated,
-      });
-    }
     return present(updated, req);
   } catch (error) {
     if (!committed) discardUploadedFiles(files);
@@ -485,12 +472,6 @@ async function publishAnnouncement({ userId, announcementId, req }) {
     });
 
   const row = await db('corporate_announcements').where({ id: existing.id }).first();
-  if (existing.status !== 'published') {
-    await notificationsService.notifyCommunityAnnouncement({
-      corporate,
-      announcement: row,
-    });
-  }
   return present(row, req);
 }
 
