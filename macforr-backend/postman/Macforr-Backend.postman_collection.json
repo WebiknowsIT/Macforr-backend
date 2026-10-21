@@ -6897,7 +6897,7 @@
                       "raw": "{\n  \"razorpayOrderId\": \"{{razorpayOrderId}}\",\n  \"razorpayPaymentId\": \"pay_mock_1\",\n  \"razorpaySignature\": \"mock\"\n}"
                     },
                     "url": "{{baseUrl}}/api/corporate/networking/reels/1/pay/verify",
-                    "description": "Captures the reel payment and activates the campaign, or applies a pending bid increase. RAZORPAY_MOCK=true accepts razorpaySignature mock. Live mode checks the Checkout signature and that Razorpay captured the payment. Webhook POST /api/payments/razorpay/webhook does the same."
+                    "description": "Captures the reel payment and activates the campaign, or applies a pending bid increase. RAZORPAY_MOCK=true accepts razorpaySignature mock. Live mode checks the Checkout signature and that Razorpay captured the payment. Webhook POST /api/corporate/payments/razorpay/webhook does the same (also served at /api/payments/razorpay/webhook locally)."
                   }
                 },
                 {
@@ -7981,8 +7981,8 @@
               "mode": "raw",
               "raw": "{\n  \"fcm_token\": \"FCM_DEVICE_TOKEN_HERE\",\n  \"title\": \"Order Update\",\n  \"message\": \"Your order is dispatched\",\n  \"description\": \"Order #test is ready for dispatch\"\n}"
             },
-            "url": "{{baseUrl}}/api/notifications/send-fcm-notification",
-            "description": "No login needed. Sends one push to fcm_token and returns Firebase's reply (messageId, or errorCode/errorMessage). fcm_token, title and message are required. data.firebase.projectId must match the Firebase project in the app's google-services.json / GoogleService-Info.plist."
+            "url": "{{baseUrl}}/api/corporate/notifications/send-fcm-notification",
+            "description": "No login needed. Same endpoint at /api/investor/notifications/send-fcm-notification and /api/notifications/send-fcm-notification (local only). Sends one push to fcm_token and returns Firebase's reply (messageId, or errorCode/errorMessage). fcm_token, title and message are required. data.firebase.projectId must match the Firebase project in the app's google-services.json / GoogleService-Info.plist."
           }
         }
       ]

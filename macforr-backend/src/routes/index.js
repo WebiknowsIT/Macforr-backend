@@ -18,7 +18,11 @@ router.use('/investor/docs', docsRoutes);
 router.use('/corporate/docs', docsRoutes);
 
 router.use('/payments', paymentsRoutes);
+router.use('/investor/payments', paymentsRoutes);
+router.use('/corporate/payments', paymentsRoutes);
 router.use('/notifications', notificationsRoutes);
+router.use('/investor/notifications', notificationsRoutes);
+router.use('/corporate/notifications', notificationsRoutes);
 router.use('/admin', adminRoutes);
 router.use('/investor', investorRoutes);
 router.use('/corporate', corporateRoutes);
