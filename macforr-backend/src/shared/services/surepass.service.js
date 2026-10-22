@@ -251,6 +251,11 @@ function stubPanComprehensive(panNumber, options = {}) {
     : MOCK_PAN_COMPREHENSIVE_COMPANY_PAYLOAD;
   const payload = JSON.parse(JSON.stringify(template));
   payload.data.pan_number = normalizedPan;
+  if (!isIndividual && normalizedPan) {
+    const mockCompanyName = `MOCK COMPANY ${normalizedPan} PRIVATE LIMITED`;
+    payload.data.full_name = mockCompanyName;
+    payload.data.full_name_split = ['', '', mockCompanyName];
+  }
   return withMockSource(parsePanComprehensive(payload, normalizedPan, options));
 }
 
@@ -562,6 +567,9 @@ function stubCompanyDetails(cin) {
   const payload = JSON.parse(JSON.stringify(MOCK_COMPANY_DETAILS_PAYLOAD));
   payload.data.company_id = cin;
   payload.data.details.company_info.cin = cin;
+  if (cin) {
+    payload.data.company_name = `MOCK COMPANY ${String(cin).trim().toUpperCase()} LIMITED`;
+  }
   return withMockSource(parseCompanyDetails(payload, cin));
 }
 
