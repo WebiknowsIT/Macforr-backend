@@ -7962,8 +7962,143 @@
       ]
     },
     {
-      "name": "Notifications (test)",
+      "name": "Notifications",
+      "description": "In-app notification inbox for corporate and investor, plus a test push. Read state: isRead + readAt. List returns unreadCount for the badge. Corporate kinds: new_reel_in_category (an ad went live in your category; community ads only reach that community's members), community_announcement, reel_expires_1_day, reel_expires_1_hour, new_device_login. Investor kinds: unlisted_purchase_approved, kyc_pending_reminder, new_device_login.",
       "item": [
+        {
+          "name": "Corporate",
+          "item": [
+            {
+              "name": "List notifications",
+              "request": {
+                "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{corporateAccessToken}}", "type": "string" }] },
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/api/corporate/notifications?page=1&limit=20&status=all",
+                "description": "Newest first. page starts at 1. limit default 20, max 100. status: all | unread | read. Response: items[], unreadCount, pagination { page, limit, total, totalPages, hasNextPage, hasPrevPage }. For infinite scroll, load page+1 while hasNextPage is true."
+              }
+            },
+            {
+              "name": "Unread count",
+              "request": {
+                "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{corporateAccessToken}}", "type": "string" }] },
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/api/corporate/notifications/unread-count",
+                "description": "For the bell badge. Returns data.unreadCount."
+              }
+            },
+            {
+              "name": "Get notification settings",
+              "request": {
+                "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{corporateAccessToken}}", "type": "string" }] },
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/api/corporate/notifications/settings",
+                "description": "Returns pushEnabled (master switch) and options[] { key, label, description, enabled, locked }. Everything is on until the user changes it. security_alerts is locked on."
+              }
+            },
+            {
+              "name": "Update notification settings",
+              "request": {
+                "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{corporateAccessToken}}", "type": "string" }] },
+                "method": "PUT",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": { "mode": "raw", "raw": "{\n  \"pushEnabled\": true,\n  \"options\": {\n    \"new_ads_in_category\": true,\n    \"community_announcements\": false,\n    \"ad_expiry_reminders\": true\n  }\n}" },
+                "url": "{{baseUrl}}/api/corporate/notifications/settings",
+                "description": "Send pushEnabled and/or any options to change; others stay as they are. Off means no phone push for that type; it still appears in the notifications list. pushEnabled=false stops all pushes except security alerts. Returns the full settings."
+              }
+            },
+            {
+              "name": "Mark as read / unread",
+              "request": {
+                "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{corporateAccessToken}}", "type": "string" }] },
+                "method": "PATCH",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": { "mode": "raw", "raw": "{\n  \"isRead\": true\n}" },
+                "url": "{{baseUrl}}/api/corporate/notifications/1/read",
+                "description": "Call when the user opens a notification (use notificationId from the push data or id from the list). Body optional; isRead defaults to true. Send isRead=false to mark it unread again. Returns the notification and the new unreadCount."
+              }
+            },
+            {
+              "name": "Mark all as read",
+              "request": {
+                "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{corporateAccessToken}}", "type": "string" }] },
+                "method": "PATCH",
+                "header": [],
+                "url": "{{baseUrl}}/api/corporate/notifications/read-all",
+                "description": "Marks every unread notification for this user as read. Returns markedRead and unreadCount 0."
+              }
+            }
+          ]
+        },
+        {
+          "name": "Investor",
+          "item": [
+            {
+              "name": "List notifications",
+              "request": {
+                "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{investorAccessToken}}", "type": "string" }] },
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/api/investor/notifications?page=1&limit=20&status=all",
+                "description": "Newest first. page starts at 1. limit default 20, max 100. status: all | unread | read. Response: items[], unreadCount, pagination { page, limit, total, totalPages, hasNextPage, hasPrevPage }. For infinite scroll, load page+1 while hasNextPage is true."
+              }
+            },
+            {
+              "name": "Unread count",
+              "request": {
+                "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{investorAccessToken}}", "type": "string" }] },
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/api/investor/notifications/unread-count",
+                "description": "For the bell badge. Returns data.unreadCount."
+              }
+            },
+            {
+              "name": "Get notification settings",
+              "request": {
+                "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{investorAccessToken}}", "type": "string" }] },
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/api/investor/notifications/settings",
+                "description": "Returns pushEnabled (master switch) and options[] { key, label, description, enabled, locked }. Everything is on until the user changes it. security_alerts is locked on."
+              }
+            },
+            {
+              "name": "Update notification settings",
+              "request": {
+                "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{investorAccessToken}}", "type": "string" }] },
+                "method": "PUT",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": { "mode": "raw", "raw": "{\n  \"pushEnabled\": true,\n  \"options\": {\n    \"purchase_updates\": true,\n    \"kyc_reminders\": false\n  }\n}" },
+                "url": "{{baseUrl}}/api/investor/notifications/settings",
+                "description": "Send pushEnabled and/or any options to change; others stay as they are. Off means no phone push for that type; it still appears in the notifications list. pushEnabled=false stops all pushes except security alerts. Returns the full settings."
+              }
+            },
+            {
+              "name": "Mark as read / unread",
+              "request": {
+                "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{investorAccessToken}}", "type": "string" }] },
+                "method": "PATCH",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": { "mode": "raw", "raw": "{\n  \"isRead\": true\n}" },
+                "url": "{{baseUrl}}/api/investor/notifications/1/read",
+                "description": "Call when the user opens a notification. Body optional; isRead defaults to true. Send isRead=false to mark it unread again. Returns the notification and the new unreadCount."
+              }
+            },
+            {
+              "name": "Mark all as read",
+              "request": {
+                "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{investorAccessToken}}", "type": "string" }] },
+                "method": "PATCH",
+                "header": [],
+                "url": "{{baseUrl}}/api/investor/notifications/read-all",
+                "description": "Marks every unread notification for this user as read. Returns markedRead and unreadCount 0."
+              }
+            }
+          ]
+        },
         {
           "name": "Send test FCM notification",
           "request": {

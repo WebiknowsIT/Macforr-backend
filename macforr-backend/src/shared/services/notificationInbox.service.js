@@ -1,0 +1,125 @@
+const db = require('../../config/db');
+const AppError = require('../errors/AppError');
+
+const DEFAULT_LIMIT = 20;
+const MAX_LIMIT = 100;
+
+function mapNotification(row) {
+  const meta = row.meta && typeof row.meta === 'object' ? row.meta : {};
+  return {
+    id: String(row.id),
+    type: row.type,
+    kind: meta.kind || null,
+    referenceId: row.reference_id != null ? String(row.reference_id) : null,
+    title: row.title,
+    message: row.message,
+    isRead: Boolean(row.is_read),
+    readAt: row.read_at || null,
+    meta,
+    createdAt: row.created_at,
+  };
+}
+
+function baseQuery(userId) {
+  return db('notifications').where({ user_id: userId }).whereNull('deleted_at');
+}
+
+function parseReadFilter(value) {
+  const status = String(value || '').trim().toLowerCase();
+  if (!status || status === 'all') return null;
+  if (status === 'unread') return false;
+  if (status === 'read') return true;
+  throw new AppError('status must be all, read, or unread', 400);
+}
+
+async function countUnread(userId) {
+  const row = await baseQuery(userId).where({ is_read: false }).count('* as count').first();
+  return Number(row?.count || 0);
+}
+
+async function listNotifications({ userId, query = {} }) {
+  const page = Math.max(Number(query.page) || 1, 1);
+  const limit = Math.min(Math.max(Number(query.limit) || DEFAULT_LIMIT, 1), MAX_LIMIT);
+  const isRead = parseReadFilter(query.status);
+
+  const filtered = baseQuery(userId);
+  if (isRead !== null) {
+    filtered.andWhere({ is_read: isRead });
+  }
+
+  const [totalRow, rows, unreadCount] = await Promise.all([
+    filtered.clone().count('* as count').first(),
+    filtered
+      .clone()
+      .orderBy('id', 'desc')
+      .limit(limit)
+      .offset((page - 1) * limit),
+    countUnread(userId),
+  ]);
+
+  const total = Number(totalRow?.count || 0);
+  const totalPages = Math.max(Math.ceil(total / limit), 1);
+
+  return {
+    items: rows.map(mapNotification),
+    unreadCount,
+    pagination: {
+      page,
+      limit,
+      total,
+      totalPages,
+      hasNextPage: page < totalPages,
+      hasPrevPage: page > 1,
+    },
+  };
+}
+
+async function setReadState({ userId, notificationId, isRead = true }) {
+  const id = Number(notificationId);
+  if (!Number.isInteger(id) || id <= 0) {
+    throw new AppError('Valid notification id is required', 400);
+  }
+
+  const existing = await baseQuery(userId).where({ id }).first();
+  if (!existing) {
+    throw new AppError('Notification not found', 404);
+  }
+
+  const read = isRead !== false;
+  const [updated] = await db('notifications')
+    .where({ id: existing.id })
+    .update({
+      is_read: read,
+      read_at: read ? existing.read_at || db.fn.now() : null,
+      updated_at: db.fn.now(),
+    })
+    .returning('*');
+
+  return {
+    notification: mapNotification(updated),
+    unreadCount: await countUnread(userId),
+  };
+}
+
+async function markAllRead({ userId }) {
+  const updated = await baseQuery(userId)
+    .where({ is_read: false })
+    .update({
+      is_read: true,
+      read_at: db.fn.now(),
+      updated_at: db.fn.now(),
+    });
+
+  return {
+    markedRead: Number(updated || 0),
+    unreadCount: 0,
+  };
+}
+
+module.exports = {
+  mapNotification,
+  countUnread,
+  listNotifications,
+  setReadState,
+  markAllRead,
+};

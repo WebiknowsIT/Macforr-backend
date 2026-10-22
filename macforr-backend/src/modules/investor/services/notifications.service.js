@@ -1,24 +1,10 @@
 const db = require('../../../config/db');
 const pushService = require('../../../shared/services/push.service');
+const { mapNotification } = require('../../../shared/services/notificationInbox.service');
 
 const KYC_KIND = 'kyc_pending_reminder';
 const PURCHASE_KIND = 'unlisted_purchase_approved';
 const SIGNUP_COMPLETED_STEP = 6;
-
-function mapNotification(row) {
-  const meta = row.meta && typeof row.meta === 'object' ? row.meta : {};
-  return {
-    id: String(row.id),
-    type: row.type,
-    kind: meta.kind || null,
-    referenceId: row.reference_id != null ? String(row.reference_id) : null,
-    title: row.title,
-    message: row.message,
-    isRead: Boolean(row.is_read),
-    meta,
-    createdAt: row.created_at,
-  };
-}
 
 function rupee(value) {
   const amount = Number(value || 0);
@@ -140,20 +126,7 @@ async function dispatchKycReminders() {
   return created;
 }
 
-async function listMyNotifications({ userId }) {
-  const rows = await db('notifications')
-    .where({ user_id: userId })
-    .whereNull('deleted_at')
-    .orderBy('id', 'desc')
-    .limit(50);
-
-  return {
-    items: rows.map(mapNotification),
-  };
-}
-
 module.exports = {
   notifyUnlistedPurchaseApproved,
   dispatchKycReminders,
-  listMyNotifications,
 };

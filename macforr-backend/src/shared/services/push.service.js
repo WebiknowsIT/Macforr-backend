@@ -1,6 +1,7 @@
 const db = require('../../config/db');
 const AppError = require('../errors/AppError');
 const firebase = require('../integrations/firebase/firebase.client');
+const notificationSettings = require('./notificationSettings.service');
 
 const PLATFORMS = new Set(['ios', 'android', 'web']);
 const APP_TYPES = new Set(['corporate', 'investor']);
@@ -124,6 +125,15 @@ async function removePushToken({ userId, token, deviceId, appType }) {
 }
 
 async function notifyUser({ userId, title, body, data, appType }) {
+  const allowed = await notificationSettings.isPushAllowed({
+    userId,
+    appType: appType ? normalizeAppType(appType) : null,
+    kind: data?.kind || null,
+  });
+  if (!allowed) {
+    return { sent: 0, skipped: true, reason: 'turned_off' };
+  }
+
   const query = db('user_push_tokens')
     .where({ user_id: userId })
     .whereNull('deleted_at');

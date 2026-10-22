@@ -1,5 +1,6 @@
 const db = require('../../../config/db');
 const pushService = require('../../../shared/services/push.service');
+const { mapNotification } = require('../../../shared/services/notificationInbox.service');
 
 const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
@@ -8,6 +9,7 @@ const KINDS = {
   REEL_1_DAY: 'reel_expires_1_day',
   REEL_1_HOUR: 'reel_expires_1_hour',
   COMMUNITY_ANNOUNCEMENT: 'community_announcement',
+  NEW_REEL_IN_CATEGORY: 'new_reel_in_category',
 };
 
 function endOfIstDay(value) {
@@ -19,21 +21,6 @@ function endOfIstDay(value) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(text)) return null;
   const endsAt = new Date(`${text}T23:59:59.999+05:30`);
   return Number.isNaN(endsAt.getTime()) ? null : endsAt;
-}
-
-function mapNotification(row) {
-  const meta = row.meta && typeof row.meta === 'object' ? row.meta : {};
-  return {
-    id: String(row.id),
-    type: row.type,
-    kind: meta.kind || null,
-    referenceId: row.reference_id != null ? String(row.reference_id) : null,
-    title: row.title,
-    message: row.message,
-    isRead: Boolean(row.is_read),
-    meta,
-    createdAt: row.created_at,
-  };
 }
 
 async function alreadySent({ userId, referenceId, kind }) {
@@ -192,16 +179,85 @@ async function notifyCommunityPost({ corporate, community, post }) {
   return created;
 }
 
-async function listMyNotifications({ userId }) {
-  const rows = await db('notifications')
-    .where({ user_id: userId })
-    .whereNull('deleted_at')
-    .orderBy('id', 'desc')
-    .limit(50);
+/**
+ * A live ad notifies companies in the ad's target category.
+ * Community ads only reach members of that community.
+ */
+async function notifyReelCategoryAudience(reelId) {
+  const reel = await db('reels as r')
+    .join('corporates as owner', 'owner.id', 'r.corporate_id')
+    .leftJoin('categories as cat', 'cat.id', 'r.category_id')
+    .where('r.id', reelId)
+    .whereNull('r.deleted_at')
+    .where('r.status', 'active')
+    .select(
+      'r.id',
+      'r.corporate_id',
+      'r.category_id',
+      'r.description',
+      'r.visibility_scope',
+      'r.community_id',
+      'owner.company_name',
+      'cat.name as category_name'
+    )
+    .first();
 
-  return {
-    items: rows.map(mapNotification),
-  };
+  if (!reel || !reel.category_id) return [];
+
+  const recipients = db('corporates as c')
+    .where('c.category_id', reel.category_id)
+    .whereNot('c.id', reel.corporate_id)
+    .whereNull('c.deleted_at')
+    .where('c.status', 'active')
+    .whereNotNull('c.user_id');
+
+  if (reel.visibility_scope === 'community') {
+    if (!reel.community_id) return [];
+    recipients.whereExists(function inCommunity() {
+      this.select(db.raw('1'))
+        .from('networking_community_members as m')
+        .whereRaw('m.corporate_id = c.id')
+        .where('m.community_id', reel.community_id)
+        .whereNull('m.deleted_at');
+    });
+  }
+
+  const users = await recipients.distinct('c.user_id');
+  const companyName = reel.company_name || 'A company';
+  const categoryName = reel.category_name || 'your category';
+  const preview = postPreview(reel.description);
+  const message = preview
+    ? `${companyName} posted a new ad in ${categoryName}: "${preview}"`
+    : `${companyName} posted a new ad in ${categoryName}.`;
+  const created = [];
+
+  for (const user of users) {
+    const saved = await insertNotification({
+      userId: user.user_id,
+      type: 'system',
+      referenceId: reel.id,
+      title: `New ad in ${categoryName}`,
+      message,
+      kind: KINDS.NEW_REEL_IN_CATEGORY,
+      meta: {
+        reelId: Number(reel.id),
+        categoryId: Number(reel.category_id),
+        corporateId: Number(reel.corporate_id),
+        communityId: reel.community_id ? Number(reel.community_id) : null,
+      },
+    });
+    if (saved) created.push(mapNotification(saved));
+  }
+
+  return created;
+}
+
+function queueReelCategoryAudience(reelId) {
+  setImmediate(() => {
+    notifyReelCategoryAudience(reelId).catch((error) => {
+      console.error('New ad category notification failed:', error.message);
+    });
+  });
 }
 
 async function dispatchNotifications() {
@@ -216,5 +272,6 @@ module.exports = {
   KINDS,
   dispatchNotifications,
   notifyCommunityPost,
-  listMyNotifications,
+  notifyReelCategoryAudience,
+  queueReelCategoryAudience,
 };

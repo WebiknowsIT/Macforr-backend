@@ -24,6 +24,7 @@ const {
   toStoredUploadPath,
 } = require('../../../shared/middlewares/upload.middleware');
 const communitiesService = require('./communities.service');
+const notificationsService = require('./notifications.service');
 const paymentsService = require('../../../shared/services/payments.service');
 const {
   applyDiscoverableBusinessFilter,
@@ -1413,6 +1414,8 @@ async function createCommunityOnlyReel({ userId, corporate, payload, storedPath,
     })
     .returning(['id']);
 
+  notificationsService.queueReelCategoryAudience(reel.id);
+
   const details = await getMyReelCampaign({
     userId,
     campaignId: reel.id,
@@ -1882,6 +1885,10 @@ async function updateCampaignBid({ userId, campaignId, payload, file, req }) {
     }
   });
 
+  if (patch.status === 'active' && existing.status !== 'active') {
+    notificationsService.queueReelCategoryAudience(id);
+  }
+
   const details = await getMyReelCampaign({ userId, campaignId: id });
 
   let payment = null;
@@ -2140,6 +2147,10 @@ async function fulfillReelPayment(payment) {
   }
 
   await recalculateActiveReelCampaignRanks();
+
+  if (meta.action !== 'raise_bid') {
+    notificationsService.queueReelCategoryAudience(reelId);
+  }
 }
 
 async function startReelPayment({ userId, campaignId }) {
