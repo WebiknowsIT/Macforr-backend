@@ -1,7 +1,7 @@
 const db = require('../../config/db');
 const AppError = require('../errors/AppError');
 
-const DEFAULT_LIMIT = 50;
+const DEFAULT_LIMIT = 20;
 const MAX_LIMIT = 100;
 
 function mapNotification(row) {
@@ -57,13 +57,19 @@ async function listNotifications({ userId, query = {} }) {
     countUnread(userId),
   ]);
 
+  const total = Number(totalRow?.count || 0);
+  const totalPages = Math.max(Math.ceil(total / limit), 1);
+
   return {
     items: rows.map(mapNotification),
     unreadCount,
     pagination: {
       page,
       limit,
-      total: Number(totalRow?.count || 0),
+      total,
+      totalPages,
+      hasNextPage: page < totalPages,
+      hasPrevPage: page > 1,
     },
   };
 }

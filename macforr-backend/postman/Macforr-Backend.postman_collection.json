@@ -7975,7 +7975,7 @@
                 "method": "GET",
                 "header": [],
                 "url": "{{baseUrl}}/api/corporate/notifications?page=1&limit=20&status=all",
-                "description": "Newest first. status: all | unread | read. Response: items[], unreadCount, pagination { page, limit, total }. limit max 100, default 50."
+                "description": "Newest first. page starts at 1. limit default 20, max 100. status: all | unread | read. Response: items[], unreadCount, pagination { page, limit, total, totalPages, hasNextPage, hasPrevPage }. For infinite scroll, load page+1 while hasNextPage is true."
               }
             },
             {
@@ -8042,7 +8042,7 @@
                 "method": "GET",
                 "header": [],
                 "url": "{{baseUrl}}/api/investor/notifications?page=1&limit=20&status=all",
-                "description": "Newest first. status: all | unread | read. Response: items[], unreadCount, pagination { page, limit, total }. limit max 100, default 50."
+                "description": "Newest first. page starts at 1. limit default 20, max 100. status: all | unread | read. Response: items[], unreadCount, pagination { page, limit, total, totalPages, hasNextPage, hasPrevPage }. For infinite scroll, load page+1 while hasNextPage is true."
               }
             },
             {
