@@ -11,7 +11,9 @@ const insightsController = require('./controllers/insights.controller');
 const transactionsController = require('./controllers/transactions.controller');
 const goldController = require('./controllers/gold.controller');
 const portfolioController = require('./controllers/portfolio.controller');
-const notificationsController = require('./controllers/notifications.controller');
+const {
+  createNotificationInboxController,
+} = require('../auth/controllers/notificationInbox.controller');
 const { createDevicesController } = require('../auth/controllers/devices.controller');
 const { createDeviceTokensController } = require('../auth/controllers/deviceTokens.controller');
 const {
@@ -23,6 +25,7 @@ const {
 const router = express.Router();
 const devicesController = createDevicesController('investor');
 const deviceTokensController = createDeviceTokensController('investor');
+const notificationInboxController = createNotificationInboxController();
 const investorAccess = [authMiddleware, roleMiddleware('investor')];
 
 router.post('/signup/phone', signupController.submitPhone);
@@ -45,7 +48,10 @@ router.post('/refresh-token', investorAuthController.refreshToken);
 router.get('/profile', authMiddleware, profileController.getProfile);
 router.put('/profile/bank', authMiddleware, profileController.changeBankAccount);
 router.post('/logout', authMiddleware, investorAuthController.logout);
-router.get('/notifications', ...investorAccess, notificationsController.listNotifications);
+router.get('/notifications', ...investorAccess, notificationInboxController.list);
+router.get('/notifications/unread-count', ...investorAccess, notificationInboxController.unreadCount);
+router.patch('/notifications/read-all', ...investorAccess, notificationInboxController.markAllRead);
+router.patch('/notifications/:id/read', ...investorAccess, notificationInboxController.markRead);
 
 // Investor KYC (individual + company; flow from panType)
 router.post('/kyc/aadhaar/digilocker/webhook', kycController.digilockerWebhook);

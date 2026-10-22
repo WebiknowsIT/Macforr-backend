@@ -1,5 +1,6 @@
 const db = require('../../../config/db');
 const pushService = require('../../../shared/services/push.service');
+const { mapNotification } = require('../../../shared/services/notificationInbox.service');
 
 const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
@@ -19,21 +20,6 @@ function endOfIstDay(value) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(text)) return null;
   const endsAt = new Date(`${text}T23:59:59.999+05:30`);
   return Number.isNaN(endsAt.getTime()) ? null : endsAt;
-}
-
-function mapNotification(row) {
-  const meta = row.meta && typeof row.meta === 'object' ? row.meta : {};
-  return {
-    id: String(row.id),
-    type: row.type,
-    kind: meta.kind || null,
-    referenceId: row.reference_id != null ? String(row.reference_id) : null,
-    title: row.title,
-    message: row.message,
-    isRead: Boolean(row.is_read),
-    meta,
-    createdAt: row.created_at,
-  };
 }
 
 async function alreadySent({ userId, referenceId, kind }) {
@@ -192,18 +178,6 @@ async function notifyCommunityPost({ corporate, community, post }) {
   return created;
 }
 
-async function listMyNotifications({ userId }) {
-  const rows = await db('notifications')
-    .where({ user_id: userId })
-    .whereNull('deleted_at')
-    .orderBy('id', 'desc')
-    .limit(50);
-
-  return {
-    items: rows.map(mapNotification),
-  };
-}
-
 async function dispatchNotifications() {
   const reelReminders = await dispatchReelExpiryReminders();
   return {
@@ -216,5 +190,4 @@ module.exports = {
   KINDS,
   dispatchNotifications,
   notifyCommunityPost,
-  listMyNotifications,
 };
