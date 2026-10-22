@@ -1845,6 +1845,7 @@ async function completeOrganizationDocuments({ userId, context }) {
     .where({ id: corporate.id })
     .update({
       kyc_step: nextStep,
+      is_profile_verified: true,
       updated_at: db.fn.now(),
     });
 
@@ -2695,12 +2696,14 @@ async function completeCompanyProfile({ userId, req, context }) {
   }
 
   const nextStep = Math.max(corporate.kyc_step, KYC_STEP.BANK_DEMAT);
-  await db('corporates')
-    .where({ id: corporate.id })
-    .update({
-      kyc_step: nextStep,
-      updated_at: db.fn.now(),
-    });
+  const corporateUpdate = {
+    kyc_step: nextStep,
+    updated_at: db.fn.now(),
+  };
+  if (isNriCorporate(corporate, meta)) {
+    corporateUpdate.is_profile_verified = true;
+  }
+  await db('corporates').where({ id: corporate.id }).update(corporateUpdate);
 
   await updateKycMeta(kycRequest.id, {
     companyProfileComplete: true,
