@@ -7963,7 +7963,7 @@
     },
     {
       "name": "Notifications",
-      "description": "In-app notification inbox for corporate and investor, plus a test push. Read state: isRead + readAt. List returns unreadCount for the badge.",
+      "description": "In-app notification inbox for corporate and investor, plus a test push. Read state: isRead + readAt. List returns unreadCount for the badge. Corporate kinds: new_reel_in_category (an ad went live in your category; community ads only reach that community's members), community_announcement, reel_expires_1_day, reel_expires_1_hour, new_device_login. Investor kinds: unlisted_purchase_approved, kyc_pending_reminder, new_device_login.",
       "item": [
         {
           "name": "Corporate",
