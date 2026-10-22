@@ -7989,6 +7989,27 @@
               }
             },
             {
+              "name": "Get notification settings",
+              "request": {
+                "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{corporateAccessToken}}", "type": "string" }] },
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/api/corporate/notifications/settings",
+                "description": "Returns pushEnabled (master switch) and options[] { key, label, description, enabled, locked }. Everything is on until the user changes it. security_alerts is locked on."
+              }
+            },
+            {
+              "name": "Update notification settings",
+              "request": {
+                "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{corporateAccessToken}}", "type": "string" }] },
+                "method": "PUT",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": { "mode": "raw", "raw": "{\n  \"pushEnabled\": true,\n  \"options\": {\n    \"new_ads_in_category\": true,\n    \"community_announcements\": false,\n    \"ad_expiry_reminders\": true\n  }\n}" },
+                "url": "{{baseUrl}}/api/corporate/notifications/settings",
+                "description": "Send pushEnabled and/or any options to change; others stay as they are. Off means no phone push for that type; it still appears in the notifications list. pushEnabled=false stops all pushes except security alerts. Returns the full settings."
+              }
+            },
+            {
               "name": "Mark as read / unread",
               "request": {
                 "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{corporateAccessToken}}", "type": "string" }] },
@@ -8032,6 +8053,27 @@
                 "header": [],
                 "url": "{{baseUrl}}/api/investor/notifications/unread-count",
                 "description": "For the bell badge. Returns data.unreadCount."
+              }
+            },
+            {
+              "name": "Get notification settings",
+              "request": {
+                "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{investorAccessToken}}", "type": "string" }] },
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/api/investor/notifications/settings",
+                "description": "Returns pushEnabled (master switch) and options[] { key, label, description, enabled, locked }. Everything is on until the user changes it. security_alerts is locked on."
+              }
+            },
+            {
+              "name": "Update notification settings",
+              "request": {
+                "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{investorAccessToken}}", "type": "string" }] },
+                "method": "PUT",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": { "mode": "raw", "raw": "{\n  \"pushEnabled\": true,\n  \"options\": {\n    \"purchase_updates\": true,\n    \"kyc_reminders\": false\n  }\n}" },
+                "url": "{{baseUrl}}/api/investor/notifications/settings",
+                "description": "Send pushEnabled and/or any options to change; others stay as they are. Off means no phone push for that type; it still appears in the notifications list. pushEnabled=false stops all pushes except security alerts. Returns the full settings."
               }
             },
             {

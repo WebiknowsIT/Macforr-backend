@@ -50,7 +50,7 @@ const router = express.Router();
 const corporateAccess = [authMiddleware, roleMiddleware('corporate'), requireSignupComplete];
 const devicesController = createDevicesController('corporate');
 const deviceTokensController = createDeviceTokensController('corporate');
-const notificationInboxController = createNotificationInboxController();
+const notificationInboxController = createNotificationInboxController('corporate');
 
 function optionalOnboardingProfileFields(upload) {
   return (req, res, next) => {
@@ -365,6 +365,8 @@ router.post('/kyc/submit', ...corporateAccess, kycController.submitKyc);
 router.get('/dashboard', ...corporateAccess, dashboardController.getDashboard);
 router.get('/notifications', ...corporateAccess, notificationInboxController.list);
 router.get('/notifications/unread-count', ...corporateAccess, notificationInboxController.unreadCount);
+router.get('/notifications/settings', ...corporateAccess, notificationInboxController.getSettings);
+router.put('/notifications/settings', ...corporateAccess, notificationInboxController.updateSettings);
 router.patch('/notifications/read-all', ...corporateAccess, notificationInboxController.markAllRead);
 router.patch('/notifications/:id/read', ...corporateAccess, notificationInboxController.markRead);
 router.post(

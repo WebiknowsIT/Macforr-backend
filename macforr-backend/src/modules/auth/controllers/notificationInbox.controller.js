@@ -1,5 +1,6 @@
 const asyncHandler = require('../../../shared/utils/asyncHandler');
 const inboxService = require('../../../shared/services/notificationInbox.service');
+const settingsService = require('../../../shared/services/notificationSettings.service');
 
 function readFlag(value) {
   if (value === undefined || value === null || value === '') return true;
@@ -7,7 +8,7 @@ function readFlag(value) {
   return true;
 }
 
-function createNotificationInboxController() {
+function createNotificationInboxController(appType) {
   const list = asyncHandler(async (req, res) => {
     const data = await inboxService.listNotifications({
       userId: req.user.id,
@@ -56,7 +57,31 @@ function createNotificationInboxController() {
     });
   });
 
-  return { list, unreadCount, markRead, markAllRead };
+  const getSettings = asyncHandler(async (req, res) => {
+    const data = await settingsService.getSettings({ userId: req.user.id, appType });
+
+    res.json({
+      success: true,
+      message: 'Notification settings fetched successfully',
+      data,
+    });
+  });
+
+  const updateSettings = asyncHandler(async (req, res) => {
+    const data = await settingsService.updateSettings({
+      userId: req.user.id,
+      appType,
+      payload: req.body || {},
+    });
+
+    res.json({
+      success: true,
+      message: 'Notification settings updated',
+      data,
+    });
+  });
+
+  return { list, unreadCount, markRead, markAllRead, getSettings, updateSettings };
 }
 
 module.exports = {
