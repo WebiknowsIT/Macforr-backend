@@ -4,6 +4,12 @@ const AppError = require('../errors/AppError');
 const OPTIONS = {
   corporate: [
     {
+      key: 'chat_messages',
+      label: 'Chat messages',
+      description: 'When another company sends you a chat message.',
+      kinds: ['chat_message'],
+    },
+    {
       key: 'new_ads_in_category',
       label: 'New ads in my category',
       description: 'When another company starts an ad in your business category.',

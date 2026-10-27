@@ -49,6 +49,7 @@ router.get('/profile', authMiddleware, profileController.getProfile);
 router.put('/profile/bank', authMiddleware, profileController.changeBankAccount);
 router.post('/logout', authMiddleware, investorAuthController.logout);
 router.get('/notifications', ...investorAccess, notificationInboxController.list);
+router.delete('/notifications', ...investorAccess, notificationInboxController.remove);
 router.get('/notifications/unread-count', ...investorAccess, notificationInboxController.unreadCount);
 router.get('/notifications/settings', ...investorAccess, notificationInboxController.getSettings);
 router.put('/notifications/settings', ...investorAccess, notificationInboxController.updateSettings);

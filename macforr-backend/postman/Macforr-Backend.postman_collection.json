@@ -8010,6 +8010,17 @@
               }
             },
             {
+              "name": "Chat message push (call after sending)",
+              "request": {
+                "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{corporateAccessToken}}", "type": "string" }] },
+                "method": "POST",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": { "mode": "raw", "raw": "{\n  \"conversationId\": \"148_202\",\n  \"messageId\": \"-NxExampleMessageKey\"\n}" },
+                "url": "{{baseUrl}}/api/corporate/chat/notify",
+                "description": "Call right after writing a message to Firebase Realtime Database at /chats/{conversationId}/messages/{messageId}. The server reads the message, checks senderId is the logged-in company (403 otherwise), takes sender name/logo/phone from our database, and pushes to the receiver's phones registered via /device-tokens. Respects the chat_messages setting. Push only, not added to the notifications list. data: kind chat_message, type chat, route (ChatScreen with sender details), conversationId, messageId, senderId, receiverId. Android channel chat_messages; grouped per conversation. Calling twice for one message sends once (reason already_notified)."
+              }
+            },
+            {
               "name": "Mark as read / unread",
               "request": {
                 "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{corporateAccessToken}}", "type": "string" }] },
@@ -8028,6 +8039,17 @@
                 "header": [],
                 "url": "{{baseUrl}}/api/corporate/notifications/read-all",
                 "description": "Marks every unread notification for this user as read. Returns markedRead and unreadCount 0."
+              }
+            },
+            {
+              "name": "Delete notifications",
+              "request": {
+                "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{corporateAccessToken}}", "type": "string" }] },
+                "method": "DELETE",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": { "mode": "raw", "raw": "{\n  \"notification_ids\": [31, 32, 45]\n}" },
+                "url": "{{baseUrl}}/api/corporate/notifications",
+                "description": "Deletes the logged-in user's notifications by id (up to 500). They leave the list and unread count. Ids that don't exist or belong to someone else are returned in notFoundIds. Response: deletedCount, deletedIds, notFoundIds, unreadCount."
               }
             }
           ]
@@ -8095,6 +8117,17 @@
                 "header": [],
                 "url": "{{baseUrl}}/api/investor/notifications/read-all",
                 "description": "Marks every unread notification for this user as read. Returns markedRead and unreadCount 0."
+              }
+            },
+            {
+              "name": "Delete notifications",
+              "request": {
+                "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{investorAccessToken}}", "type": "string" }] },
+                "method": "DELETE",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": { "mode": "raw", "raw": "{\n  \"notification_ids\": [31, 32, 45]\n}" },
+                "url": "{{baseUrl}}/api/investor/notifications",
+                "description": "Deletes the logged-in user's notifications by id (up to 500). They leave the list and unread count. Ids that don't exist or belong to someone else are returned in notFoundIds. Response: deletedCount, deletedIds, notFoundIds, unreadCount."
               }
             }
           ]
