@@ -55,8 +55,10 @@ function getMessagingClient() {
 
     const { initializeApp, cert } = require('firebase-admin/app');
     const { getMessaging } = require('firebase-admin/messaging');
+    const databaseURL = String(process.env.FIREBASE_DATABASE_URL || '').trim();
     app = initializeApp({
       credential: cert(serviceAccount),
+      ...(databaseURL ? { databaseURL } : {}),
     });
     messaging = getMessaging(app);
     projectId = serviceAccount.project_id || null;
@@ -92,11 +94,29 @@ const INVALID_TOKEN_CODES = new Set([
   'messaging/invalid-argument',
 ]);
 
-async function sendMulticast({ tokens, title, body, data }) {
+function getRealtimeDatabase() {
+  if (!getMessagingClient() || !app) return null;
+  if (!String(process.env.FIREBASE_DATABASE_URL || '').trim()) return null;
+  const { getDatabase } = require('firebase-admin/database');
+  return getDatabase(app);
+}
+
+/**
+ * channelId: Android notification channel created by the app.
+ * threadId: groups pushes from one conversation (Android tag / iOS thread-id).
+ */
+async function sendMulticast({ tokens, title, body, data, channelId, threadId }) {
   const client = getMessagingClient();
   if (!client || !tokens.length) {
     return { sent: 0, invalidTokens: [], skipped: true };
   }
+
+  const androidNotification = { sound: 'default' };
+  if (channelId) androidNotification.channelId = channelId;
+  if (threadId) androidNotification.tag = threadId;
+
+  const aps = { sound: 'default' };
+  if (threadId) aps['thread-id'] = threadId;
 
   const response = await client.sendEachForMulticast({
     tokens,
@@ -104,11 +124,11 @@ async function sendMulticast({ tokens, title, body, data }) {
     data,
     android: {
       priority: 'high',
-      notification: { sound: 'default' },
+      notification: androidNotification,
     },
     apns: {
       headers: { 'apns-priority': '10' },
-      payload: { aps: { sound: 'default' } },
+      payload: { aps },
     },
   });
 
@@ -170,6 +190,7 @@ async function sendToToken({ token, title, body, data }) {
 }
 
 module.exports = {
+  getRealtimeDatabase,
   getStatus,
   isConfigured,
   logFirebaseWarning,

@@ -116,10 +116,51 @@ async function markAllRead({ userId }) {
   };
 }
 
+const MAX_DELETE_IDS = 500;
+
+function parseNotificationIds(value) {
+  const list = Array.isArray(value) ? value : value != null && value !== '' ? [value] : [];
+  if (!list.length) {
+    throw new AppError('notification_ids must be a non-empty array', 400);
+  }
+  if (list.length > MAX_DELETE_IDS) {
+    throw new AppError(`You can delete up to ${MAX_DELETE_IDS} notifications at once`, 400);
+  }
+
+  const ids = list.map((item) => Number(item));
+  if (ids.some((id) => !Number.isInteger(id) || id <= 0)) {
+    throw new AppError('notification_ids must contain valid notification ids', 400);
+  }
+  return [...new Set(ids)];
+}
+
+async function deleteNotifications({ userId, notificationIds }) {
+  const ids = parseNotificationIds(notificationIds);
+
+  const deletedIds = await baseQuery(userId)
+    .whereIn('id', ids)
+    .update({
+      deleted_at: db.fn.now(),
+      updated_at: db.fn.now(),
+    })
+    .returning('id');
+
+  const deleted = deletedIds.map((row) => String(row.id ?? row));
+  const deletedSet = new Set(deleted);
+
+  return {
+    deletedCount: deleted.length,
+    deletedIds: deleted,
+    notFoundIds: ids.map(String).filter((id) => !deletedSet.has(id)),
+    unreadCount: await countUnread(userId),
+  };
+}
+
 module.exports = {
   mapNotification,
   countUnread,
   listNotifications,
   setReadState,
   markAllRead,
+  deleteNotifications,
 };

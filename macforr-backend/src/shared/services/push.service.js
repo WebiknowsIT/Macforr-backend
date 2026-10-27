@@ -124,7 +124,7 @@ async function removePushToken({ userId, token, deviceId, appType }) {
   return { removed: updated > 0 };
 }
 
-async function notifyUser({ userId, title, body, data, appType }) {
+async function notifyUser({ userId, title, body, data, appType, channelId, threadId }) {
   const allowed = await notificationSettings.isPushAllowed({
     userId,
     appType: appType ? normalizeAppType(appType) : null,
@@ -156,6 +156,8 @@ async function notifyUser({ userId, title, body, data, appType }) {
     title,
     body,
     data: stringifyData(data),
+    channelId,
+    threadId,
   });
 
   if (result.invalidTokens.length) {

@@ -81,7 +81,22 @@ function createNotificationInboxController(appType) {
     });
   });
 
-  return { list, unreadCount, markRead, markAllRead, getSettings, updateSettings };
+  const remove = asyncHandler(async (req, res) => {
+    const data = await inboxService.deleteNotifications({
+      userId: req.user.id,
+      notificationIds: req.body?.notification_ids ?? req.body?.notificationIds,
+    });
+
+    res.json({
+      success: true,
+      message: data.deletedCount
+        ? `${data.deletedCount} notification(s) deleted`
+        : 'No matching notifications to delete',
+      data,
+    });
+  });
+
+  return { list, unreadCount, markRead, markAllRead, getSettings, updateSettings, remove };
 }
 
 module.exports = {
