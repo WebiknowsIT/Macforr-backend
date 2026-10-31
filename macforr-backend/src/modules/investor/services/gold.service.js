@@ -240,14 +240,11 @@ function computeBuyQuote({ currentPrice, applicableTax, goldAmount, amountInr })
 
   const rateInclGst = roundUp2(rate * (1 + taxPct / 100));
 
-  if (goldAmount != null && goldAmount !== '') {
-    const grams = roundDown4(toNumber(goldAmount));
-    if (!grams || grams <= 0) {
-      throw new AppError('Valid goldAmount (grams) is required', 400);
-    }
+  const exactGramsQuote = (grams) => {
     const preGstBuyPrice = roundUp2(grams * rate);
     const buyPrice = roundUp2(grams * rateInclGst);
     return {
+      pricing: 'exact_grams',
       goldAmount: grams,
       buyPrice,
       preGstBuyPrice,
@@ -256,6 +253,14 @@ function computeBuyQuote({ currentPrice, applicableTax, goldAmount, amountInr })
       rateInclGst,
       applicableTax: taxPct,
     };
+  };
+
+  if (goldAmount != null && goldAmount !== '') {
+    const grams = roundDown4(toNumber(goldAmount));
+    if (!grams || grams <= 0) {
+      throw new AppError('Valid goldAmount (grams) is required', 400);
+    }
+    return exactGramsQuote(grams);
   }
 
   const inr = toNumber(amountInr);
@@ -268,16 +273,19 @@ function computeBuyQuote({ currentPrice, applicableTax, goldAmount, amountInr })
     throw new AppError('Amount too small to buy gold', 400);
   }
 
-  const preGstBuyPrice = roundUp2(grams * rate);
-  const buyPrice = roundUp2(grams * rateInclGst);
+  // Rupee buys charge exactly what the user entered; grams are rounded down to 4 decimals.
+  const buyPrice = Math.round(inr * 100) / 100;
+  const preGstBuyPrice = Math.round((buyPrice / (1 + taxPct / 100)) * 100) / 100;
   return {
+    pricing: 'exact_amount',
     goldAmount: grams,
     buyPrice,
     preGstBuyPrice,
-    gstAmount: roundUp2(buyPrice - preGstBuyPrice),
+    gstAmount: Math.round((buyPrice - preGstBuyPrice) * 100) / 100,
     rateExGst: rate,
     rateInclGst,
     applicableTax: taxPct,
+    exactGramsFallback: exactGramsQuote(grams),
   };
 }
 
@@ -308,14 +316,17 @@ function mapBuyVerifyResponse(response, { quote, rateId, safegoldUserId, localTx
   const txId = toNumber(response?.tx_id ?? response?.id ?? response?.buy_tx_id);
   const goldAmount = toNumber(response?.gold_amount) ?? quote.goldAmount;
   const buyPrice = toNumber(response?.buy_price) ?? quote.buyPrice;
-  const preGstBuyPrice =
-    toNumber(response?.pre_gst_buy_price) ??
-    quote.preGstBuyPrice ??
-    roundUp2(goldAmount * (toNumber(response?.partner_rate ?? response?.sg_rate) || quote.rateExGst));
-  const gstAmount =
-    toNumber(response?.gst_amount) ??
-    quote.gstAmount ??
-    roundUp2(Math.max(0, buyPrice - preGstBuyPrice));
+  const exactAmount = quote.pricing === 'exact_amount' && buyPrice === quote.buyPrice;
+  const preGstBuyPrice = exactAmount
+    ? quote.preGstBuyPrice
+    : toNumber(response?.pre_gst_buy_price) ??
+      quote.preGstBuyPrice ??
+      roundUp2(goldAmount * (toNumber(response?.partner_rate ?? response?.sg_rate) || quote.rateExGst));
+  const gstAmount = exactAmount
+    ? quote.gstAmount
+    : toNumber(response?.gst_amount) ??
+      quote.gstAmount ??
+      roundUp2(Math.max(0, buyPrice - preGstBuyPrice));
   const sgRate = toNumber(response?.sg_rate) ?? quote.rateExGst;
   const partnerRate = toNumber(response?.partner_rate) ?? quote.rateExGst;
   const resolvedRateId =
@@ -363,7 +374,7 @@ async function buyVerify({ userId, payload = {} }) {
 
   const rateId = payload.rateId ?? payload.rate_id ?? price.rate_id;
   const hasGrams = payload.goldAmount != null || payload.gold_amount != null;
-  const quote = computeBuyQuote({
+  const computed = computeBuyQuote({
     currentPrice: price.current_price,
     applicableTax: price.applicable_tax,
     goldAmount: hasGrams ? (payload.goldAmount ?? payload.gold_amount) : undefined,
@@ -371,14 +382,27 @@ async function buyVerify({ userId, payload = {} }) {
       ? undefined
       : (payload.amountInr ?? payload.amount_inr ?? payload.buyPrice ?? payload.buy_price),
   });
+  const { exactGramsFallback, ...firstQuote } = computed;
 
-  const verifyBody = {
-    rate_id: String(rateId),
-    gold_amount: String(quote.goldAmount),
-    buy_price: String(quote.buyPrice),
-  };
+  const verifyWith = (q) =>
+    safegold.buyGoldVerify(mapped.safegold_user_id, {
+      rate_id: String(rateId),
+      gold_amount: String(q.goldAmount),
+      buy_price: String(q.buyPrice),
+    });
 
-  const response = await safegold.buyGoldVerify(mapped.safegold_user_id, verifyBody);
+  let quote = firstQuote;
+  let response;
+  try {
+    response = await verifyWith(quote);
+  } catch (error) {
+    // If SafeGold won't accept the exact rupee amount, price the same grams exactly instead.
+    const rejected = error instanceof AppError && [400, 409].includes(error.statusCode);
+    if (!exactGramsFallback || !rejected) throw error;
+    console.warn(`[safegold] exact-amount buy rejected (${error.message}); using exact-grams price`);
+    quote = exactGramsFallback;
+    response = await verifyWith(quote);
+  }
   const txId = toNumber(response?.tx_id ?? response?.id ?? response?.buy_tx_id);
 
   const mappedVerify = mapBuyVerifyResponse(response, {
