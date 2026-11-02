@@ -16,6 +16,7 @@ const {
 } = require('../auth/controllers/notificationInbox.controller');
 const { createDevicesController } = require('../auth/controllers/devices.controller');
 const { createDeviceTokensController } = require('../auth/controllers/deviceTokens.controller');
+const { createAppVersionController } = require('../auth/controllers/appVersion.controller');
 const {
   handleMulterUpload,
   uploadInvestorKycCml,
@@ -38,6 +39,7 @@ router.post('/signup/pan', signupTokenMiddleware, signupController.submitPan);
 router.get('/signup/status', signupTokenMiddleware, signupController.getSignupStatus);
 
 router.post('/check-user', investorAuthController.checkUserExists);
+router.get('/app-version', createAppVersionController('investor'));
 router.post('/login', investorAuthController.login);
 router.post('/login/verify-device', investorAuthController.verifyLoginDevice);
 router.post('/login/resend-device-otp', investorAuthController.resendLoginDeviceOtp);

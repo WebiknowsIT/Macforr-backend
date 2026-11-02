@@ -20,6 +20,7 @@ const announcementsController = require('./controllers/announcements.controller'
 const notificationsController = require('./controllers/notifications.controller');
 const chatController = require('./controllers/chat.controller');
 const analyticsController = require('./controllers/analytics.controller');
+const { createAppVersionController } = require('../auth/controllers/appVersion.controller');
 const { createDevicesController } = require('../auth/controllers/devices.controller');
 const { createDeviceTokensController } = require('../auth/controllers/deviceTokens.controller');
 const {
@@ -112,6 +113,7 @@ router.post('/signup/mpin', signupTokenMiddleware, signupController.setMpin);
 router.get('/signup/status', signupTokenMiddleware, signupController.getSignupStatus);
 
 router.post('/check-user', corporateAuthController.checkUserExists);
+router.get('/app-version', createAppVersionController('corporate'));
 router.post('/login', corporateAuthController.login);
 router.post('/login/verify-device', corporateAuthController.verifyLoginDevice);
 router.post('/login/resend-device-otp', corporateAuthController.resendLoginDeviceOtp);

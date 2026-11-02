@@ -7972,6 +7972,53 @@
       ]
     },
     {
+      "name": "App Version",
+      "description": "Update check for the mobile apps. Public, no login. Store settings are managed by admin.",
+      "item": [
+        {
+          "name": "Corporate app version",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/corporate/app-version?currentVersion=1.0.0",
+            "description": "Returns latestVersion, minimumVersion, forceUpdate, androidUrl, iosUrl, releaseNotes. With currentVersion (query, or X-App-Version header) it also returns updateAvailable, and forceUpdate becomes true when currentVersion is below minimumVersion."
+          }
+        },
+        {
+          "name": "Investor app version",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/investor/app-version?currentVersion=1.0.0",
+            "description": "Same as corporate, for the investor app."
+          }
+        },
+        {
+          "name": "Admin: list app versions",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminAccessToken}}", "type": "string" }] },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/admin/app-versions",
+            "description": "Current settings for both apps."
+          }
+        },
+        {
+          "name": "Admin: update app version",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminAccessToken}}", "type": "string" }] },
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"latestVersion\": \"1.1.0\",\n  \"minimumVersion\": \"1.0.0\",\n  \"forceUpdate\": false,\n  \"androidUrl\": \"https://play.google.com/store/apps/details?id=com.macforr.corporate\",\n  \"iosUrl\": \"https://apps.apple.com/app/idXXXXXXXXX\",\n  \"releaseNotes\": \"Bug fixes and improvements\"\n}" },
+            "url": "{{baseUrl}}/api/admin/app-versions/corporate",
+            "description": "app is corporate or investor. Send only the fields to change. Versions look like 1.2.0; minimumVersion cannot be higher than latestVersion. forceUpdate=true forces every user to update; or raise minimumVersion to force only older versions."
+          }
+        }
+      ]
+    },
+    {
       "name": "Corporate Analytics",
       "description": "Page Analytics and ad analytics for the logged-in company. Page views (opening GET /networking/businesses/:id) and enquiries (chat messages via /chat/notify) are recorded by the server. The app reports taps with POST /analytics/events. A company's own activity on its profile is never counted.",
       "item": [
