@@ -3,6 +3,7 @@ const authController = require('../auth/auth.controller');
 const authMiddleware = require('../../shared/middlewares/auth.middleware');
 const roleMiddleware = require('../../shared/middlewares/role.middleware');
 const dashboardController = require('./controllers/dashboardController');
+const appVersionController = require('../auth/controllers/appVersion.controller');
 const systemUsersController = require('./controllers/systemUsersController');
 const corporatesController = require('./controllers/corporatesController');
 const investorsController = require('./controllers/investorsController');
@@ -38,6 +39,8 @@ router.post('/change-password', ...adminAccess, authController.changePassword);
 router.post('/logout', ...adminAccess, authController.logout);
 
 router.get('/dashboard', ...adminAccess, dashboardController);
+router.get('/app-versions', ...adminAccess, appVersionController.listAppVersions);
+router.put('/app-versions/:app', ...adminAccess, appVersionController.updateAppVersion);
 
 router.get('/system-users', ...adminAccess, systemUsersController.index);
 router.get('/system-users/:id', ...adminAccess, systemUsersController.show);

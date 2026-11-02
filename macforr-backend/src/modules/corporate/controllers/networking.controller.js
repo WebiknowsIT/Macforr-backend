@@ -1,5 +1,6 @@
 const asyncHandler = require('../../../shared/utils/asyncHandler');
 const networkingService = require('../services/networking.service');
+const analyticsService = require('../services/analytics.service');
 const { pickNetworkingReelFile } = require('../../../shared/middlewares/upload.middleware');
 
 const listReels = asyncHandler(async (req, res) => {
@@ -191,6 +192,20 @@ const getBusinessDetails = asyncHandler(async (req, res) => {
     userId: req.user.id,
     businessId: req.params.id,
   });
+
+  analyticsService
+    .recordEvents({
+      userId: req.user.id,
+      events: [
+        {
+          event: 'page_view',
+          businessId: data.id,
+          source: req.query.source,
+          reelId: req.query.reelId,
+        },
+      ],
+    })
+    .catch((error) => console.error('Page view tracking failed:', error.message));
 
   res.json({
     success: true,

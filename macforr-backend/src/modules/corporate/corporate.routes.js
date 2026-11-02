@@ -19,6 +19,8 @@ const profileController = require('./controllers/profile.controller');
 const announcementsController = require('./controllers/announcements.controller');
 const notificationsController = require('./controllers/notifications.controller');
 const chatController = require('./controllers/chat.controller');
+const analyticsController = require('./controllers/analytics.controller');
+const { createAppVersionController } = require('../auth/controllers/appVersion.controller');
 const { createDevicesController } = require('../auth/controllers/devices.controller');
 const { createDeviceTokensController } = require('../auth/controllers/deviceTokens.controller');
 const {
@@ -111,6 +113,7 @@ router.post('/signup/mpin', signupTokenMiddleware, signupController.setMpin);
 router.get('/signup/status', signupTokenMiddleware, signupController.getSignupStatus);
 
 router.post('/check-user', corporateAuthController.checkUserExists);
+router.get('/app-version', createAppVersionController('corporate'));
 router.post('/login', corporateAuthController.login);
 router.post('/login/verify-device', corporateAuthController.verifyLoginDevice);
 router.post('/login/resend-device-otp', corporateAuthController.resendLoginDeviceOtp);
@@ -365,6 +368,10 @@ router.post('/kyc/submit', ...corporateAccess, kycController.submitKyc);
 
 router.get('/dashboard', ...corporateAccess, dashboardController.getDashboard);
 router.post('/chat/notify', ...corporateAccess, chatController.notifyChatMessage);
+router.post('/analytics/events', ...corporateAccess, analyticsController.recordEvents);
+router.get('/analytics/page', ...corporateAccess, analyticsController.getPageAnalytics);
+router.get('/analytics/page/export', ...corporateAccess, analyticsController.exportPageAnalytics);
+router.get('/analytics/reels/:id', ...corporateAccess, analyticsController.getReelAnalytics);
 router.get('/notifications', ...corporateAccess, notificationInboxController.list);
 router.delete('/notifications', ...corporateAccess, notificationInboxController.remove);
 router.get('/notifications/unread-count', ...corporateAccess, notificationInboxController.unreadCount);
@@ -541,6 +548,7 @@ router.delete(
   communitiesController.removeMember
 );
 router.get('/networking/communities/:id/posts', ...corporateAccess, communitiesController.listPosts);
+router.post('/networking/communities/:id/read', ...corporateAccess, communitiesController.markRead);
 router.post(
   '/networking/communities/:id/posts',
   ...corporateAccess,

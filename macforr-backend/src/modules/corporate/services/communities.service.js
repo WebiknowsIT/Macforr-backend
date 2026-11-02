@@ -215,8 +215,95 @@ function mapCommunityListItem(row, index = 0) {
     }`,
     role: row.role || null,
     badge: String(index + 1).padStart(2, '0'),
+    chatCount: Number(row.chat_count || 0),
+    unreadCount: Number(row.unread_count || 0),
+    lastMessage: row.last_message || null,
     createdAt: row.created_at,
   };
+}
+
+function lastMessagePreview(post) {
+  if (!post) return null;
+  const text = String(post.message || '').replace(/\s+/g, ' ').trim();
+  let preview = text ? (text.length > 80 ? `${text.slice(0, 77)}...` : text) : null;
+  if (!preview && post.attachment_type) {
+    preview = post.attachment_type === 'image' ? 'Photo' : 'Document';
+  }
+  return {
+    id: String(post.id),
+    text: preview,
+    attachmentType: post.attachment_type || null,
+    authorCorporateId: String(post.author_corporate_id),
+    authorName: post.company_name || null,
+    createdAt: post.created_at,
+  };
+}
+
+async function loadChatStats({ communityIds, corporateId }) {
+  const stats = new Map();
+  if (!communityIds.length) return stats;
+
+  const [countRows, lastRows] = await Promise.all([
+    db('networking_community_posts as p')
+      .innerJoin('networking_community_members as m', function joinMember() {
+        this.on('m.community_id', '=', 'p.community_id')
+          .andOnVal('m.corporate_id', corporateId)
+          .andOnNull('m.deleted_at');
+      })
+      .whereIn('p.community_id', communityIds)
+      .whereNull('p.deleted_at')
+      .groupBy('p.community_id')
+      .select(
+        'p.community_id',
+        db.raw('COUNT(p.id) as chat_count'),
+        db.raw(
+          `COUNT(p.id) FILTER (
+            WHERE p.author_corporate_id <> ?
+              AND p.created_at > COALESCE(m.last_read_at, m.created_at)
+          ) as unread_count`,
+          [corporateId]
+        )
+      ),
+    db
+      .select('lp.*')
+      .from(
+        db('networking_community_posts as p')
+          .leftJoin('corporates as c', 'c.id', 'p.author_corporate_id')
+          .whereIn('p.community_id', communityIds)
+          .whereNull('p.deleted_at')
+          .select(
+            'p.id',
+            'p.community_id',
+            'p.author_corporate_id',
+            'p.message',
+            'p.attachment_type',
+            'p.created_at',
+            'c.company_name',
+            db.raw('ROW_NUMBER() OVER (PARTITION BY p.community_id ORDER BY p.created_at DESC, p.id DESC) as rn')
+          )
+          .as('lp')
+      )
+      .where('lp.rn', 1),
+  ]);
+
+  for (const row of countRows) {
+    stats.set(Number(row.community_id), {
+      chat_count: Number(row.chat_count || 0),
+      unread_count: Number(row.unread_count || 0),
+    });
+  }
+  for (const row of lastRows) {
+    const key = Number(row.community_id);
+    stats.set(key, { ...(stats.get(key) || {}), last_message: lastMessagePreview(row) });
+  }
+  return stats;
+}
+
+async function markCommunityRead(communityId, corporateId) {
+  await db('networking_community_members')
+    .where({ community_id: communityId, corporate_id: corporateId })
+    .whereNull('deleted_at')
+    .update({ last_read_at: db.fn.now(), updated_at: db.fn.now() });
 }
 
 function mapCommunityDetail(row, membership) {
@@ -413,16 +500,20 @@ async function listCommunities({ userId, query }) {
     }
   }
 
+  const chatStats = await loadChatStats({ communityIds, corporateId: corporate.id });
+
   return {
     items: rows.map((row, index) =>
       mapCommunityListItem(
         {
           ...row,
           member_count: memberCountById.get(Number(row.id)) || 0,
+          ...(chatStats.get(Number(row.id)) || {}),
         },
         offset + index
       )
     ),
+    totalUnreadCount: [...chatStats.values()].reduce((sum, item) => sum + Number(item.unread_count || 0), 0),
     pagination: {
       page,
       limit,
@@ -888,6 +979,10 @@ async function listPosts({ userId, communityId, query }) {
   const offset = (page - 1) * limit;
   const memberCount = await countActiveMembers(community.id);
 
+  if (page === 1) {
+    await markCommunityRead(community.id, corporate.id);
+  }
+
   const baseQuery = db('networking_community_posts as p')
     .where('p.community_id', community.id)
     .whereNull('p.deleted_at');
@@ -957,8 +1052,21 @@ async function assertCommunityContentPublisher(corporateId, communityId) {
   return community;
 }
 
+async function markRead({ userId, communityId }) {
+  const { corporate } = await loadCorporateByUserId(userId);
+  const community = await getCommunityOrThrow(communityId);
+  await requireMembership(community.id, corporate.id);
+  await markCommunityRead(community.id, corporate.id);
+
+  return {
+    communityId: String(community.id),
+    unreadCount: 0,
+  };
+}
+
 module.exports = {
   MEMBER_ROLES,
+  markRead,
   addAdmins,
   addMembers,
   assertCommunityContentPublisher,

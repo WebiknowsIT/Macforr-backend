@@ -145,6 +145,19 @@ const listPosts = asyncHandler(async (req, res) => {
   });
 });
 
+const markRead = asyncHandler(async (req, res) => {
+  const data = await communitiesService.markRead({
+    userId: req.user.id,
+    communityId: req.params.id,
+  });
+
+  res.json({
+    success: true,
+    message: 'Community chat marked as read',
+    data,
+  });
+});
+
 const deletePost = asyncHandler(async (req, res) => {
   const data = await communitiesService.deletePost({
     userId: req.user.id,
@@ -170,5 +183,6 @@ module.exports = {
   listMemberCandidates,
   listMembers,
   listPosts,
+  markRead,
   removeMember,
 };

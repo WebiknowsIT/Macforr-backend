@@ -7376,7 +7376,17 @@
                         }
                       ]
                     },
-                    "description": "Communities the logged-in corporate belongs to."
+                    "description": "Communities the logged-in corporate belongs to. Each item has chatCount (total posts), unreadCount (posts by other companies since this user last opened the chat) and lastMessage { id, text, attachmentType, authorCorporateId, authorName, createdAt } or null. Response also has totalUnreadCount for a tab badge. Opening the chat (GET posts, page 1) or POST /networking/communities/:id/read resets unreadCount to 0."
+                  }
+                },
+                {
+                  "name": "Mark community chat as read",
+                  "request": {
+                    "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{corporateAccessToken}}", "type": "string" }] },
+                    "method": "POST",
+                    "header": [],
+                    "url": "{{baseUrl}}/api/corporate/networking/communities/1/read",
+                    "description": "Resets this community's unreadCount to 0 for the logged-in company. GET posts (page 1) does this automatically; use this when the chat is already on screen and a new post arrives."
                   }
                 },
                 {
@@ -7958,6 +7968,100 @@
             }
           ],
           "description": "Unified Manage Orders over loan_applications + corporate_card_applications. Demo login: orders.demo@dummy.local / MPIN 1234 (after npm run seed:orders). Each order item includes linkedApis to existing loan/card application endpoints."
+        }
+      ]
+    },
+    {
+      "name": "App Version",
+      "description": "Update check for the mobile apps. Public, no login. Store settings are managed by admin.",
+      "item": [
+        {
+          "name": "Corporate app version",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/corporate/app-version?currentVersion=1.0.0",
+            "description": "Returns latestVersion, minimumVersion, forceUpdate, androidUrl, iosUrl, releaseNotes. With currentVersion (query, or X-App-Version header) it also returns updateAvailable, and forceUpdate becomes true when currentVersion is below minimumVersion."
+          }
+        },
+        {
+          "name": "Investor app version",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/investor/app-version?currentVersion=1.0.0",
+            "description": "Same as corporate, for the investor app."
+          }
+        },
+        {
+          "name": "Admin: list app versions",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminAccessToken}}", "type": "string" }] },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/admin/app-versions",
+            "description": "Current settings for both apps."
+          }
+        },
+        {
+          "name": "Admin: update app version",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminAccessToken}}", "type": "string" }] },
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"latestVersion\": \"1.1.0\",\n  \"minimumVersion\": \"1.0.0\",\n  \"forceUpdate\": false,\n  \"androidUrl\": \"https://play.google.com/store/apps/details?id=com.macforr.corporate\",\n  \"iosUrl\": \"https://apps.apple.com/app/idXXXXXXXXX\",\n  \"releaseNotes\": \"Bug fixes and improvements\"\n}" },
+            "url": "{{baseUrl}}/api/admin/app-versions/corporate",
+            "description": "app is corporate or investor. Send only the fields to change. Versions look like 1.2.0; minimumVersion cannot be higher than latestVersion. forceUpdate=true forces every user to update; or raise minimumVersion to force only older versions."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Corporate Analytics",
+      "description": "Page Analytics and ad analytics for the logged-in company. Page views (opening GET /networking/businesses/:id) and enquiries (chat messages via /chat/notify) are recorded by the server. The app reports taps with POST /analytics/events. A company's own activity on its profile is never counted.",
+      "item": [
+        {
+          "name": "Record events (app taps)",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{corporateAccessToken}}", "type": "string" }] },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"events\": [\n    { \"event\": \"profile_click\", \"businessId\": \"147\", \"source\": \"reel\", \"reelId\": \"12\" },\n    { \"event\": \"contact_click\", \"businessId\": \"147\", \"channel\": \"call\" },\n    { \"event\": \"direction_tap\", \"businessId\": \"147\" },\n    { \"event\": \"website_click\", \"businessId\": \"147\" },\n    { \"event\": \"reel_view\", \"reelId\": \"12\" }\n  ]\n}" },
+            "url": "{{baseUrl}}/api/corporate/analytics/events",
+            "description": "Up to 50 events per call. event: page_view | profile_click | contact_click | direction_tap | website_click | reel_view | enquiry. businessId = the company being viewed/tapped (or send reelId for ad events). source: discover | reel | search | community | saved | notification | chat | profile | direct. channel (optional, contact_click): call | email | whatsapp. Repeats are ignored inside a short window (page/reel views 30 min, taps 1 min, enquiries 24 h). Response: recorded, skipped, errors[]."
+          }
+        },
+        {
+          "name": "Page analytics",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{corporateAccessToken}}", "type": "string" }] },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/corporate/analytics/page?range=30d",
+            "description": "Page Analytics screen. range: 7d | 30d | 90d (default 30d). metrics.pageViews / profileClicks / enquiries / saved each have value, display (18.4K), previous, changePercent (vs the previous period of the same length) and trend (up/down/flat). topActions[] sorted by value: Contact clicks, Visit profile from Story, Direction taps, Website clicks."
+          }
+        },
+        {
+          "name": "Page analytics export (CSV)",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{corporateAccessToken}}", "type": "string" }] },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/corporate/analytics/page/export?range=30d",
+            "description": "Export button. Returns a CSV file with the same metrics and top actions."
+          }
+        },
+        {
+          "name": "Ad analytics (one reel)",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{corporateAccessToken}}", "type": "string" }] },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/corporate/analytics/reels/1?range=30d",
+            "description": "Analytics for one of your ads. metrics.views / profileVisits / contactClicks / saves (with changePercent), clickThroughRate (% of views that opened your profile) and daily[] { date, views, profileVisits, contactClicks } for a chart."
+          }
         }
       ]
     },
