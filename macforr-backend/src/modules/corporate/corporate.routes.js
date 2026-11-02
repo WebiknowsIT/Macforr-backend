@@ -541,6 +541,7 @@ router.delete(
   communitiesController.removeMember
 );
 router.get('/networking/communities/:id/posts', ...corporateAccess, communitiesController.listPosts);
+router.post('/networking/communities/:id/read', ...corporateAccess, communitiesController.markRead);
 router.post(
   '/networking/communities/:id/posts',
   ...corporateAccess,

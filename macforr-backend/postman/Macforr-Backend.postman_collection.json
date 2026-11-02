@@ -7376,7 +7376,17 @@
                         }
                       ]
                     },
-                    "description": "Communities the logged-in corporate belongs to."
+                    "description": "Communities the logged-in corporate belongs to. Each item has chatCount (total posts), unreadCount (posts by other companies since this user last opened the chat) and lastMessage { id, text, attachmentType, authorCorporateId, authorName, createdAt } or null. Response also has totalUnreadCount for a tab badge. Opening the chat (GET posts, page 1) or POST /networking/communities/:id/read resets unreadCount to 0."
+                  }
+                },
+                {
+                  "name": "Mark community chat as read",
+                  "request": {
+                    "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{corporateAccessToken}}", "type": "string" }] },
+                    "method": "POST",
+                    "header": [],
+                    "url": "{{baseUrl}}/api/corporate/networking/communities/1/read",
+                    "description": "Resets this community's unreadCount to 0 for the logged-in company. GET posts (page 1) does this automatically; use this when the chat is already on screen and a new post arrives."
                   }
                 },
                 {
