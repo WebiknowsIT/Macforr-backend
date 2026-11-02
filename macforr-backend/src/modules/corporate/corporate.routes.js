@@ -19,6 +19,7 @@ const profileController = require('./controllers/profile.controller');
 const announcementsController = require('./controllers/announcements.controller');
 const notificationsController = require('./controllers/notifications.controller');
 const chatController = require('./controllers/chat.controller');
+const analyticsController = require('./controllers/analytics.controller');
 const { createDevicesController } = require('../auth/controllers/devices.controller');
 const { createDeviceTokensController } = require('../auth/controllers/deviceTokens.controller');
 const {
@@ -365,6 +366,10 @@ router.post('/kyc/submit', ...corporateAccess, kycController.submitKyc);
 
 router.get('/dashboard', ...corporateAccess, dashboardController.getDashboard);
 router.post('/chat/notify', ...corporateAccess, chatController.notifyChatMessage);
+router.post('/analytics/events', ...corporateAccess, analyticsController.recordEvents);
+router.get('/analytics/page', ...corporateAccess, analyticsController.getPageAnalytics);
+router.get('/analytics/page/export', ...corporateAccess, analyticsController.exportPageAnalytics);
+router.get('/analytics/reels/:id', ...corporateAccess, analyticsController.getReelAnalytics);
 router.get('/notifications', ...corporateAccess, notificationInboxController.list);
 router.delete('/notifications', ...corporateAccess, notificationInboxController.remove);
 router.get('/notifications/unread-count', ...corporateAccess, notificationInboxController.unreadCount);

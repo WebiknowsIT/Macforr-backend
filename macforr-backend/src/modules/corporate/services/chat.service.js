@@ -2,6 +2,7 @@ const db = require('../../../config/db');
 const AppError = require('../../../shared/errors/AppError');
 const firebase = require('../../../shared/integrations/firebase/firebase.client');
 const pushService = require('../../../shared/services/push.service');
+const analyticsService = require('./analytics.service');
 const { resolvePublicUploadUrl } = require('../../../shared/middlewares/upload.middleware');
 
 const CHAT_KIND = 'chat_message';
@@ -109,6 +110,15 @@ async function notifyChatMessage({ userId, conversationId, messageId }) {
   if (!claim.committed) {
     return { sent: 0, skipped: true, reason: 'already_notified' };
   }
+
+  analyticsService.track({
+    actorCorporateId: sender.id,
+    actorUserId: userId,
+    targetCorporateId: receiver.id,
+    type: 'enquiry',
+    source: 'chat',
+    dedupeMinutes: 24 * 60,
+  });
 
   const senderName = sender.company_name || 'New message';
   const senderLogo = resolvePublicUploadUrl(sender.logo_url) || sender.logo_url || '';
