@@ -154,6 +154,27 @@ const resetForgotMpin = asyncHandler(async (req, res) => {
   });
 });
 
+const changeMpin = asyncHandler(async (req, res) => {
+  const { currentMpin, newMpin, confirmMpin } = req.body || {};
+  if (!currentMpin || !newMpin || !confirmMpin) {
+    throw new AppError('currentMpin, newMpin and confirmMpin are required', 400);
+  }
+
+  const data = await authService.changeMpin({
+    userId: req.user.id,
+    currentMpin,
+    newMpin,
+    confirmMpin,
+    context: buildRequestContext(req),
+  });
+
+  res.json({
+    success: true,
+    message: 'M-PIN changed successfully',
+    data,
+  });
+});
+
 const getProfile = asyncHandler(async (req, res) => {
   const data = await authService.getProfile(req.user.id);
 
@@ -201,6 +222,7 @@ const logout = asyncHandler(async (req, res) => {
 });
 
 module.exports = {
+  changeMpin,
   checkUserExists,
   getProfile,
   login,

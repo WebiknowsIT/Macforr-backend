@@ -528,6 +528,9 @@ async function getCommunity({ userId, communityId }) {
   const membership = await requireMembership(community.id, corporate.id);
   const memberCount = await countActiveMembers(community.id);
 
+  // Opening the community chat screen counts as seen.
+  await markCommunityRead(community.id, corporate.id);
+
   return mapCommunityDetail({ ...community, member_count: memberCount }, membership);
 }
 

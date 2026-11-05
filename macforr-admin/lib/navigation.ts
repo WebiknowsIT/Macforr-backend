@@ -7,6 +7,7 @@ export type NavItem = {
 const routeTitleRules: Array<{ match: (pathname: string) => boolean; title: string }> = [
   { match: (pathname) => pathname === '/dashboard', title: 'Dashboard' },
   { match: (pathname) => pathname.startsWith('/user'), title: 'Users' },
+  { match: (pathname) => pathname.startsWith('/corporates/import'), title: 'Bulk Import Corporates' },
   { match: (pathname) => pathname.startsWith('/corporates'), title: 'Corporates' },
   { match: (pathname) => pathname.startsWith('/investors'), title: 'Investors' },
   { match: (pathname) => pathname.startsWith('/compliance/approve-companies'), title: 'Approve Corporate' },

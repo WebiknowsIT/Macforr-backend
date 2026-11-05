@@ -26,8 +26,11 @@ const {
   uploadLoanLogoImage,
   uploadCorporateLogoImage,
   uploadInvestorLogoImage,
+  uploadOnboardingShareholderCsv,
+  handleMulterUpload,
 } = require('../../shared/middlewares/upload.middleware');
 const corporateCardsController = require('./controllers/corporateCardsController');
+const corporateImportController = require('./controllers/corporateImportController');
 
 const router = express.Router();
 const adminAccess = [authMiddleware, roleMiddleware('superadmin', 'admin', 'support_manager')];
@@ -48,6 +51,15 @@ router.post('/system-users', ...adminAccess, systemUsersController.store);
 router.put('/system-users/:id', ...adminAccess, systemUsersController.update);
 router.delete('/system-users/:id', ...adminAccess, systemUsersController.destroy);
 
+router.get('/corporates/import/template', ...adminAccess, corporateImportController.downloadTemplate);
+router.get('/corporates/import', ...adminAccess, corporateImportController.listImports);
+router.post(
+  '/corporates/import',
+  ...adminAccess,
+  handleMulterUpload(uploadOnboardingShareholderCsv, 'File must be an Excel (.xlsx) or CSV file up to 5MB.'),
+  corporateImportController.startImport
+);
+router.get('/corporates/import/:id', ...adminAccess, corporateImportController.getImport);
 router.get('/corporates/options', ...adminAccess, corporatesController.options);
 router.get('/corporates', ...adminAccess, corporatesController.index);
 router.post(

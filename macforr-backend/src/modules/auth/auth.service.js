@@ -157,9 +157,55 @@ async function createSession(user, context, extraUserData = {}) {
       status: user.status,
       referralCode: user.referral_code || null,
       referredByUserId: user.referred_by_user_id || null,
+      mustChangeMpin: Boolean(user.mpin_change_required),
       ...extraUserData,
     },
+    mustChangeMpin: Boolean(user.mpin_change_required),
   };
+}
+
+/** Logged-in M-PIN change. Clears the "must change" flag set for admin-imported accounts. */
+async function changeMpin({ userId, currentMpin, newMpin, confirmMpin, context = {} }) {
+  const user = await db('users').where({ id: userId }).whereNull('deleted_at').first();
+  if (!user) {
+    throw new AppError('User not found', 404);
+  }
+
+  const current = validateMpin(currentMpin);
+  const currentValid =
+    matchesDevMpin(current) || (user.mpin_hash ? await bcrypt.compare(current, user.mpin_hash) : false);
+  if (!currentValid) {
+    throw new AppError('Current M-PIN is incorrect', 401);
+  }
+
+  const next = validateMpinPair(newMpin, confirmMpin);
+  if (next === current) {
+    throw new AppError('New M-PIN must be different from the current M-PIN', 400);
+  }
+
+  await db('users')
+    .where({ id: user.id })
+    .update({
+      mpin_hash: await bcrypt.hash(next, 10),
+      mpin_set_at: db.fn.now(),
+      mpin_change_required: false,
+      updated_at: db.fn.now(),
+    });
+
+  await createAuditLog({
+    userId: user.id,
+    userRole: user.role,
+    module: 'auth',
+    action: 'update',
+    status: 'success',
+    referenceId: user.id,
+    referenceType: 'user',
+    meta: { stage: 'mpin_changed', wasRequired: Boolean(user.mpin_change_required) },
+    ipAddress: context.ipAddress,
+    userAgent: context.userAgent,
+  });
+
+  return { mpinChanged: true, mustChangeMpin: false };
 }
 
 async function findUserByIdentifier(identifier, roleFilter = []) {
@@ -1504,6 +1550,7 @@ async function issueUserSession(user, context) {
 
 module.exports = {
   adminLogin,
+  changeMpin,
   changePassword,
   checkUserExists,
   corporateMpinLogin,

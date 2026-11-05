@@ -2,9 +2,10 @@ const { KYC_STEP } = require('./kycSteps');
 
 const ONBOARDING_STEPS = [
   { key: 'pan', label: 'PAN Verification', minStep: KYC_STEP.PAN },
-  { key: 'owner', label: 'Owner Verification', minStep: KYC_STEP.DIRECTORS },
+  { key: 'aadhaar', label: 'Aadhaar Verification', minStep: KYC_STEP.DIRECTORS },
   { key: 'profileMedia', label: 'Company Profile Media', minStep: KYC_STEP.BANK_DEMAT },
-  { key: 'documents', label: 'Organization Doc.', minStep: KYC_STEP.DOCUMENTS },
+  { key: 'signature', label: 'Authorised Signature', minStep: KYC_STEP.DIRECTORS },
+  { key: 'documents', label: 'Document Upload', minStep: KYC_STEP.DOCUMENTS },
   // Kept for a later release. active: false excludes them from progress and the step list.
   { key: 'businessOverview', label: 'Business Overview & Capital', active: false },
   { key: 'financials', label: 'Financial Information', active: false },

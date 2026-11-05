@@ -4,6 +4,7 @@ const authMiddleware = require('../../shared/middlewares/auth.middleware');
 const roleMiddleware = require('../../shared/middlewares/role.middleware');
 const signupTokenMiddleware = require('../../shared/middlewares/signupToken.middleware');
 const requireSignupComplete = require('./middlewares/requireSignupComplete.middleware');
+const requireMpinChanged = require('./middlewares/requireMpinChanged.middleware');
 const corporateAuthController = require('./controllers/auth.controller');
 const signupController = require('./controllers/signup.controller');
 const kycController = require('./controllers/kyc.controller');
@@ -50,7 +51,8 @@ const {
 } = require('./middlewares/orders.validation');
 
 const router = express.Router();
-const corporateAccess = [authMiddleware, roleMiddleware('corporate'), requireSignupComplete];
+const corporateSessionAccess = [authMiddleware, roleMiddleware('corporate'), requireSignupComplete];
+const corporateAccess = [...corporateSessionAccess, requireMpinChanged];
 const devicesController = createDevicesController('corporate');
 const deviceTokensController = createDeviceTokensController('corporate');
 const notificationInboxController = createNotificationInboxController('corporate');
@@ -110,6 +112,14 @@ router.post('/signup/resend-otp', signupTokenMiddleware, signupController.resend
 router.post('/signup/email', signupTokenMiddleware, signupController.submitEmail);
 router.post('/signup/verify-email-otp', signupTokenMiddleware, signupController.verifyEmailOtp);
 router.post('/signup/mpin', signupTokenMiddleware, signupController.setMpin);
+router.post('/signup/company', signupTokenMiddleware, signupController.submitCompany);
+router.post(
+  '/signup/company/branding',
+  signupTokenMiddleware,
+  optionalOnboardingProfileFields(uploadOnboardingProfileBranding),
+  signupController.saveSignupBranding
+);
+router.post('/signup/company/information', signupTokenMiddleware, signupController.saveSignupInformation);
 router.get('/signup/status', signupTokenMiddleware, signupController.getSignupStatus);
 
 router.post('/check-user', corporateAuthController.checkUserExists);
@@ -148,8 +158,9 @@ router.post('/devices/register', authMiddleware, devicesController.register);
 router.get('/devices', authMiddleware, devicesController.list);
 router.put('/devices/:deviceId', authMiddleware, devicesController.update);
 router.delete('/devices/:deviceId', authMiddleware, devicesController.revoke);
-router.post('/device-tokens', ...corporateAccess, deviceTokensController.save);
-router.delete('/device-tokens', ...corporateAccess, deviceTokensController.remove);
+router.post('/device-tokens', ...corporateSessionAccess, deviceTokensController.save);
+router.delete('/device-tokens', ...corporateSessionAccess, deviceTokensController.remove);
+router.post('/mpin/change', ...corporateSessionAccess, corporateAuthController.changeMpin);
 
 router.post('/onboarding/aadhaar/digilocker/webhook', onboardingController.digilockerWebhook);
 router.get('/onboarding/status', ...corporateAccess, onboardingController.getStatus);
