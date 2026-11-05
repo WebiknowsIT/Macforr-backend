@@ -41,6 +41,9 @@ async function start() {
     logSafeGoldMockWarning();
     logFirebaseWarning();
     startNotificationDispatchScheduler();
+    require('./modules/admin/services/corporateImportService')
+      .resumeInterruptedImports()
+      .catch((error) => console.error('Corporate import resume failed:', error.message));
     console.log(`Server running on port ${PORT}`);
   });
 

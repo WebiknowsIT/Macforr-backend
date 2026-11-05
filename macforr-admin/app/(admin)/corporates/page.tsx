@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Building2 } from 'lucide-react'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import toast from 'react-hot-toast'
 
@@ -264,7 +265,15 @@ export default function Corporates() {
 
       <Card>
         <CardHeader>
-          <CardTitle>All Corporates</CardTitle>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <CardTitle>All Corporates</CardTitle>
+            <Link
+              href="/corporates/import"
+              className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-medium text-slate-800 hover:bg-slate-50"
+            >
+              Bulk import from GST
+            </Link>
+          </div>
         </CardHeader>
         <CardContent>
           <DataTable

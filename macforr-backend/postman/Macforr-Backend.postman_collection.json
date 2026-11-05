@@ -394,6 +394,47 @@
           }
         },
         {
+          "name": "Corporates — bulk import: download template",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminAccessToken}}", "type": "string" }] },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/admin/corporates/import/template",
+            "description": "Excel template with a GST column."
+          }
+        },
+        {
+          "name": "Corporates — bulk import: upload GST file",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminAccessToken}}", "type": "string" }] },
+            "method": "POST",
+            "header": [],
+            "body": { "mode": "formdata", "formdata": [{ "key": "file", "type": "file", "src": [] }] },
+            "url": "{{baseUrl}}/api/admin/corporates/import",
+            "description": "multipart file (.xlsx/.csv, up to 1,000 rows): one GST (or CIN) per row, header optional. Returns 202 with the import; rows are processed in the background. Each row: Surepass company-details lookup → corporate account created with signup complete, company details saved, random 4-digit temporary M-PIN (must be changed on first login), login details emailed to the company email from the lookup. No email → account created without sending (status created_no_email). Existing GST/CIN/email → skipped."
+          }
+        },
+        {
+          "name": "Corporates — bulk import: list",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminAccessToken}}", "type": "string" }] },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/admin/corporates/import",
+            "description": "Recent imports with counts."
+          }
+        },
+        {
+          "name": "Corporates — bulk import: status + rows",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminAccessToken}}", "type": "string" }] },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/admin/corporates/import/1",
+            "description": "Poll while status is queued/processing. rows[].status: pending | created | created_no_email | skipped | failed, with message, companyName, email, emailSent, corporateId."
+          }
+        },
+        {
           "name": "Corporates — list",
           "request": {
             "auth": {
@@ -4456,6 +4497,17 @@
                   }
                 }
               ]
+            },
+            {
+              "name": "Change M-PIN",
+              "request": {
+                "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{corporateAccessToken}}", "type": "string" }] },
+                "method": "POST",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": { "mode": "raw", "raw": "{\n  \"currentMpin\": \"4821\",\n  \"newMpin\": \"5678\",\n  \"confirmMpin\": \"5678\"\n}" },
+                "url": "{{baseUrl}}/api/corporate/mpin/change",
+                "description": "Change M-PIN while logged in. Required when login returns mustChangeMpin=true (accounts created by admin bulk import get a temporary M-PIN by email). Until then other corporate APIs return 403 'Please set a new M-PIN to continue'; device-tokens and logout still work."
+              }
             },
             {
               "name": "Save FCM device token",
