@@ -3814,11 +3814,11 @@
                   "raw": "{\n  \"otp\": \"123456\"\n}"
                 },
                 "url": "{{baseUrl}}/api/corporate/signup/verify-email-otp",
-                "description": "After success, nextStep=mpin. Then set M-PIN to complete signup. Company PAN is Corporate > Onboarding after login."
+                "description": "After success, nextStep=mpin."
               }
             },
             {
-              "name": "5. Set M-PIN (+ login)",
+              "name": "5. Set M-PIN",
               "request": {
                 "auth": {
                   "type": "bearer",
@@ -3842,7 +3842,95 @@
                   "raw": "{\n  \"mpin\": \"5678\",\n  \"confirmMpin\": \"5678\"\n}"
                 },
                 "url": "{{baseUrl}}/api/corporate/signup/mpin",
-                "description": "Required: mpin, confirmMpin (exactly 4 digits, must match). Completes signup and returns login tokens. Company name from Onboarding PAN is stored on corporates.company_name and users.name."
+                "description": "Required: mpin, confirmMpin (exactly 4 digits, must match). Saves the M-PIN; signup is not complete yet. nextStep=company (send CIN or GST next). Response includes progress { percent (0-50), steps[] }."
+              }
+            },
+            {
+              "name": "6a. Company — CIN or GST (+ login)",
+              "request": {
+                "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{corporateSignupToken}}", "type": "string" }] },
+                "method": "POST",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": { "mode": "raw", "raw": "{\n  \"idNumber\": \"U65999MH1995PLC123456\"\n}" },
+                "url": "{{baseUrl}}/api/corporate/signup/company",
+                "description": "idNumber = CIN or GSTIN. Both are looked up with Surepass company-details (id_number accepts CIN or GSTIN) and the company name + details are saved; when a GST lookup also returns the CIN, the MCA details are saved too. When the lookup has no name, the response has companyNameRequired=true and nextStep=company_name — send the same idNumber again with \"companyName\". On success signup completes and accessToken/refreshToken are returned (registrationPath cin or gst)."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const json = pm.response.json();",
+                      "if (json?.data?.accessToken) pm.collectionVariables.set('corporateAccessToken', json.data.accessToken);",
+                      "if (json?.data?.refreshToken) pm.collectionVariables.set('corporateRefreshToken', json.data.refreshToken);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "6a-alt. Company — GST with company name",
+              "request": {
+                "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{corporateSignupToken}}", "type": "string" }] },
+                "method": "POST",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": { "mode": "raw", "raw": "{\n  \"idNumber\": \"27AABCT1234Q1Z5\",\n  \"companyName\": \"ABC Financial Services Pvt Ltd\"\n}" },
+                "url": "{{baseUrl}}/api/corporate/signup/company",
+                "description": "Only needed when the GST lookup returned companyNameRequired=true."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const json = pm.response.json();",
+                      "if (json?.data?.accessToken) pm.collectionVariables.set('corporateAccessToken', json.data.accessToken);",
+                      "if (json?.data?.refreshToken) pm.collectionVariables.set('corporateRefreshToken', json.data.refreshToken);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "6b. Company — no CIN or GST",
+              "request": {
+                "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{corporateSignupToken}}", "type": "string" }] },
+                "method": "POST",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": { "mode": "raw", "raw": "{\n  \"noRegistration\": true\n}" },
+                "url": "{{baseUrl}}/api/corporate/signup/company",
+                "description": "For companies without CIN or GST (including NRI). nextStep=company_branding, then company_information. Those two Company Profile Media sub-steps are then hidden in onboarding."
+              }
+            },
+            {
+              "name": "6b-1. Company Branding (no CIN/GST)",
+              "request": {
+                "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{corporateSignupToken}}", "type": "string" }] },
+                "method": "POST",
+                "header": [],
+                "body": {
+                  "mode": "formdata",
+                  "formdata": [
+                    { "key": "companyName", "value": "ABC Financial Services", "type": "text" },
+                    { "key": "logo", "type": "file", "src": [] },
+                    { "key": "cover", "type": "file", "src": [] }
+                  ]
+                },
+                "url": "{{baseUrl}}/api/corporate/signup/company/branding",
+                "description": "Same fields as onboarding Company Branding (companyName required; logo/cover optional). Send the signup token in the Authorization header (multipart). nextStep=company_information."
+              }
+            },
+            {
+              "name": "6b-2. Company Information (no CIN/GST, + login)",
+              "request": {
+                "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{corporateSignupToken}}", "type": "string" }] },
+                "method": "POST",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": { "mode": "raw", "raw": "{\n  \"businessTypeId\": 1,\n  \"industryCategoryId\": 1,\n  \"subIndustryCategoryId\": 1,\n  \"turnoverBand\": \"below_5cr\",\n  \"description\": \"We provide financial services.\",\n  \"establishedOn\": \"2018-04-01\"\n}" },
+                "url": "{{baseUrl}}/api/corporate/signup/company/information",
+                "description": "Same fields as onboarding Company Information. When all required fields are filled, signup completes and accessToken/refreshToken are returned (registrationPath manual)."
               },
               "event": [
                 {

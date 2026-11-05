@@ -6,7 +6,7 @@ function signupTokenMiddleware(req, res, next) {
   const headerToken = authHeader && authHeader.startsWith('Bearer ')
     ? authHeader.split(' ')[1]
     : null;
-  const token = headerToken || req.headers['x-signup-token'] || req.body.signupToken;
+  const token = headerToken || req.headers['x-signup-token'] || req.body?.signupToken;
 
   if (!token) {
     return next(new AppError('signupToken is required', 401));

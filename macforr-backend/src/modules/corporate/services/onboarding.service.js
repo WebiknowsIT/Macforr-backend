@@ -81,13 +81,23 @@ function getOwnerCompletion(corporate, meta) {
   const aadhaarVerified = Boolean(meta.aadhaarVerified || corporate.aadhaar_masked);
   const signatureSaved = Boolean(meta.eSignature?.fileUrl);
   const digilockerRequired = !isNriCorporate(corporate, meta);
+  const detailsSaved = Boolean(meta.authorizedPerson?.name);
+  const aadhaarStepComplete = detailsSaved && (digilockerRequired ? aadhaarVerified : true);
 
   return {
     aadhaarVerified,
     signatureSaved,
     digilockerRequired,
-    complete: (digilockerRequired ? aadhaarVerified : true) && signatureSaved,
+    detailsSaved,
+    aadhaarStepComplete,
+    signatureStepComplete: signatureSaved,
+    complete: aadhaarStepComplete && signatureSaved,
   };
+}
+
+/** Company Profile Media sub-steps already done during signup (no CIN/GST path). */
+function signupProfileSteps(meta) {
+  return Array.isArray(meta.signupProfileSteps) ? meta.signupProfileSteps : [];
 }
 
 function getDocumentsCompletion(meta) {
@@ -506,6 +516,8 @@ function buildOnboardingTracker({
   kycStep,
   panVerified,
   ownerComplete,
+  aadhaarComplete,
+  signatureComplete,
   documentsComplete,
   profileMediaComplete,
   businessOverviewComplete,
@@ -516,6 +528,8 @@ function buildOnboardingTracker({
   const completionByKey = {
     pan: Boolean(panVerified) || clampedStep >= KYC_STEP.PAN,
     owner: Boolean(ownerComplete),
+    aadhaar: Boolean(aadhaarComplete),
+    signature: Boolean(signatureComplete),
     documents: Boolean(documentsComplete),
     profileMedia: Boolean(profileMediaComplete),
     businessOverview: Boolean(businessOverviewComplete),
@@ -533,13 +547,17 @@ function buildOnboardingTracker({
   const totalSteps = activeSteps.length;
   const completedSteps = completion.filter(Boolean).length;
   const current = currentIndex < totalSteps ? activeSteps[currentIndex] : null;
+  const progressPercent = totalSteps ? Math.round((completedSteps / totalSteps) * 100) : 0;
 
   return {
     currentStep: Math.min(currentIndex + 1, totalSteps),
     totalSteps,
     completedSteps,
     remainingSteps: Math.max(totalSteps - completedSteps, 0),
-    progressPercent: totalSteps ? Math.round((completedSteps / totalSteps) * 100) : 0,
+    progressPercent,
+    // Signup is the first 50% of the account journey; onboarding is the second 50%.
+    signupProgressPercent: 50,
+    overallProgressPercent: 50 + Math.round(progressPercent / 2),
     currentStepKey: current?.key || null,
     currentStepLabel: current?.label || null,
     steps: activeSteps.map((step, index) => ({
@@ -562,6 +580,8 @@ function buildTrackerFromContext(corporate, meta) {
       kycStep: corporate.kyc_step,
       panVerified: Boolean(meta.panVerified || corporate.pan || isNriCorporate(corporate, meta)),
       ownerComplete: owner.complete,
+      aadhaarComplete: owner.aadhaarStepComplete,
+      signatureComplete: owner.signatureStepComplete,
       documentsComplete: getDocumentsCompletion(meta),
       profileMediaComplete: getProfileMediaCompletion(meta),
       businessOverviewComplete: getBusinessOverviewCompletion(meta),
@@ -569,11 +589,14 @@ function buildTrackerFromContext(corporate, meta) {
       debtComplete: getDebtCompletion(meta),
     }),
     ownerComplete: owner.complete,
+    aadhaarComplete: owner.aadhaarStepComplete,
+    signatureComplete: owner.signatureStepComplete,
     documentsComplete: getDocumentsCompletion(meta),
     profileMediaComplete: getProfileMediaCompletion(meta),
     businessOverviewComplete: getBusinessOverviewCompletion(meta),
     financialsComplete: getFinancialsCompletion(meta),
     debtComplete: getDebtCompletion(meta),
+    registrationPath: meta.registrationPath || null,
   };
 }
 
@@ -597,6 +620,9 @@ function formatOwnerVerification(corporate, meta, req) {
           uploadedAt: signature.uploadedAt || null,
         }
       : null,
+    detailsSaved: owner.detailsSaved,
+    aadhaarStepComplete: owner.aadhaarStepComplete,
+    signatureStepComplete: owner.signatureStepComplete,
     complete: owner.complete,
   };
 }
@@ -1276,8 +1302,18 @@ function resolveGst(corporate, meta) {
 }
 
 function assertOwnerComplete(corporate, meta) {
-  if (!getOwnerCompletion(corporate, meta).complete) {
-    throw new AppError('Please complete Owner Verification first', 400);
+  const owner = getOwnerCompletion(corporate, meta);
+  if (!owner.aadhaarStepComplete) {
+    throw new AppError('Please complete Aadhaar Verification first', 400);
+  }
+  if (!owner.signatureStepComplete) {
+    throw new AppError('Please upload the Authorised Signature first', 400);
+  }
+}
+
+function assertAadhaarStepComplete(corporate, meta) {
+  if (!getOwnerCompletion(corporate, meta).aadhaarStepComplete) {
+    throw new AppError('Please complete Aadhaar Verification first', 400);
   }
 }
 
@@ -1469,57 +1505,15 @@ async function saveGstWithoutCin({ userId, corporate, kycRequest, meta, gst, con
   };
 }
 
-async function verifyCin({ userId, idNumber, skip = false, context }) {
-  const { corporate, kycRequest } = await loadCorporateContext(userId);
-  assertOnboardingEditable(corporate, kycRequest);
-
-  const meta = parseMeta(kycRequest.meta);
-  assertPanVerified(corporate, meta);
-  assertOwnerComplete(corporate, meta);
-  assertProfileMediaComplete(meta);
-
-  if (isNriCorporate(corporate, meta)) {
-    return {
-      ...buildTrackerFromContext(corporate, meta),
-      isNri: true,
-      cinVerified: true,
-      skipped: true,
-      gstSaved: false,
-      cin: corporate.cin || null,
-      gst: resolveGst(corporate, meta),
-      organizationDocuments: await formatOrganizationDocuments(corporate, meta, null),
-    };
-  }
-
-  if (parseBoolean(skip)) {
-    return skipCinVerification({ userId, corporate, kycRequest, meta, context });
-  }
-
-  const registration = classifyRegistrationNumber(idNumber);
-  if (!registration) {
-    throw new AppError('idNumber must be a valid CIN or GST, or set skip to true', 400);
-  }
-
-  if (registration.kind === 'gst') {
-    return saveGstWithoutCin({
-      userId,
-      corporate,
-      kycRequest,
-      meta,
-      gst: registration.value,
-      context,
-    });
-  }
-
-  const normalizedCin = registration.value;
-  const details = await surepassService.companyDetails(normalizedCin);
+/** Saves CIN company details (from Surepass) on the corporate and marks company details verified. */
+async function persistCinCompanyDetails({ corporate, kycRequestId, cin, details, extraMeta = {} }) {
   const info = details.companyInfo || {};
 
   await db.transaction(async (trx) => {
     await trx('corporates')
       .where({ id: corporate.id })
       .update({
-        cin: info.cin || normalizedCin,
+        cin: info.cin || cin,
         company_name: details.companyName || corporate.company_name,
         company_type: details.companyType || info.companyCategory || corporate.company_type,
         registration_number: info.registrationNumber || corporate.registration_number,
@@ -1588,12 +1582,86 @@ async function verifyCin({ userId, idNumber, skip = false, context }) {
     }
   });
 
-  await updateKycMeta(kycRequest.id, {
+  await updateKycMeta(kycRequestId, {
     companyDetailsVerified: true,
     companyDetailsSkipped: false,
     companyDetailsVerifiedAt: new Date().toISOString(),
     companyDetailsClientId: details.clientId || null,
+    ...extraMeta,
   });
+}
+
+/** Saves a GSTIN (and the company name when given) and marks company details verified. */
+async function persistGstCompany({ corporate, kycRequestId, gst, companyName = null, gstDetails = null, extraMeta = {} }) {
+  const normalizedGst = validateGst(gst);
+  const updates = { updated_at: db.fn.now() };
+  if (await db.schema.hasColumn('corporates', 'gstin')) {
+    updates.gstin = normalizedGst;
+  }
+  if (companyName) {
+    updates.company_name = String(companyName).trim().slice(0, 255);
+  }
+  if (gstDetails?.address && !corporate.address) {
+    updates.address = gstDetails.address;
+  }
+  await db('corporates').where({ id: corporate.id }).update(updates);
+
+  await updateKycMeta(kycRequestId, {
+    gst: normalizedGst,
+    gstDetails: gstDetails || null,
+    companyDetailsVerified: true,
+    companyDetailsSkipped: false,
+    companyDetailsVerifiedAt: new Date().toISOString(),
+    ...extraMeta,
+  });
+  return normalizedGst;
+}
+
+async function verifyCin({ userId, idNumber, skip = false, context }) {
+  const { corporate, kycRequest } = await loadCorporateContext(userId);
+  assertOnboardingEditable(corporate, kycRequest);
+
+  const meta = parseMeta(kycRequest.meta);
+  assertPanVerified(corporate, meta);
+  assertOwnerComplete(corporate, meta);
+  assertProfileMediaComplete(meta);
+
+  if (isNriCorporate(corporate, meta)) {
+    return {
+      ...buildTrackerFromContext(corporate, meta),
+      isNri: true,
+      cinVerified: true,
+      skipped: true,
+      gstSaved: false,
+      cin: corporate.cin || null,
+      gst: resolveGst(corporate, meta),
+      organizationDocuments: await formatOrganizationDocuments(corporate, meta, null),
+    };
+  }
+
+  if (parseBoolean(skip)) {
+    return skipCinVerification({ userId, corporate, kycRequest, meta, context });
+  }
+
+  const registration = classifyRegistrationNumber(idNumber);
+  if (!registration) {
+    throw new AppError('idNumber must be a valid CIN or GST, or set skip to true', 400);
+  }
+
+  if (registration.kind === 'gst') {
+    return saveGstWithoutCin({
+      userId,
+      corporate,
+      kycRequest,
+      meta,
+      gst: registration.value,
+      context,
+    });
+  }
+
+  const normalizedCin = registration.value;
+  const details = await surepassService.companyDetails(normalizedCin);
+  await persistCinCompanyDetails({ corporate, kycRequestId: kycRequest.id, cin: normalizedCin, details });
 
   await createAuditLog({
     userId,
@@ -2076,16 +2144,22 @@ async function getProfileSubSteps(corporate, meta) {
     showcase: showcaseDone,
   };
 
-  let currentIndex = PROFILE_SUB_STEPS.findIndex((step) => !done[step.key]);
-  if (currentIndex === -1) currentIndex = PROFILE_SUB_STEPS.length;
+  // Branding / Information completed at signup are not shown again here.
+  const doneAtSignup = new Set(signupProfileSteps(meta));
+  const visibleSubSteps = PROFILE_SUB_STEPS.filter((step) => !doneAtSignup.has(step.key));
+
+  let currentIndex = visibleSubSteps.findIndex((step) => !done[step.key]);
+  if (currentIndex === -1) currentIndex = visibleSubSteps.length;
 
   return {
     brandingDone,
     informationDone,
     contactDone,
     showcaseDone,
-    currentSubStep: Math.min(currentIndex + 1, PROFILE_SUB_STEPS.length),
-    subSteps: PROFILE_SUB_STEPS.map((step, index) => ({
+    visibleSubSteps,
+    completedAtSignup: [...doneAtSignup],
+    currentSubStep: Math.min(currentIndex + 1, visibleSubSteps.length),
+    subSteps: visibleSubSteps.map((step, index) => ({
       key: step.key,
       label: step.label,
       status: done[step.key]
@@ -2209,8 +2283,9 @@ async function formatCompanyProfile(corporate, meta, req) {
   return {
     complete: getProfileMediaCompletion(meta),
     currentSubStep: profile.currentSubStep,
-    totalSubSteps: PROFILE_SUB_STEPS.length,
+    totalSubSteps: profile.visibleSubSteps.length,
     subSteps: profile.subSteps,
+    completedAtSignup: profile.completedAtSignup,
     branding: {
       companyName: corporate.company_name === 'Pending' ? null : corporate.company_name,
       logoUrl: resolvePublicUploadUrl(corporate.logo_url, req),
@@ -2510,12 +2585,15 @@ async function saveCompanyProfile({
   req,
   context,
   section = null,
+  duringSignup = false,
 }) {
   const { corporate, kycRequest } = await loadCorporateContext(userId);
   assertOnboardingEditable(corporate, kycRequest);
 
   const meta = parseMeta(kycRequest.meta);
-  assertOwnerComplete(corporate, meta);
+  if (!duringSignup) {
+    assertAadhaarStepComplete(corporate, meta);
+  }
 
   const sectionPayload = pickSectionPayload(payload || {}, section);
   if (!section || section === 'contact') {
@@ -2589,7 +2667,7 @@ async function saveCompanyProfile({
   };
 }
 
-async function saveCompanyProfileBranding({ userId, payload, files, req, context }) {
+async function saveCompanyProfileBranding({ userId, payload, files, req, context, duringSignup = false }) {
   return saveCompanyProfile({
     userId,
     payload,
@@ -2597,16 +2675,18 @@ async function saveCompanyProfileBranding({ userId, payload, files, req, context
     req,
     context,
     section: 'branding',
+    duringSignup,
   });
 }
 
-async function saveCompanyProfileInformation({ userId, payload, req, context }) {
+async function saveCompanyProfileInformation({ userId, payload, req, context, duringSignup = false }) {
   return saveCompanyProfile({
     userId,
     payload,
     req,
     context,
     section: 'information',
+    duringSignup,
   });
 }
 
@@ -2636,7 +2716,7 @@ async function uploadCompanyProfileMedia({ userId, file, kind, req, context }) {
   assertOnboardingEditable(corporate, kycRequest);
 
   const meta = parseMeta(kycRequest.meta);
-  assertOwnerComplete(corporate, meta);
+  assertAadhaarStepComplete(corporate, meta);
 
   if (!file) {
     throw new AppError('file is required', 400);
@@ -2684,12 +2764,12 @@ async function completeCompanyProfile({ userId, req, context }) {
   assertOnboardingEditable(corporate, kycRequest);
 
   const meta = parseMeta(kycRequest.meta);
-  assertOwnerComplete(corporate, meta);
+  assertAadhaarStepComplete(corporate, meta);
 
   const profile = await getProfileSubSteps(corporate, meta);
-  const missing = PROFILE_SUB_STEPS.filter(
-    (step) => step.key !== 'showcase' && !profile[`${step.key}Done`]
-  ).map((step) => step.label);
+  const missing = profile.visibleSubSteps
+    .filter((step) => step.key !== 'showcase' && !profile[`${step.key}Done`])
+    .map((step) => step.label);
 
   if (missing.length) {
     throw new AppError(`Please complete: ${missing.join(', ')}`, 400);
@@ -4092,6 +4172,13 @@ async function completeDebtStructure({ userId, req, context }) {
 }
 
 module.exports = {
+  loadCorporateContext,
+  parseMeta,
+  updateKycMeta,
+  classifyRegistrationNumber,
+  persistCinCompanyDetails,
+  persistGstCompany,
+  getProfileSubSteps,
   getStatus,
   buildTrackerFromContext,
   getTrackerForCorporate,

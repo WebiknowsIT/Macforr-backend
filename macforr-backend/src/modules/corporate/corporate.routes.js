@@ -110,6 +110,14 @@ router.post('/signup/resend-otp', signupTokenMiddleware, signupController.resend
 router.post('/signup/email', signupTokenMiddleware, signupController.submitEmail);
 router.post('/signup/verify-email-otp', signupTokenMiddleware, signupController.verifyEmailOtp);
 router.post('/signup/mpin', signupTokenMiddleware, signupController.setMpin);
+router.post('/signup/company', signupTokenMiddleware, signupController.submitCompany);
+router.post(
+  '/signup/company/branding',
+  signupTokenMiddleware,
+  optionalOnboardingProfileFields(uploadOnboardingProfileBranding),
+  signupController.saveSignupBranding
+);
+router.post('/signup/company/information', signupTokenMiddleware, signupController.saveSignupInformation);
 router.get('/signup/status', signupTokenMiddleware, signupController.getSignupStatus);
 
 router.post('/check-user', corporateAuthController.checkUserExists);

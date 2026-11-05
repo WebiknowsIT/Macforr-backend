@@ -634,6 +634,7 @@ function parseCompanyDetails(payload, cin) {
   };
 }
 
+/** MCA company details. id_number accepts a CIN or a GSTIN. */
 async function companyDetails(cin) {
   if (canUseStub()) {
     return stubCompanyDetails(cin);
