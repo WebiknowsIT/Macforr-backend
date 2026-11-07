@@ -396,7 +396,16 @@
         {
           "name": "Corporates — bulk import: download template",
           "request": {
-            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminAccessToken}}", "type": "string" }] },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
             "method": "GET",
             "header": [],
             "url": "{{baseUrl}}/api/admin/corporates/import/template",
@@ -406,10 +415,28 @@
         {
           "name": "Corporates — bulk import: upload GST file",
           "request": {
-            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminAccessToken}}", "type": "string" }] },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
             "method": "POST",
             "header": [],
-            "body": { "mode": "formdata", "formdata": [{ "key": "file", "type": "file", "src": [] }] },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": []
+                }
+              ]
+            },
             "url": "{{baseUrl}}/api/admin/corporates/import",
             "description": "multipart file (.xlsx/.csv, up to 1,000 rows): one GST (or CIN) per row, header optional. Returns 202 with the import; rows are processed in the background. Each row: Surepass company-details lookup → corporate account created with signup complete, company details saved, random 4-digit temporary M-PIN (must be changed on first login), login details emailed to the company email from the lookup. No email → account created without sending (status created_no_email). Existing GST/CIN/email → skipped."
           }
@@ -417,7 +444,16 @@
         {
           "name": "Corporates — bulk import: list",
           "request": {
-            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminAccessToken}}", "type": "string" }] },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
             "method": "GET",
             "header": [],
             "url": "{{baseUrl}}/api/admin/corporates/import",
@@ -427,7 +463,16 @@
         {
           "name": "Corporates — bulk import: status + rows",
           "request": {
-            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminAccessToken}}", "type": "string" }] },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
             "method": "GET",
             "header": [],
             "url": "{{baseUrl}}/api/admin/corporates/import/1",
@@ -3690,7 +3735,7 @@
         },
         {
           "name": "Signup",
-          "description": "Onboarding flow. Bearer {{corporateSignupToken}} required from step 2 onward. Save signupToken from step 1 response.",
+          "description": "Step 1 of the account journey (first 50%). Mobile + OTP → Email + OTP → Set M-PIN → Company: CIN or GST (company name fetched with Surepass company-details; login tokens returned) or, with neither, Company Branding → Company Information (then login). Every response has progress { percent 0-50, steps[] }. GET status resumes at the right step.",
           "item": [
             {
               "name": "1. Phone (+91 sends OTP)",
@@ -3889,10 +3934,27 @@
             {
               "name": "6a. Company — CIN or GST (+ login)",
               "request": {
-                "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{corporateSignupToken}}", "type": "string" }] },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{corporateSignupToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
                 "method": "POST",
-                "header": [{ "key": "Content-Type", "value": "application/json" }],
-                "body": { "mode": "raw", "raw": "{\n  \"idNumber\": \"U65999MH1995PLC123456\"\n}" },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"idNumber\": \"U65999MH1995PLC123456\"\n}"
+                },
                 "url": "{{baseUrl}}/api/corporate/signup/company",
                 "description": "idNumber = CIN or GSTIN. Both are looked up with Surepass company-details (id_number accepts CIN or GSTIN) and the company name + details are saved; when a GST lookup also returns the CIN, the MCA details are saved too. When the lookup has no name, the response has companyNameRequired=true and nextStep=company_name — send the same idNumber again with \"companyName\". On success signup completes and accessToken/refreshToken are returned (registrationPath cin or gst)."
               },
@@ -3913,10 +3975,27 @@
             {
               "name": "6a-alt. Company — GST with company name",
               "request": {
-                "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{corporateSignupToken}}", "type": "string" }] },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{corporateSignupToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
                 "method": "POST",
-                "header": [{ "key": "Content-Type", "value": "application/json" }],
-                "body": { "mode": "raw", "raw": "{\n  \"idNumber\": \"27AABCT1234Q1Z5\",\n  \"companyName\": \"ABC Financial Services Pvt Ltd\"\n}" },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"idNumber\": \"27AABCT1234Q1Z5\",\n  \"companyName\": \"ABC Financial Services Pvt Ltd\"\n}"
+                },
                 "url": "{{baseUrl}}/api/corporate/signup/company",
                 "description": "Only needed when the GST lookup returned companyNameRequired=true."
               },
@@ -3937,10 +4016,27 @@
             {
               "name": "6b. Company — no CIN or GST",
               "request": {
-                "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{corporateSignupToken}}", "type": "string" }] },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{corporateSignupToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
                 "method": "POST",
-                "header": [{ "key": "Content-Type", "value": "application/json" }],
-                "body": { "mode": "raw", "raw": "{\n  \"noRegistration\": true\n}" },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"noRegistration\": true\n}"
+                },
                 "url": "{{baseUrl}}/api/corporate/signup/company",
                 "description": "For companies without CIN or GST (including NRI). nextStep=company_branding, then company_information. Those two Company Profile Media sub-steps are then hidden in onboarding."
               }
@@ -3948,15 +4044,36 @@
             {
               "name": "6b-1. Company Branding (no CIN/GST)",
               "request": {
-                "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{corporateSignupToken}}", "type": "string" }] },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{corporateSignupToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
                 "method": "POST",
                 "header": [],
                 "body": {
                   "mode": "formdata",
                   "formdata": [
-                    { "key": "companyName", "value": "ABC Financial Services", "type": "text" },
-                    { "key": "logo", "type": "file", "src": [] },
-                    { "key": "cover", "type": "file", "src": [] }
+                    {
+                      "key": "companyName",
+                      "value": "ABC Financial Services",
+                      "type": "text"
+                    },
+                    {
+                      "key": "logo",
+                      "type": "file",
+                      "src": []
+                    },
+                    {
+                      "key": "cover",
+                      "type": "file",
+                      "src": []
+                    }
                   ]
                 },
                 "url": "{{baseUrl}}/api/corporate/signup/company/branding",
@@ -3966,10 +4083,27 @@
             {
               "name": "6b-2. Company Information (no CIN/GST, + login)",
               "request": {
-                "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{corporateSignupToken}}", "type": "string" }] },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{corporateSignupToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
                 "method": "POST",
-                "header": [{ "key": "Content-Type", "value": "application/json" }],
-                "body": { "mode": "raw", "raw": "{\n  \"businessTypeId\": 1,\n  \"industryCategoryId\": 1,\n  \"subIndustryCategoryId\": 1,\n  \"turnoverBand\": \"below_5cr\",\n  \"description\": \"We provide financial services.\",\n  \"establishedOn\": \"2018-04-01\"\n}" },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"businessTypeId\": 1,\n  \"industryCategoryId\": 1,\n  \"subIndustryCategoryId\": 1,\n  \"turnoverBand\": \"below_5cr\",\n  \"description\": \"We provide financial services.\",\n  \"establishedOn\": \"2018-04-01\"\n}"
+                },
                 "url": "{{baseUrl}}/api/corporate/signup/company/information",
                 "description": "Same fields as onboarding Company Information. When all required fields are filled, signup completes and accessToken/refreshToken are returned (registrationPath manual)."
               },
@@ -4501,10 +4635,27 @@
             {
               "name": "Change M-PIN",
               "request": {
-                "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{corporateAccessToken}}", "type": "string" }] },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{corporateAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
                 "method": "POST",
-                "header": [{ "key": "Content-Type", "value": "application/json" }],
-                "body": { "mode": "raw", "raw": "{\n  \"currentMpin\": \"4821\",\n  \"newMpin\": \"5678\",\n  \"confirmMpin\": \"5678\"\n}" },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"currentMpin\": \"4821\",\n  \"newMpin\": \"5678\",\n  \"confirmMpin\": \"5678\"\n}"
+                },
                 "url": "{{baseUrl}}/api/corporate/mpin/change",
                 "description": "Change M-PIN while logged in. Required when login returns mustChangeMpin=true (accounts created by admin bulk import get a temporary M-PIN by email). Until then other corporate APIs return 403 'Please set a new M-PIN to continue'; device-tokens and logout still work."
               }
@@ -4597,7 +4748,7 @@
         },
         {
           "name": "Onboarding",
-          "description": "Corporate onboarding after signup (login required). Current flow is 4 steps: PAN, Owner, Company Profile Media, Organization Doc. Progress percentage uses only these four. Business Overview & Capital, Financial Information, and Debt Structure stay in this collection for a later release and are not part of progress.",
+          "description": "Step 2 of the account journey (second 50%), after login: 1) PAN Verification → 2) Aadhaar Verification → 3) Company Profile Media → 4) Authorised Signature → 5) Document Upload. Responses include progressPercent (onboarding 0-100) and overallProgressPercent (50-100). CIN/GST is verified at signup, so Document Upload is only file uploads. Companies registered without CIN/GST already did Company Branding and Company Information at signup, so those sub-steps are hidden in Company Profile Media. Business Overview & Capital, Financial Information, and Debt Structure are kept for a later release and are not part of progress.",
           "item": [
             {
               "name": "Status",
@@ -4615,7 +4766,7 @@
                 "method": "GET",
                 "header": [],
                 "url": "{{baseUrl}}/api/corporate/onboarding/status",
-                "description": "Onboarding tracker. Owner Verification is complete after Aadhaar + e-signature. For NRI (isNri=true), digilockerRequired is false and Aadhaar is not required; e-signature still completes Owner Verification. Nested payloads: ownerVerification, organizationDocuments, companyProfile, businessOverview, financialInformation, debtStructure."
+                "description": "Onboarding tracker. steps[]: pan, aadhaar, profileMedia, signature, documents (each completed / in_progress / pending), currentStepKey, progressPercent, overallProgressPercent, registrationPath (cin | gst | manual). Aadhaar is complete after the authorized person is saved and Aadhaar is verified (NRI: authorized person only). Signature is a separate step. Nested payloads: ownerVerification (aadhaarStepComplete, signatureStepComplete), organizationDocuments, companyProfile (subSteps hide branding/information when completedAtSignup), businessOverview, financialInformation, debtStructure."
               }
             },
             {
@@ -4700,8 +4851,8 @@
               ]
             },
             {
-              "name": "2. Owner Verification",
-              "description": "Step 2 of 4. Save authorized person, verify Aadhaar via Digilocker, then upload/scan e-signature. Owner is Complete only after signature. NRI corporates skip Digilocker (digilockerRequired=false) and can upload the signature right after saving the authorized person.",
+              "name": "2. Aadhaar Verification",
+              "description": "Step 2 of 5. Save the authorized person, then verify Aadhaar via Digilocker. Complete once both are done. NRI corporates (digilockerRequired=false) complete this step by saving the authorized person.",
               "item": [
                 {
                   "name": "1. Save authorized person",
@@ -4784,49 +4935,14 @@
                       "raw": "{}"
                     },
                     "url": "{{baseUrl}}/api/corporate/onboarding/aadhaar/digilocker/complete",
-                    "description": "Call after Digilocker onSuccess. Empty body uses the clientId stored by initialize. Owner Verification stays in_progress until e-signature is uploaded. nextOwnerStep=e_signature."
-                  }
-                },
-                {
-                  "name": "4. Upload e-signature",
-                  "request": {
-                    "auth": {
-                      "type": "bearer",
-                      "bearer": [
-                        {
-                          "key": "token",
-                          "value": "{{corporateAccessToken}}",
-                          "type": "string"
-                        }
-                      ]
-                    },
-                    "method": "PUT",
-                    "header": [],
-                    "body": {
-                      "mode": "formdata",
-                      "formdata": [
-                        {
-                          "key": "file",
-                          "type": "file",
-                          "description": "Choose a JPEG, PNG, or WebP image file. Do not select a folder."
-                        },
-                        {
-                          "key": "source",
-                          "value": "upload",
-                          "type": "text",
-                          "description": "scan or upload"
-                        }
-                      ]
-                    },
-                    "url": "{{baseUrl}}/api/corporate/onboarding/owner/signature",
-                    "description": "Last Owner Verification step. Marks Owner Verification Complete. source=scan (Scan Sign) or upload (Upload File). Indian corporates must verify Aadhaar first. NRI corporates can upload the signature without Digilocker. Response includes ownerVerification for the details modal."
+                    "description": "Call after Digilocker onSuccess. Empty body uses the clientId stored by initialize. Completes Aadhaar Verification; next step is Company Profile Media."
                   }
                 }
               ]
             },
             {
               "name": "3. Company Profile Media",
-              "description": "Step 3 of 4. Requires Owner Verification. Four sub-steps matching the Figma flow: 1) Company Branding, 2) Company Information, 3) Contact & Business Presence, 4) Company Profile Details (showcase). Then Review & Confirm via Complete. GET profile returns currentSubStep, totalSubSteps, and subSteps[]. Showcase is optional. Complete requires branding, information, and contact.",
+              "description": "Step 3 of 5. Requires Aadhaar Verification. Sub-steps: 1) Company Branding, 2) Company Information, 3) Contact & Business Presence, 4) Company Profile Details (showcase, optional). Companies registered without CIN/GST did Branding and Information at signup: those two are hidden (companyProfile.completedAtSignup) and not required again. GET profile returns currentSubStep, totalSubSteps and subSteps[] for the visible sub-steps. Complete requires every visible required sub-step.",
               "item": [
                 {
                   "name": "3.1 Company Branding",
@@ -5020,11 +5136,52 @@
               ]
             },
             {
-              "name": "4. Organization Doc.",
-              "description": "Step 4 of 4. Finishing this step is 100% onboarding progress. Requires Company Profile Media. Verify CIN, skip it, or save GST when the company has no CIN. Then optionally upload Incorporation / GST / IEC / MSME / Other. Save and Continue calls complete.",
+              "name": "4. Authorised Signature",
+              "description": "Step 4 of 5. Upload or scan the authorised signatory signature.",
               "item": [
                 {
-                  "name": "1. Verify CIN",
+                  "name": "Upload e-signature",
+                  "request": {
+                    "auth": {
+                      "type": "bearer",
+                      "bearer": [
+                        {
+                          "key": "token",
+                          "value": "{{corporateAccessToken}}",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "method": "PUT",
+                    "header": [],
+                    "body": {
+                      "mode": "formdata",
+                      "formdata": [
+                        {
+                          "key": "file",
+                          "type": "file",
+                          "description": "Choose a JPEG, PNG, or WebP image file. Do not select a folder."
+                        },
+                        {
+                          "key": "source",
+                          "value": "upload",
+                          "type": "text",
+                          "description": "scan or upload"
+                        }
+                      ]
+                    },
+                    "url": "{{baseUrl}}/api/corporate/onboarding/owner/signature",
+                    "description": "Step 4 of 5: Authorised Signature. multipart: file (image) + source=scan (Scan Sign) or upload (Upload File). Requires the authorized person; Indian corporates must have verified Aadhaar. Completes the Authorised Signature step. Response includes ownerVerification."
+                  }
+                }
+              ]
+            },
+            {
+              "name": "5. Document Upload",
+              "description": "Step 5 of 5. Upload organization documents (optional) and complete. CIN/GST was verified at signup (companyDetailsVerified), so Verify CIN is only for accounts that registered before this flow or skipped it. Requires Aadhaar, Company Profile Media and Authorised Signature. Completing this step finishes onboarding (overallProgressPercent 100) and makes the company Verified and discoverable.",
+              "item": [
+                {
+                  "name": "1. Verify CIN (older accounts only)",
                   "request": {
                     "auth": {
                       "type": "bearer",
@@ -5048,7 +5205,7 @@
                       "raw": "{\n  \"idNumber\": \"U65999MH1995PLC123456\",\n  \"skip\": false\n}"
                     },
                     "url": "{{baseUrl}}/api/corporate/onboarding/documents/cin/verify",
-                    "description": "One field for both CIN and GST. Frontend sends the value in idNumber. A CIN (21 characters, starts with U or L) is verified with Surepass. A GSTIN (15 characters) is saved as GST. skip=true skips this step. Example GST: { \"idNumber\": \"27AAPFU0939F1ZV\", \"skip\": false }."
+                    "description": "Only needed for accounts that did not verify CIN/GST at signup. idNumber = CIN or GST, or skip=true. New signups already have company details verified."
                   }
                 },
                 {
@@ -5141,7 +5298,7 @@
                   }
                 },
                 {
-                  "name": "4. Complete organization documents",
+                  "name": "4. Complete document upload",
                   "request": {
                     "auth": {
                       "type": "bearer",
@@ -5165,13 +5322,13 @@
                       "raw": "{}"
                     },
                     "url": "{{baseUrl}}/api/corporate/onboarding/documents/complete",
-                    "description": "Save And Continue. Requires CIN verified, GST saved, or CIN skipped. Documents are optional, so this can complete with zero files. Marks Organization Doc. Complete and finishes the 4-step onboarding progress. Requires Company Profile Media."
+                    "description": "Save And Continue. Documents are optional, so this can complete with zero files. Requires Aadhaar, Company Profile Media and Authorised Signature. Marks Document Upload complete, finishes onboarding, and sets the profile as Verified."
                   }
                 }
               ]
             },
             {
-              "name": "5. Business Overview & Capital",
+              "name": "6. Business Overview & Capital (later release)",
               "description": "Paused for the current app release. APIs stay available for a later release and are excluded from onboarding progress. Sub-steps: Authorized share capital, Paid-up share capital (amount cannot exceed authorized), Shareholder Information. Shareholders are stored only in corporate_investors (same table as Manage Investors). Adding a shareholder also creates/reuses an investors + users identity. Total paid-up value of shareholders cannot exceed authorized capital.",
               "item": [
                 {
@@ -5415,7 +5572,7 @@
               ]
             },
             {
-              "name": "6. Financial Information",
+              "name": "7. Financial Information (later release)",
               "description": "Paused for the current app release. APIs stay available for a later release and are excluded from onboarding progress. Upload financial documents by type, FY, and reporting period. Continue after at least one file. Requires Business Overview & Capital complete.",
               "item": [
                 {
@@ -5557,7 +5714,7 @@
               ]
             },
             {
-              "name": "7. Debt Structure",
+              "name": "8. Debt Structure (later release)",
               "description": "Paused for the current app release. APIs stay available for a later release and are excluded from onboarding progress. Upload CIBIL (required). Credit documents and supporting documents are optional (25MB).",
               "item": [
                 {
@@ -7522,7 +7679,16 @@
                 {
                   "name": "Mark community chat as read",
                   "request": {
-                    "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{corporateAccessToken}}", "type": "string" }] },
+                    "auth": {
+                      "type": "bearer",
+                      "bearer": [
+                        {
+                          "key": "token",
+                          "value": "{{corporateAccessToken}}",
+                          "type": "string"
+                        }
+                      ]
+                    },
                     "method": "POST",
                     "header": [],
                     "url": "{{baseUrl}}/api/corporate/networking/communities/1/read",
@@ -8118,7 +8284,9 @@
         {
           "name": "Corporate app version",
           "request": {
-            "auth": { "type": "noauth" },
+            "auth": {
+              "type": "noauth"
+            },
             "method": "GET",
             "header": [],
             "url": "{{baseUrl}}/api/corporate/app-version?currentVersion=1.0.0",
@@ -8128,7 +8296,9 @@
         {
           "name": "Investor app version",
           "request": {
-            "auth": { "type": "noauth" },
+            "auth": {
+              "type": "noauth"
+            },
             "method": "GET",
             "header": [],
             "url": "{{baseUrl}}/api/investor/app-version?currentVersion=1.0.0",
@@ -8138,7 +8308,16 @@
         {
           "name": "Admin: list app versions",
           "request": {
-            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminAccessToken}}", "type": "string" }] },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
             "method": "GET",
             "header": [],
             "url": "{{baseUrl}}/api/admin/app-versions",
@@ -8148,10 +8327,27 @@
         {
           "name": "Admin: update app version",
           "request": {
-            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminAccessToken}}", "type": "string" }] },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
             "method": "PUT",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "body": { "mode": "raw", "raw": "{\n  \"latestVersion\": \"1.1.0\",\n  \"minimumVersion\": \"1.0.0\",\n  \"forceUpdate\": false,\n  \"androidUrl\": \"https://play.google.com/store/apps/details?id=com.macforr.corporate\",\n  \"iosUrl\": \"https://apps.apple.com/app/idXXXXXXXXX\",\n  \"releaseNotes\": \"Bug fixes and improvements\"\n}" },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"latestVersion\": \"1.1.0\",\n  \"minimumVersion\": \"1.0.0\",\n  \"forceUpdate\": false,\n  \"androidUrl\": \"https://play.google.com/store/apps/details?id=com.macforr.corporate\",\n  \"iosUrl\": \"https://apps.apple.com/app/idXXXXXXXXX\",\n  \"releaseNotes\": \"Bug fixes and improvements\"\n}"
+            },
             "url": "{{baseUrl}}/api/admin/app-versions/corporate",
             "description": "app is corporate or investor. Send only the fields to change. Versions look like 1.2.0; minimumVersion cannot be higher than latestVersion. forceUpdate=true forces every user to update; or raise minimumVersion to force only older versions."
           }
@@ -8165,10 +8361,27 @@
         {
           "name": "Record events (app taps)",
           "request": {
-            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{corporateAccessToken}}", "type": "string" }] },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{corporateAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "body": { "mode": "raw", "raw": "{\n  \"events\": [\n    { \"event\": \"profile_click\", \"businessId\": \"147\", \"source\": \"reel\", \"reelId\": \"12\" },\n    { \"event\": \"contact_click\", \"businessId\": \"147\", \"channel\": \"call\" },\n    { \"event\": \"direction_tap\", \"businessId\": \"147\" },\n    { \"event\": \"website_click\", \"businessId\": \"147\" },\n    { \"event\": \"reel_view\", \"reelId\": \"12\" }\n  ]\n}" },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"events\": [\n    { \"event\": \"profile_click\", \"businessId\": \"147\", \"source\": \"reel\", \"reelId\": \"12\" },\n    { \"event\": \"contact_click\", \"businessId\": \"147\", \"channel\": \"call\" },\n    { \"event\": \"direction_tap\", \"businessId\": \"147\" },\n    { \"event\": \"website_click\", \"businessId\": \"147\" },\n    { \"event\": \"reel_view\", \"reelId\": \"12\" }\n  ]\n}"
+            },
             "url": "{{baseUrl}}/api/corporate/analytics/events",
             "description": "Up to 50 events per call. event: page_view | profile_click | contact_click | direction_tap | website_click | reel_view | enquiry. businessId = the company being viewed/tapped (or send reelId for ad events). source: discover | reel | search | community | saved | notification | chat | profile | direct. channel (optional, contact_click): call | email | whatsapp. Repeats are ignored inside a short window (page/reel views 30 min, taps 1 min, enquiries 24 h). Response: recorded, skipped, errors[]."
           }
@@ -8176,7 +8389,16 @@
         {
           "name": "Page analytics",
           "request": {
-            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{corporateAccessToken}}", "type": "string" }] },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{corporateAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
             "method": "GET",
             "header": [],
             "url": "{{baseUrl}}/api/corporate/analytics/page?range=30d",
@@ -8186,7 +8408,16 @@
         {
           "name": "Page analytics export (CSV)",
           "request": {
-            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{corporateAccessToken}}", "type": "string" }] },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{corporateAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
             "method": "GET",
             "header": [],
             "url": "{{baseUrl}}/api/corporate/analytics/page/export?range=30d",
@@ -8196,7 +8427,16 @@
         {
           "name": "Ad analytics (one reel)",
           "request": {
-            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{corporateAccessToken}}", "type": "string" }] },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{corporateAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
             "method": "GET",
             "header": [],
             "url": "{{baseUrl}}/api/corporate/analytics/reels/1?range=30d",
@@ -8215,7 +8455,16 @@
             {
               "name": "List notifications",
               "request": {
-                "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{corporateAccessToken}}", "type": "string" }] },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{corporateAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
                 "method": "GET",
                 "header": [],
                 "url": "{{baseUrl}}/api/corporate/notifications?page=1&limit=20&status=all",
@@ -8225,7 +8474,16 @@
             {
               "name": "Unread count",
               "request": {
-                "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{corporateAccessToken}}", "type": "string" }] },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{corporateAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
                 "method": "GET",
                 "header": [],
                 "url": "{{baseUrl}}/api/corporate/notifications/unread-count",
@@ -8235,7 +8493,16 @@
             {
               "name": "Get notification settings",
               "request": {
-                "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{corporateAccessToken}}", "type": "string" }] },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{corporateAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
                 "method": "GET",
                 "header": [],
                 "url": "{{baseUrl}}/api/corporate/notifications/settings",
@@ -8245,10 +8512,27 @@
             {
               "name": "Update notification settings",
               "request": {
-                "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{corporateAccessToken}}", "type": "string" }] },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{corporateAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
                 "method": "PUT",
-                "header": [{ "key": "Content-Type", "value": "application/json" }],
-                "body": { "mode": "raw", "raw": "{\n  \"pushEnabled\": true,\n  \"options\": {\n    \"new_ads_in_category\": true,\n    \"community_announcements\": false,\n    \"ad_expiry_reminders\": true\n  }\n}" },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"pushEnabled\": true,\n  \"options\": {\n    \"new_ads_in_category\": true,\n    \"community_announcements\": false,\n    \"ad_expiry_reminders\": true\n  }\n}"
+                },
                 "url": "{{baseUrl}}/api/corporate/notifications/settings",
                 "description": "Send pushEnabled and/or any options to change; others stay as they are. Off means no phone push for that type; it still appears in the notifications list. pushEnabled=false stops all pushes except security alerts. Returns the full settings."
               }
@@ -8256,10 +8540,27 @@
             {
               "name": "Chat message push (call after sending)",
               "request": {
-                "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{corporateAccessToken}}", "type": "string" }] },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{corporateAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
                 "method": "POST",
-                "header": [{ "key": "Content-Type", "value": "application/json" }],
-                "body": { "mode": "raw", "raw": "{\n  \"conversationId\": \"148_202\",\n  \"messageId\": \"-NxExampleMessageKey\"\n}" },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"conversationId\": \"148_202\",\n  \"messageId\": \"-NxExampleMessageKey\"\n}"
+                },
                 "url": "{{baseUrl}}/api/corporate/chat/notify",
                 "description": "Call right after writing a message to Firebase Realtime Database at /chats/{conversationId}/messages/{messageId}. The server reads the message, checks senderId is the logged-in company (403 otherwise), takes sender name/logo/phone from our database, and pushes to the receiver's phones registered via /device-tokens. Respects the chat_messages setting. Push only, not added to the notifications list. data: kind chat_message, type chat, route (ChatScreen with sender details), conversationId, messageId, senderId, receiverId. Android channel chat_messages; grouped per conversation. Calling twice for one message sends once (reason already_notified)."
               }
@@ -8267,10 +8568,27 @@
             {
               "name": "Mark as read / unread",
               "request": {
-                "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{corporateAccessToken}}", "type": "string" }] },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{corporateAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
                 "method": "PATCH",
-                "header": [{ "key": "Content-Type", "value": "application/json" }],
-                "body": { "mode": "raw", "raw": "{\n  \"isRead\": true\n}" },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"isRead\": true\n}"
+                },
                 "url": "{{baseUrl}}/api/corporate/notifications/1/read",
                 "description": "Call when the user opens a notification (use notificationId from the push data or id from the list). Body optional; isRead defaults to true. Send isRead=false to mark it unread again. Returns the notification and the new unreadCount."
               }
@@ -8278,7 +8596,16 @@
             {
               "name": "Mark all as read",
               "request": {
-                "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{corporateAccessToken}}", "type": "string" }] },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{corporateAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
                 "method": "PATCH",
                 "header": [],
                 "url": "{{baseUrl}}/api/corporate/notifications/read-all",
@@ -8288,10 +8615,27 @@
             {
               "name": "Delete notifications",
               "request": {
-                "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{corporateAccessToken}}", "type": "string" }] },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{corporateAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
                 "method": "DELETE",
-                "header": [{ "key": "Content-Type", "value": "application/json" }],
-                "body": { "mode": "raw", "raw": "{\n  \"notification_ids\": [31, 32, 45]\n}" },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"notification_ids\": [31, 32, 45]\n}"
+                },
                 "url": "{{baseUrl}}/api/corporate/notifications",
                 "description": "Deletes the logged-in user's notifications by id (up to 500). They leave the list and unread count. Ids that don't exist or belong to someone else are returned in notFoundIds. Response: deletedCount, deletedIds, notFoundIds, unreadCount."
               }
@@ -8304,7 +8648,16 @@
             {
               "name": "List notifications",
               "request": {
-                "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{investorAccessToken}}", "type": "string" }] },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{investorAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
                 "method": "GET",
                 "header": [],
                 "url": "{{baseUrl}}/api/investor/notifications?page=1&limit=20&status=all",
@@ -8314,7 +8667,16 @@
             {
               "name": "Unread count",
               "request": {
-                "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{investorAccessToken}}", "type": "string" }] },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{investorAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
                 "method": "GET",
                 "header": [],
                 "url": "{{baseUrl}}/api/investor/notifications/unread-count",
@@ -8324,7 +8686,16 @@
             {
               "name": "Get notification settings",
               "request": {
-                "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{investorAccessToken}}", "type": "string" }] },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{investorAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
                 "method": "GET",
                 "header": [],
                 "url": "{{baseUrl}}/api/investor/notifications/settings",
@@ -8334,10 +8705,27 @@
             {
               "name": "Update notification settings",
               "request": {
-                "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{investorAccessToken}}", "type": "string" }] },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{investorAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
                 "method": "PUT",
-                "header": [{ "key": "Content-Type", "value": "application/json" }],
-                "body": { "mode": "raw", "raw": "{\n  \"pushEnabled\": true,\n  \"options\": {\n    \"purchase_updates\": true,\n    \"kyc_reminders\": false\n  }\n}" },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"pushEnabled\": true,\n  \"options\": {\n    \"purchase_updates\": true,\n    \"kyc_reminders\": false\n  }\n}"
+                },
                 "url": "{{baseUrl}}/api/investor/notifications/settings",
                 "description": "Send pushEnabled and/or any options to change; others stay as they are. Off means no phone push for that type; it still appears in the notifications list. pushEnabled=false stops all pushes except security alerts. Returns the full settings."
               }
@@ -8345,10 +8733,27 @@
             {
               "name": "Mark as read / unread",
               "request": {
-                "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{investorAccessToken}}", "type": "string" }] },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{investorAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
                 "method": "PATCH",
-                "header": [{ "key": "Content-Type", "value": "application/json" }],
-                "body": { "mode": "raw", "raw": "{\n  \"isRead\": true\n}" },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"isRead\": true\n}"
+                },
                 "url": "{{baseUrl}}/api/investor/notifications/1/read",
                 "description": "Call when the user opens a notification. Body optional; isRead defaults to true. Send isRead=false to mark it unread again. Returns the notification and the new unreadCount."
               }
@@ -8356,7 +8761,16 @@
             {
               "name": "Mark all as read",
               "request": {
-                "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{investorAccessToken}}", "type": "string" }] },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{investorAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
                 "method": "PATCH",
                 "header": [],
                 "url": "{{baseUrl}}/api/investor/notifications/read-all",
@@ -8366,10 +8780,27 @@
             {
               "name": "Delete notifications",
               "request": {
-                "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{investorAccessToken}}", "type": "string" }] },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{investorAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
                 "method": "DELETE",
-                "header": [{ "key": "Content-Type", "value": "application/json" }],
-                "body": { "mode": "raw", "raw": "{\n  \"notification_ids\": [31, 32, 45]\n}" },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"notification_ids\": [31, 32, 45]\n}"
+                },
                 "url": "{{baseUrl}}/api/investor/notifications",
                 "description": "Deletes the logged-in user's notifications by id (up to 500). They leave the list and unread count. Ids that don't exist or belong to someone else are returned in notFoundIds. Response: deletedCount, deletedIds, notFoundIds, unreadCount."
               }
