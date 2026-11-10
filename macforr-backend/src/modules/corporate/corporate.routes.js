@@ -112,14 +112,6 @@ router.post('/signup/resend-otp', signupTokenMiddleware, signupController.resend
 router.post('/signup/email', signupTokenMiddleware, signupController.submitEmail);
 router.post('/signup/verify-email-otp', signupTokenMiddleware, signupController.verifyEmailOtp);
 router.post('/signup/mpin', signupTokenMiddleware, signupController.setMpin);
-router.post('/signup/company', signupTokenMiddleware, signupController.submitCompany);
-router.post(
-  '/signup/company/branding',
-  signupTokenMiddleware,
-  optionalOnboardingProfileFields(uploadOnboardingProfileBranding),
-  signupController.saveSignupBranding
-);
-router.post('/signup/company/information', signupTokenMiddleware, signupController.saveSignupInformation);
 router.get('/signup/status', signupTokenMiddleware, signupController.getSignupStatus);
 
 router.post('/check-user', corporateAuthController.checkUserExists);
@@ -182,7 +174,6 @@ router.put(
   handleMulterUpload(uploadOnboardingSignatureImage, 'Signature image must be 5MB or smaller.'),
   onboardingController.uploadESignature
 );
-router.post('/onboarding/documents/cin/verify', ...corporateAccess, onboardingController.verifyCin);
 router.put(
   '/onboarding/documents',
   ...corporateAccess,
@@ -208,6 +199,11 @@ router.post(
   onboardingController.completeOrganizationDocuments
 );
 router.get('/onboarding/masters', ...corporateAccess, onboardingController.listMasters);
+router.put(
+  '/onboarding/profile/registration',
+  ...corporateAccess,
+  onboardingController.saveCompanyRegistration
+);
 router.put(
   '/onboarding/profile/branding',
   ...corporateAccess,

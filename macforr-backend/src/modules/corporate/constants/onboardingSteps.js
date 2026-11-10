@@ -1,11 +1,12 @@
 const { KYC_STEP } = require('./kycSteps');
 
+// weight = share of onboarding progress. Company Profile Media is the first 50%.
 const ONBOARDING_STEPS = [
-  { key: 'pan', label: 'PAN Verification', minStep: KYC_STEP.PAN },
-  { key: 'aadhaar', label: 'Aadhaar Verification', minStep: KYC_STEP.DIRECTORS },
-  { key: 'profileMedia', label: 'Company Profile Media', minStep: KYC_STEP.BANK_DEMAT },
-  { key: 'signature', label: 'Authorised Signature', minStep: KYC_STEP.DIRECTORS },
-  { key: 'documents', label: 'Document Upload', minStep: KYC_STEP.DOCUMENTS },
+  { key: 'profileMedia', label: 'Company Profile Media', minStep: KYC_STEP.BANK_DEMAT, weight: 50 },
+  { key: 'pan', label: 'PAN Verification', minStep: KYC_STEP.PAN, weight: 12.5 },
+  { key: 'aadhaar', label: 'Aadhaar Verification', minStep: KYC_STEP.DIRECTORS, weight: 12.5 },
+  { key: 'signature', label: 'Authorised Signature', minStep: KYC_STEP.DIRECTORS, weight: 12.5 },
+  { key: 'documents', label: 'Document Upload', minStep: KYC_STEP.DOCUMENTS, weight: 12.5 },
   // Kept for a later release. active: false excludes them from progress and the step list.
   { key: 'businessOverview', label: 'Business Overview & Capital', active: false },
   { key: 'financials', label: 'Financial Information', active: false },
@@ -65,6 +66,7 @@ function canonicalizeTurnoverBand(value) {
 const PROFILE_MEDIA_KINDS = ['logo', 'cover', 'video', 'presentation'];
 
 const PROFILE_SUB_STEPS = [
+  { key: 'registration', label: 'CIN / GST Validation' },
   { key: 'branding', label: 'Company Branding' },
   { key: 'information', label: 'Company Information' },
   { key: 'contact', label: 'Contact & Business Presence' },

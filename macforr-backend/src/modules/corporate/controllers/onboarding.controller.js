@@ -115,31 +115,6 @@ const uploadESignature = asyncHandler(async (req, res) => {
   });
 });
 
-const verifyCin = asyncHandler(async (req, res) => {
-  const idNumber = req.body.idNumber || req.body.id_number || req.body.cin || req.body.gst;
-  const skip = req.body.skip ?? req.body.skipCin ?? req.body.skip_cin;
-
-  const data = await onboardingService.verifyCin({
-    userId: req.user.id,
-    idNumber,
-    skip,
-    context: buildRequestContext(req),
-  });
-
-  let message = 'CIN verified successfully';
-  if (data.skipped) {
-    message = 'CIN verification skipped';
-  } else if (data.gstSaved) {
-    message = 'GST saved successfully';
-  }
-
-  res.json({
-    success: true,
-    message,
-    data,
-  });
-});
-
 const uploadOrganizationDocument = asyncHandler(async (req, res) => {
   const data = await onboardingService.uploadOrganizationDocument({
     userId: req.user.id,
@@ -227,6 +202,21 @@ const saveCompanyProfile = asyncHandler(async (req, res) => {
   res.json({
     success: true,
     message: 'Company profile saved successfully',
+    data,
+  });
+});
+
+const saveCompanyRegistration = asyncHandler(async (req, res) => {
+  const data = await onboardingService.saveCompanyRegistration({
+    userId: req.user.id,
+    payload: req.body || {},
+    req,
+    context: buildRequestContext(req),
+  });
+
+  res.json({
+    success: true,
+    message: data.message,
     data,
   });
 });
@@ -604,13 +594,13 @@ module.exports = {
   completeDigilocker,
   digilockerWebhook,
   uploadESignature,
-  verifyCin,
   uploadOrganizationDocument,
   deleteOrganizationDocument,
   deleteOtherOrganizationDocument,
   completeOrganizationDocuments,
   listMasters,
   saveCompanyProfile,
+  saveCompanyRegistration,
   saveCompanyProfileBranding,
   saveCompanyProfileInformation,
   saveCompanyProfileContact,
