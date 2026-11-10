@@ -12,11 +12,6 @@ function buildRequestContext(req) {
   };
 }
 
-function pickUploadedFile(files, field) {
-  if (!files) return null;
-  if (Array.isArray(files[field])) return files[field][0] || null;
-  return files[field] || null;
-}
 
 const submitPhone = asyncHandler(async (req, res) => {
   const { phone, isdCode } = req.body;
@@ -134,53 +129,9 @@ const setMpin = asyncHandler(async (req, res) => {
 
   res.json({
     success: true,
-    message: 'M-PIN set. Continue with your company details.',
+    message: 'Signup completed successfully',
     data,
   });
-});
-
-function companyStepMessage(data) {
-  if (data.accessToken) return 'Signup completed successfully';
-  if (data.companyNameRequired) return 'We could not find the company name. Please enter it.';
-  if (data.nextStep === 'company_branding') return 'Add your company branding to continue.';
-  if (data.nextStep === 'company_information') return 'Add your company information to continue.';
-  return data.message || 'Saved successfully';
-}
-
-const submitCompany = asyncHandler(async (req, res) => {
-  const data = await signupService.submitCompany({
-    userId: req.signupUserId,
-    payload: req.body || {},
-    context: buildRequestContext(req),
-  });
-
-  res.json({ success: true, message: companyStepMessage(data), data });
-});
-
-const saveSignupBranding = asyncHandler(async (req, res) => {
-  const data = await signupService.saveSignupBranding({
-    userId: req.signupUserId,
-    payload: req.body || {},
-    files: {
-      logo: pickUploadedFile(req.files, 'logo'),
-      cover: pickUploadedFile(req.files, 'cover'),
-    },
-    req,
-    context: buildRequestContext(req),
-  });
-
-  res.json({ success: true, message: companyStepMessage(data), data });
-});
-
-const saveSignupInformation = asyncHandler(async (req, res) => {
-  const data = await signupService.saveSignupInformation({
-    userId: req.signupUserId,
-    payload: req.body || {},
-    req,
-    context: buildRequestContext(req),
-  });
-
-  res.json({ success: true, message: companyStepMessage(data), data });
 });
 
 const getSignupStatus = asyncHandler(async (req, res) => {
@@ -202,8 +153,5 @@ module.exports = {
   submitEmail,
   verifyEmailOtp,
   setMpin,
-  submitCompany,
-  saveSignupBranding,
-  saveSignupInformation,
   getSignupStatus,
 };

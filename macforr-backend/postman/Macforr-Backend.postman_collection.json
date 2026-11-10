@@ -3735,7 +3735,7 @@
         },
         {
           "name": "Signup",
-          "description": "Step 1 of the account journey (first 50%). Mobile + OTP → Email + OTP → Set M-PIN → Company: CIN or GST (company name fetched with Surepass company-details; login tokens returned) or, with neither, Company Branding → Company Information (then login). Every response has progress { percent 0-50, steps[] }. GET status resumes at the right step.",
+          "description": "Mobile + OTP → Email + OTP → Set M-PIN. Set M-PIN completes signup and returns accessToken/refreshToken (login). Company details (CIN / GST) are collected in onboarding, under Company Profile Media. GET status resumes at the right step.",
           "item": [
             {
               "name": "1. Phone (+91 sends OTP)",
@@ -3904,7 +3904,7 @@
               }
             },
             {
-              "name": "5. Set M-PIN",
+              "name": "5. Set M-PIN (+ login)",
               "request": {
                 "auth": {
                   "type": "bearer",
@@ -3928,184 +3928,7 @@
                   "raw": "{\n  \"mpin\": \"5678\",\n  \"confirmMpin\": \"5678\"\n}"
                 },
                 "url": "{{baseUrl}}/api/corporate/signup/mpin",
-                "description": "Required: mpin, confirmMpin (exactly 4 digits, must match). Saves the M-PIN; signup is not complete yet. nextStep=company (send CIN or GST next). Response includes progress { percent (0-50), steps[] }."
-              }
-            },
-            {
-              "name": "6a. Company — CIN or GST (+ login)",
-              "request": {
-                "auth": {
-                  "type": "bearer",
-                  "bearer": [
-                    {
-                      "key": "token",
-                      "value": "{{corporateSignupToken}}",
-                      "type": "string"
-                    }
-                  ]
-                },
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"idNumber\": \"U65999MH1995PLC123456\"\n}"
-                },
-                "url": "{{baseUrl}}/api/corporate/signup/company",
-                "description": "idNumber = CIN or GSTIN. Both are looked up with Surepass company-details (id_number accepts CIN or GSTIN) and the company name + details are saved; when a GST lookup also returns the CIN, the MCA details are saved too. When the lookup has no name, the response has companyNameRequired=true and nextStep=company_name — send the same idNumber again with \"companyName\". On success signup completes and accessToken/refreshToken are returned (registrationPath cin or gst)."
-              },
-              "event": [
-                {
-                  "listen": "test",
-                  "script": {
-                    "type": "text/javascript",
-                    "exec": [
-                      "const json = pm.response.json();",
-                      "if (json?.data?.accessToken) pm.collectionVariables.set('corporateAccessToken', json.data.accessToken);",
-                      "if (json?.data?.refreshToken) pm.collectionVariables.set('corporateRefreshToken', json.data.refreshToken);"
-                    ]
-                  }
-                }
-              ]
-            },
-            {
-              "name": "6a-alt. Company — GST with company name",
-              "request": {
-                "auth": {
-                  "type": "bearer",
-                  "bearer": [
-                    {
-                      "key": "token",
-                      "value": "{{corporateSignupToken}}",
-                      "type": "string"
-                    }
-                  ]
-                },
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"idNumber\": \"27AABCT1234Q1Z5\",\n  \"companyName\": \"ABC Financial Services Pvt Ltd\"\n}"
-                },
-                "url": "{{baseUrl}}/api/corporate/signup/company",
-                "description": "Only needed when the GST lookup returned companyNameRequired=true."
-              },
-              "event": [
-                {
-                  "listen": "test",
-                  "script": {
-                    "type": "text/javascript",
-                    "exec": [
-                      "const json = pm.response.json();",
-                      "if (json?.data?.accessToken) pm.collectionVariables.set('corporateAccessToken', json.data.accessToken);",
-                      "if (json?.data?.refreshToken) pm.collectionVariables.set('corporateRefreshToken', json.data.refreshToken);"
-                    ]
-                  }
-                }
-              ]
-            },
-            {
-              "name": "6b. Company — no CIN or GST",
-              "request": {
-                "auth": {
-                  "type": "bearer",
-                  "bearer": [
-                    {
-                      "key": "token",
-                      "value": "{{corporateSignupToken}}",
-                      "type": "string"
-                    }
-                  ]
-                },
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"noRegistration\": true\n}"
-                },
-                "url": "{{baseUrl}}/api/corporate/signup/company",
-                "description": "For companies without CIN or GST (including NRI). nextStep=company_branding, then company_information. Those two Company Profile Media sub-steps are then hidden in onboarding."
-              }
-            },
-            {
-              "name": "6b-1. Company Branding (no CIN/GST)",
-              "request": {
-                "auth": {
-                  "type": "bearer",
-                  "bearer": [
-                    {
-                      "key": "token",
-                      "value": "{{corporateSignupToken}}",
-                      "type": "string"
-                    }
-                  ]
-                },
-                "method": "POST",
-                "header": [],
-                "body": {
-                  "mode": "formdata",
-                  "formdata": [
-                    {
-                      "key": "companyName",
-                      "value": "ABC Financial Services",
-                      "type": "text"
-                    },
-                    {
-                      "key": "logo",
-                      "type": "file",
-                      "src": []
-                    },
-                    {
-                      "key": "cover",
-                      "type": "file",
-                      "src": []
-                    }
-                  ]
-                },
-                "url": "{{baseUrl}}/api/corporate/signup/company/branding",
-                "description": "Same fields as onboarding Company Branding (companyName required; logo/cover optional). Send the signup token in the Authorization header (multipart). nextStep=company_information."
-              }
-            },
-            {
-              "name": "6b-2. Company Information (no CIN/GST, + login)",
-              "request": {
-                "auth": {
-                  "type": "bearer",
-                  "bearer": [
-                    {
-                      "key": "token",
-                      "value": "{{corporateSignupToken}}",
-                      "type": "string"
-                    }
-                  ]
-                },
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"businessTypeId\": 1,\n  \"industryCategoryId\": 1,\n  \"subIndustryCategoryId\": 1,\n  \"turnoverBand\": \"below_5cr\",\n  \"description\": \"We provide financial services.\",\n  \"establishedOn\": \"2018-04-01\"\n}"
-                },
-                "url": "{{baseUrl}}/api/corporate/signup/company/information",
-                "description": "Same fields as onboarding Company Information. When all required fields are filled, signup completes and accessToken/refreshToken are returned (registrationPath manual)."
+                "description": "Required: mpin, confirmMpin (exactly 4 digits, must match). Completes signup: nextStep=completed and accessToken/refreshToken are returned (Tests script saves them to corporateAccessToken / corporateRefreshToken). Next: onboarding, starting with Company Profile Media."
               },
               "event": [
                 {
@@ -4748,7 +4571,7 @@
         },
         {
           "name": "Onboarding",
-          "description": "Step 2 of the account journey (second 50%), after login: 1) PAN Verification → 2) Aadhaar Verification → 3) Company Profile Media → 4) Authorised Signature → 5) Document Upload. Responses include progressPercent (onboarding 0-100) and overallProgressPercent (50-100). CIN/GST is verified at signup, so Document Upload is only file uploads. Companies registered without CIN/GST already did Company Branding and Company Information at signup, so those sub-steps are hidden in Company Profile Media. Business Overview & Capital, Financial Information, and Debt Structure are kept for a later release and are not part of progress.",
+          "description": "After signup (login): 1) Company Profile Media → 2) PAN Verification → 3) Aadhaar Verification → 4) Authorised Signature → 5) Document Upload. Company Profile Media is 50% of progress; PAN, Aadhaar, Signature and Documents are 12.5% each (the other 50%). Company Profile Media starts with CIN / GST validation: company details are fetched from the company-details API, and when they are not found (or the company has neither number) the user fills Branding and Information manually. progressPercent and overallProgressPercent are the same value (0-100); each steps[] entry has weightPercent. Business Overview & Capital, Financial Information, and Debt Structure are kept for a later release and are not part of progress.",
           "item": [
             {
               "name": "Status",
@@ -4766,7 +4589,7 @@
                 "method": "GET",
                 "header": [],
                 "url": "{{baseUrl}}/api/corporate/onboarding/status",
-                "description": "Onboarding tracker. steps[]: pan, aadhaar, profileMedia, signature, documents (each completed / in_progress / pending), currentStepKey, progressPercent, overallProgressPercent, registrationPath (cin | gst | manual). Aadhaar is complete after the authorized person is saved and Aadhaar is verified (NRI: authorized person only). Signature is a separate step. Nested payloads: ownerVerification (aadhaarStepComplete, signatureStepComplete), organizationDocuments, companyProfile (subSteps hide branding/information when completedAtSignup), businessOverview, financialInformation, debtStructure."
+                "description": "Onboarding tracker. steps[] in order: profileMedia (50%), pan, aadhaar, signature, documents (12.5% each), each completed / in_progress / pending with weightPercent. currentStepKey, progressPercent, overallProgressPercent, registrationPath (cin | gst | manual). Nested payloads: companyProfile (subSteps: registration, branding, information, contact, showcase; registration { done, path, cin, gst, skipped, lookupFound }), ownerVerification, organizationDocuments, businessOverview, financialInformation, debtStructure."
               }
             },
             {
@@ -4789,8 +4612,308 @@
               }
             },
             {
-              "name": "1. PAN Verification",
-              "description": "Step 1 of 4. Surepass PAN Comprehensive (category=company), or skip with isNri=true for NRI corporates.",
+              "name": "1. Company Profile Media",
+              "description": "Step 1 of 5 (50% of progress). Sub-steps: 0) CIN / GST validation, 1) Company Branding, 2) Company Information, 3) Contact & Business Presence, 4) Company Profile Details (showcase, optional). When the CIN / GST lookup finds the company, name, address and incorporation details are prefilled; review them in Branding / Information. When it is not found, or the company has no CIN / GST, fill those sub-steps manually. Complete requires every required sub-step, including CIN / GST validation.",
+              "item": [
+                {
+                  "name": "1.0 CIN / GST Validation",
+                  "description": "Sub-step 0. Send a CIN or GSTIN as idNumber; the company-details API fills company name, address and incorporation details. lookupFound=false means details were not found: the number is saved and the user fills Branding / Information manually. Companies with neither number send { \"skip\": true }.",
+                  "item": [
+                    {
+                      "name": "Validate CIN",
+                      "request": {
+                        "auth": {
+                          "type": "bearer",
+                          "bearer": [
+                            {
+                              "key": "token",
+                              "value": "{{corporateAccessToken}}",
+                              "type": "string"
+                            }
+                          ]
+                        },
+                        "method": "PUT",
+                        "header": [
+                          {
+                            "key": "Content-Type",
+                            "value": "application/json"
+                          }
+                        ],
+                        "body": {
+                          "mode": "raw",
+                          "raw": "{\n  \"idNumber\": \"U74999MH2020PTC123456\"\n}",
+                          "options": {
+                            "raw": {
+                              "language": "json"
+                            }
+                          }
+                        },
+                        "url": "{{baseUrl}}/api/corporate/onboarding/profile/registration",
+                        "description": "CIN lookup. Response: registrationPath=cin, lookupFound, companyProfile (prefilled), subSteps, tracker."
+                      }
+                    },
+                    {
+                      "name": "Validate GST",
+                      "request": {
+                        "auth": {
+                          "type": "bearer",
+                          "bearer": [
+                            {
+                              "key": "token",
+                              "value": "{{corporateAccessToken}}",
+                              "type": "string"
+                            }
+                          ]
+                        },
+                        "method": "PUT",
+                        "header": [
+                          {
+                            "key": "Content-Type",
+                            "value": "application/json"
+                          }
+                        ],
+                        "body": {
+                          "mode": "raw",
+                          "raw": "{\n  \"idNumber\": \"27AABCU9603R1ZM\"\n}",
+                          "options": {
+                            "raw": {
+                              "language": "json"
+                            }
+                          }
+                        },
+                        "url": "{{baseUrl}}/api/corporate/onboarding/profile/registration",
+                        "description": "GSTIN lookup (same field as CIN). When the lookup also returns the CIN, MCA details are saved too. registrationPath=gst."
+                      }
+                    },
+                    {
+                      "name": "No CIN or GST (fill manually)",
+                      "request": {
+                        "auth": {
+                          "type": "bearer",
+                          "bearer": [
+                            {
+                              "key": "token",
+                              "value": "{{corporateAccessToken}}",
+                              "type": "string"
+                            }
+                          ]
+                        },
+                        "method": "PUT",
+                        "header": [
+                          {
+                            "key": "Content-Type",
+                            "value": "application/json"
+                          }
+                        ],
+                        "body": {
+                          "mode": "raw",
+                          "raw": "{\n  \"skip\": true\n}",
+                          "options": {
+                            "raw": {
+                              "language": "json"
+                            }
+                          }
+                        },
+                        "url": "{{baseUrl}}/api/corporate/onboarding/profile/registration",
+                        "description": "For companies without CIN or GST (including NRI). registrationPath=manual; continue with Company Branding and Company Information."
+                      }
+                    }
+                  ]
+                },
+                {
+                  "name": "1.1 Company Branding",
+                  "description": "Sub-step 1. Company name, logo (PNG/JPG, 1:1), optional cover banner (16:9). JSON or multipart.",
+                  "item": [
+                    {
+                      "name": "Save branding",
+                      "request": {
+                        "auth": {
+                          "type": "bearer",
+                          "bearer": [
+                            {
+                              "key": "token",
+                              "value": "{{corporateAccessToken}}",
+                              "type": "string"
+                            }
+                          ]
+                        },
+                        "method": "PUT",
+                        "header": [],
+                        "body": {
+                          "mode": "formdata",
+                          "formdata": [
+                            {
+                              "key": "companyName",
+                              "value": "Zepto Limited",
+                              "type": "text"
+                            },
+                            {
+                              "key": "logo",
+                              "type": "file",
+                              "description": "Optional. Choose a JPEG, PNG, or WebP file (1:1). Do not select a folder."
+                            },
+                            {
+                              "key": "cover",
+                              "type": "file",
+                              "description": "Optional. Choose a JPEG, PNG, or WebP file (16:9). Do not select a folder."
+                            }
+                          ]
+                        },
+                        "url": "{{baseUrl}}/api/corporate/onboarding/profile/branding",
+                        "description": "Save And Continue / Finish Later for Company Branding. JSON body { companyName } also accepted when no files are uploaded."
+                      }
+                    }
+                  ]
+                },
+                {
+                  "name": "1.2 Company Information",
+                  "description": "Sub-step 2. Business type, industry, sub-industry, turnover, description, year established.",
+                  "item": [
+                    {
+                      "name": "Save information",
+                      "request": {
+                        "auth": {
+                          "type": "bearer",
+                          "bearer": [
+                            {
+                              "key": "token",
+                              "value": "{{corporateAccessToken}}",
+                              "type": "string"
+                            }
+                          ]
+                        },
+                        "method": "PUT",
+                        "header": [
+                          {
+                            "key": "Content-Type",
+                            "value": "application/json"
+                          }
+                        ],
+                        "body": {
+                          "mode": "raw",
+                          "raw": "{\n  \"businessTypeId\": 1,\n  \"industryCategoryId\": 1,\n  \"subIndustryCategoryId\": 1,\n  \"turnoverBand\": \"below_5cr\",\n  \"description\": \"Describe your company, mission, products, and business operations.\",\n  \"establishedDay\": \"14\",\n  \"establishedMonth\": \"03\",\n  \"establishedYear\": \"2015\"\n}"
+                        },
+                        "url": "{{baseUrl}}/api/corporate/onboarding/profile/information",
+                        "description": "Save And Continue / Finish Later. turnoverBand: below_5cr | 5cr_to_20cr | 20cr_to_50cr | 50cr_above. establishedOn (YYYY-MM-DD) can be sent instead of day/month/year."
+                      }
+                    }
+                  ]
+                },
+                {
+                  "name": "1.3 Contact & Business Presence",
+                  "description": "Sub-step 3. Phone, email, optional website, LinkedIn, YouTube, Instagram, Facebook, X, maps, and registered office address.",
+                  "item": [
+                    {
+                      "name": "Save contact",
+                      "request": {
+                        "auth": {
+                          "type": "bearer",
+                          "bearer": [
+                            {
+                              "key": "token",
+                              "value": "{{corporateAccessToken}}",
+                              "type": "string"
+                            }
+                          ]
+                        },
+                        "method": "PUT",
+                        "header": [
+                          {
+                            "key": "Content-Type",
+                            "value": "application/json"
+                          }
+                        ],
+                        "body": {
+                          "mode": "raw",
+                          "raw": "{\n  \"countryCode\": \"+91\",\n  \"contactPhone\": \"7777091021\",\n  \"businessEmail\": \"cosec@zeptonow.com\",\n  \"website\": \"https://zeptonow.com\",\n  \"linkedin\": \"https://linkedin.com/company/zepto\",\n  \"youtube\": \"https://youtube.com/@zepto\",\n  \"instagram\": \"https://instagram.com/zepto\",\n  \"facebook\": \"https://facebook.com/zepto\",\n  \"x\": \"https://x.com/zepto\",\n  \"googleMapsUrl\": \"https://maps.google.com/?q=Mumbai\",\n  \"registeredOffice\": {\n    \"addressLine1\": \"Andheri East\",\n    \"addressLine2\": \"\",\n    \"stateId\": 1,\n    \"cityId\": 1,\n    \"pinCode\": \"400059\"\n  }\n}"
+                        },
+                        "url": "{{baseUrl}}/api/corporate/onboarding/profile/contact",
+                        "description": "Save And Continue / Finish Later. countryCode is the calling code (signup phone_isd_code is the default). contactPhone and businessEmail default to the signup phone and email until saved. Social links are youtube, instagram, facebook, and x. Flat addressLine1, stateId, cityId, pinCode also accepted."
+                      }
+                    }
+                  ]
+                },
+                {
+                  "name": "1.4 Company Profile Details",
+                  "description": "Sub-step 4. Optional company video (upload or YouTube URL) and presentation PDF.",
+                  "item": [
+                    {
+                      "name": "Save showcase",
+                      "request": {
+                        "auth": {
+                          "type": "bearer",
+                          "bearer": [
+                            {
+                              "key": "token",
+                              "value": "{{corporateAccessToken}}",
+                              "type": "string"
+                            }
+                          ]
+                        },
+                        "method": "PUT",
+                        "header": [],
+                        "body": {
+                          "mode": "formdata",
+                          "formdata": [
+                            {
+                              "key": "youtubeUrl",
+                              "value": "https://www.youtube.com/watch?v=xxxxxxxxxxx",
+                              "type": "text",
+                              "description": "Optional. Paste YouTube link. A video file, if uploaded, replaces this URL."
+                            },
+                            {
+                              "key": "video",
+                              "type": "file",
+                              "src": [],
+                              "description": "Optional. MP4, MOV, or WebM."
+                            },
+                            {
+                              "key": "presentation",
+                              "type": "file",
+                              "src": [],
+                              "description": "Optional. PDF."
+                            }
+                          ]
+                        },
+                        "url": "{{baseUrl}}/api/corporate/onboarding/profile/showcase",
+                        "description": "Save And Continue / Finish Later for Showcase Your Business. JSON { youtubeUrl } also accepted when no files are uploaded. All fields optional."
+                      }
+                    }
+                  ]
+                },
+                {
+                  "name": "Complete company profile",
+                  "request": {
+                    "auth": {
+                      "type": "bearer",
+                      "bearer": [
+                        {
+                          "key": "token",
+                          "value": "{{corporateAccessToken}}",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "method": "POST",
+                    "header": [
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      }
+                    ],
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{}"
+                    },
+                    "url": "{{baseUrl}}/api/corporate/onboarding/profile/complete",
+                    "description": "Review & Confirm. Requires Company Branding (company name), Company Information, and Contact & Business Presence. Showcase is optional."
+                  }
+                }
+              ]
+            },
+            {
+              "name": "2. PAN Verification",
+              "description": "Step 2 of 5 (12.5%). Requires Company Profile Media. Surepass PAN Comprehensive (category=company), or skip with isNri=true for NRI corporates.",
               "item": [
                 {
                   "name": "Verify company PAN",
@@ -4851,8 +4974,8 @@
               ]
             },
             {
-              "name": "2. Aadhaar Verification",
-              "description": "Step 2 of 5. Save the authorized person, then verify Aadhaar via Digilocker. Complete once both are done. NRI corporates (digilockerRequired=false) complete this step by saving the authorized person.",
+              "name": "3. Aadhaar Verification",
+              "description": "Step 3 of 5 (12.5%). Save the authorized person, then verify Aadhaar via Digilocker. Complete once both are done. NRI corporates (digilockerRequired=false) complete this step by saving the authorized person.",
               "item": [
                 {
                   "name": "1. Save authorized person",
@@ -4941,203 +5064,8 @@
               ]
             },
             {
-              "name": "3. Company Profile Media",
-              "description": "Step 3 of 5. Requires Aadhaar Verification. Sub-steps: 1) Company Branding, 2) Company Information, 3) Contact & Business Presence, 4) Company Profile Details (showcase, optional). Companies registered without CIN/GST did Branding and Information at signup: those two are hidden (companyProfile.completedAtSignup) and not required again. GET profile returns currentSubStep, totalSubSteps and subSteps[] for the visible sub-steps. Complete requires every visible required sub-step.",
-              "item": [
-                {
-                  "name": "3.1 Company Branding",
-                  "description": "Sub-step 1. Company name, logo (PNG/JPG, 1:1), optional cover banner (16:9). JSON or multipart.",
-                  "item": [
-                    {
-                      "name": "Save branding",
-                      "request": {
-                        "auth": {
-                          "type": "bearer",
-                          "bearer": [
-                            {
-                              "key": "token",
-                              "value": "{{corporateAccessToken}}",
-                              "type": "string"
-                            }
-                          ]
-                        },
-                        "method": "PUT",
-                        "header": [],
-                        "body": {
-                          "mode": "formdata",
-                          "formdata": [
-                            {
-                              "key": "companyName",
-                              "value": "Zepto Limited",
-                              "type": "text"
-                            },
-                            {
-                              "key": "logo",
-                              "type": "file",
-                              "description": "Optional. Choose a JPEG, PNG, or WebP file (1:1). Do not select a folder."
-                            },
-                            {
-                              "key": "cover",
-                              "type": "file",
-                              "description": "Optional. Choose a JPEG, PNG, or WebP file (16:9). Do not select a folder."
-                            }
-                          ]
-                        },
-                        "url": "{{baseUrl}}/api/corporate/onboarding/profile/branding",
-                        "description": "Save And Continue / Finish Later for Company Branding. JSON body { companyName } also accepted when no files are uploaded."
-                      }
-                    }
-                  ]
-                },
-                {
-                  "name": "3.2 Company Information",
-                  "description": "Sub-step 2. Business type, industry, sub-industry, turnover, description, year established.",
-                  "item": [
-                    {
-                      "name": "Save information",
-                      "request": {
-                        "auth": {
-                          "type": "bearer",
-                          "bearer": [
-                            {
-                              "key": "token",
-                              "value": "{{corporateAccessToken}}",
-                              "type": "string"
-                            }
-                          ]
-                        },
-                        "method": "PUT",
-                        "header": [
-                          {
-                            "key": "Content-Type",
-                            "value": "application/json"
-                          }
-                        ],
-                        "body": {
-                          "mode": "raw",
-                          "raw": "{\n  \"businessTypeId\": 1,\n  \"industryCategoryId\": 1,\n  \"subIndustryCategoryId\": 1,\n  \"turnoverBand\": \"below_5cr\",\n  \"description\": \"Describe your company, mission, products, and business operations.\",\n  \"establishedDay\": \"14\",\n  \"establishedMonth\": \"03\",\n  \"establishedYear\": \"2015\"\n}"
-                        },
-                        "url": "{{baseUrl}}/api/corporate/onboarding/profile/information",
-                        "description": "Save And Continue / Finish Later. turnoverBand: below_5cr | 5cr_to_20cr | 20cr_to_50cr | 50cr_above. establishedOn (YYYY-MM-DD) can be sent instead of day/month/year."
-                      }
-                    }
-                  ]
-                },
-                {
-                  "name": "3.3 Contact & Business Presence",
-                  "description": "Sub-step 3. Phone, email, optional website, LinkedIn, YouTube, Instagram, Facebook, X, maps, and registered office address.",
-                  "item": [
-                    {
-                      "name": "Save contact",
-                      "request": {
-                        "auth": {
-                          "type": "bearer",
-                          "bearer": [
-                            {
-                              "key": "token",
-                              "value": "{{corporateAccessToken}}",
-                              "type": "string"
-                            }
-                          ]
-                        },
-                        "method": "PUT",
-                        "header": [
-                          {
-                            "key": "Content-Type",
-                            "value": "application/json"
-                          }
-                        ],
-                        "body": {
-                          "mode": "raw",
-                          "raw": "{\n  \"countryCode\": \"+91\",\n  \"contactPhone\": \"7777091021\",\n  \"businessEmail\": \"cosec@zeptonow.com\",\n  \"website\": \"https://zeptonow.com\",\n  \"linkedin\": \"https://linkedin.com/company/zepto\",\n  \"youtube\": \"https://youtube.com/@zepto\",\n  \"instagram\": \"https://instagram.com/zepto\",\n  \"facebook\": \"https://facebook.com/zepto\",\n  \"x\": \"https://x.com/zepto\",\n  \"googleMapsUrl\": \"https://maps.google.com/?q=Mumbai\",\n  \"registeredOffice\": {\n    \"addressLine1\": \"Andheri East\",\n    \"addressLine2\": \"\",\n    \"stateId\": 1,\n    \"cityId\": 1,\n    \"pinCode\": \"400059\"\n  }\n}"
-                        },
-                        "url": "{{baseUrl}}/api/corporate/onboarding/profile/contact",
-                        "description": "Save And Continue / Finish Later. countryCode is the calling code (signup phone_isd_code is the default). contactPhone and businessEmail default to the signup phone and email until saved. Social links are youtube, instagram, facebook, and x. Flat addressLine1, stateId, cityId, pinCode also accepted."
-                      }
-                    }
-                  ]
-                },
-                {
-                  "name": "3.4 Company Profile Details",
-                  "description": "Sub-step 4. Optional company video (upload or YouTube URL) and presentation PDF.",
-                  "item": [
-                    {
-                      "name": "Save showcase",
-                      "request": {
-                        "auth": {
-                          "type": "bearer",
-                          "bearer": [
-                            {
-                              "key": "token",
-                              "value": "{{corporateAccessToken}}",
-                              "type": "string"
-                            }
-                          ]
-                        },
-                        "method": "PUT",
-                        "header": [],
-                        "body": {
-                          "mode": "formdata",
-                          "formdata": [
-                            {
-                              "key": "youtubeUrl",
-                              "value": "https://www.youtube.com/watch?v=xxxxxxxxxxx",
-                              "type": "text",
-                              "description": "Optional. Paste YouTube link. A video file, if uploaded, replaces this URL."
-                            },
-                            {
-                              "key": "video",
-                              "type": "file",
-                              "src": [],
-                              "description": "Optional. MP4, MOV, or WebM."
-                            },
-                            {
-                              "key": "presentation",
-                              "type": "file",
-                              "src": [],
-                              "description": "Optional. PDF."
-                            }
-                          ]
-                        },
-                        "url": "{{baseUrl}}/api/corporate/onboarding/profile/showcase",
-                        "description": "Save And Continue / Finish Later for Showcase Your Business. JSON { youtubeUrl } also accepted when no files are uploaded. All fields optional."
-                      }
-                    }
-                  ]
-                },
-                {
-                  "name": "Complete company profile",
-                  "request": {
-                    "auth": {
-                      "type": "bearer",
-                      "bearer": [
-                        {
-                          "key": "token",
-                          "value": "{{corporateAccessToken}}",
-                          "type": "string"
-                        }
-                      ]
-                    },
-                    "method": "POST",
-                    "header": [
-                      {
-                        "key": "Content-Type",
-                        "value": "application/json"
-                      }
-                    ],
-                    "body": {
-                      "mode": "raw",
-                      "raw": "{}"
-                    },
-                    "url": "{{baseUrl}}/api/corporate/onboarding/profile/complete",
-                    "description": "Review & Confirm. Requires Company Branding (company name), Company Information, and Contact & Business Presence. Showcase is optional."
-                  }
-                }
-              ]
-            },
-            {
               "name": "4. Authorised Signature",
-              "description": "Step 4 of 5. Upload or scan the authorised signatory signature.",
+              "description": "Step 4 of 5 (12.5%). Upload the authorised signatory e-signature.",
               "item": [
                 {
                   "name": "Upload e-signature",
@@ -5178,38 +5106,10 @@
             },
             {
               "name": "5. Document Upload",
-              "description": "Step 5 of 5. Upload organization documents (optional) and complete. CIN/GST was verified at signup (companyDetailsVerified), so Verify CIN is only for accounts that registered before this flow or skipped it. Requires Aadhaar, Company Profile Media and Authorised Signature. Completing this step finishes onboarding (overallProgressPercent 100) and makes the company Verified and discoverable.",
+              "description": "Step 5 of 5 (12.5%). Upload organization documents, then complete. CIN / GST is validated in Company Profile Media, so this step is file uploads only.",
               "item": [
                 {
-                  "name": "1. Verify CIN (older accounts only)",
-                  "request": {
-                    "auth": {
-                      "type": "bearer",
-                      "bearer": [
-                        {
-                          "key": "token",
-                          "value": "{{corporateAccessToken}}",
-                          "type": "string"
-                        }
-                      ]
-                    },
-                    "method": "POST",
-                    "header": [
-                      {
-                        "key": "Content-Type",
-                        "value": "application/json"
-                      }
-                    ],
-                    "body": {
-                      "mode": "raw",
-                      "raw": "{\n  \"idNumber\": \"U65999MH1995PLC123456\",\n  \"skip\": false\n}"
-                    },
-                    "url": "{{baseUrl}}/api/corporate/onboarding/documents/cin/verify",
-                    "description": "Only needed for accounts that did not verify CIN/GST at signup. idNumber = CIN or GST, or skip=true. New signups already have company details verified."
-                  }
-                },
-                {
-                  "name": "2. Upload organization document",
+                  "name": "1. Upload organization document",
                   "request": {
                     "auth": {
                       "type": "bearer",
@@ -5251,7 +5151,7 @@
                   }
                 },
                 {
-                  "name": "3. Delete organization document (by id)",
+                  "name": "2. Delete organization document (by id)",
                   "request": {
                     "auth": {
                       "type": "bearer",
@@ -5270,7 +5170,7 @@
                   }
                 },
                 {
-                  "name": "3b. Delete other organization document",
+                  "name": "2b. Delete other organization document",
                   "request": {
                     "auth": {
                       "type": "bearer",
@@ -5298,7 +5198,7 @@
                   }
                 },
                 {
-                  "name": "4. Complete document upload",
+                  "name": "3. Complete document upload",
                   "request": {
                     "auth": {
                       "type": "bearer",
