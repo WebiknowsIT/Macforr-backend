@@ -29,6 +29,7 @@ const {
   listFinancialYears,
 } = require('../constants/onboardingSteps');
 const surepassService = require('../../../shared/services/surepass.service');
+const { resolveCompanyCategoryMasters } = require('../../../shared/services/companyCategoryMaster.service');
 const { parseFinancialSpreadsheet } = require('../utils/financialDocumentPreview');
 const {
   buildOnboardingSignatureUrl,
@@ -1415,11 +1416,23 @@ async function formatOrganizationDocuments(corporate, meta, req) {
 /** Saves CIN company details (from Surepass) on the corporate and marks company details verified. */
 async function persistCinCompanyDetails({ corporate, kycRequestId, cin, details, extraMeta = {} }) {
   const info = details.companyInfo || {};
+  const masters = await resolveCompanyCategoryMasters({
+    companyCategory: info.companyCategory,
+    companySubCategory: info.companySubCategory,
+  });
+  const keepSubcategory = !masters.subcategoryId && masters.categoryId === Number(corporate.category_id);
+  const categoryFields = masters.categoryId
+    ? {
+        category_id: masters.categoryId,
+        subcategory_id: keepSubcategory ? corporate.subcategory_id : masters.subcategoryId,
+      }
+    : {};
 
   await db.transaction(async (trx) => {
     await trx('corporates')
       .where({ id: corporate.id })
       .update({
+        ...categoryFields,
         cin: info.cin || cin,
         company_name: details.companyName || corporate.company_name,
         company_type: details.companyType || info.companyCategory || corporate.company_type,
