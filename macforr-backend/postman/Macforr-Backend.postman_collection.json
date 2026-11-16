@@ -4641,7 +4641,7 @@
                         ],
                         "body": {
                           "mode": "raw",
-                          "raw": "{\n  \"idNumber\": \"U74999MH2020PTC123456\"\n}",
+                          "raw": "{\n  \"idNumber\": \"U21001MH1997PLC108807\"\n}",
                           "options": {
                             "raw": {
                               "language": "json"
@@ -4649,7 +4649,7 @@
                           }
                         },
                         "url": "{{baseUrl}}/api/corporate/onboarding/profile/registration",
-                        "description": "CIN lookup. Response: registrationPath=cin, lookupFound, companyProfile (prefilled), subSteps, tracker."
+                        "description": "CIN lookup (mock sample: BHARAT PHARMACEUTICALS LIMITED). Response: registrationPath=cin, lookupFound, companyProfile (prefilled), subSteps, tracker. Local mock (SUREPASS_MOCK=true): src/shared/services/mocks/surepassCompanies.json has 100 sample companies; any of their GSTIN, CIN or PAN returns that company."
                       }
                     },
                     {
@@ -4674,7 +4674,7 @@
                         ],
                         "body": {
                           "mode": "raw",
-                          "raw": "{\n  \"idNumber\": \"27AABCU9603R1ZM\"\n}",
+                          "raw": "{\n  \"idNumber\": \"27UHPCA9658E1Z7\"\n}",
                           "options": {
                             "raw": {
                               "language": "json"
@@ -4682,7 +4682,7 @@
                           }
                         },
                         "url": "{{baseUrl}}/api/corporate/onboarding/profile/registration",
-                        "description": "GSTIN lookup (same field as CIN). When the lookup also returns the CIN, MCA details are saved too. registrationPath=gst."
+                        "description": "GSTIN lookup, same field as CIN (mock sample: AARAV TECHNOLOGIES PRIVATE LIMITED). When the lookup also returns the CIN, MCA details are saved too. registrationPath=gst. Local mock (SUREPASS_MOCK=true): src/shared/services/mocks/surepassCompanies.json has 100 sample companies; any of their GSTIN, CIN or PAN returns that company."
                       }
                     },
                     {

@@ -252,7 +252,9 @@ function stubPanComprehensive(panNumber, options = {}) {
   const payload = JSON.parse(JSON.stringify(template));
   payload.data.pan_number = normalizedPan;
   if (!isIndividual && normalizedPan) {
-    const mockCompanyName = `MOCK COMPANY ${normalizedPan} PRIVATE LIMITED`;
+    const sample = findMockCompany(normalizedPan);
+    const mockCompanyName = sample?.data.company_name || `MOCK COMPANY ${normalizedPan} PRIVATE LIMITED`;
+    if (sample) payload.data.dob = sample.data.details.company_info.date_of_incorporation;
     payload.data.full_name = mockCompanyName;
     payload.data.full_name_split = ['', '', mockCompanyName];
   }
@@ -563,7 +565,29 @@ function emptyToNull(value) {
   return text;
 }
 
+let mockCompanyIndex = null;
+
+/** 100 sample company-details responses, looked up by CIN, GSTIN or PAN. */
+function findMockCompany(idNumber) {
+  if (!mockCompanyIndex) {
+    mockCompanyIndex = new Map();
+    for (const payload of require('./mocks/surepassCompanies.json')) {
+      const info = payload.data.details.company_info;
+      for (const key of [payload.data.company_id, info.cin, info.gstin, info.pan]) {
+        if (key) mockCompanyIndex.set(String(key).toUpperCase(), payload);
+      }
+    }
+  }
+  const payload = mockCompanyIndex.get(String(idNumber || '').trim().toUpperCase());
+  return payload ? JSON.parse(JSON.stringify(payload)) : null;
+}
+
 function stubCompanyDetails(cin) {
+  const sample = findMockCompany(cin);
+  if (sample) {
+    return withMockSource(parseCompanyDetails(sample, sample.data.company_id));
+  }
+
   const payload = JSON.parse(JSON.stringify(MOCK_COMPANY_DETAILS_PAYLOAD));
   payload.data.company_id = cin;
   payload.data.details.company_info.cin = cin;
@@ -594,6 +618,8 @@ function parseCompanyDetails(payload, cin) {
     companyName,
     companyInfo: {
       cin: firstString(info.cin, companyId, cin),
+      gstin: emptyToNull(info.gstin),
+      pan: emptyToNull(info.pan),
       rocCode: emptyToNull(info.roc_code),
       registrationNumber: emptyToNull(info.registration_number),
       companyCategory: emptyToNull(info.company_category),
