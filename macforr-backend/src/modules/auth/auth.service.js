@@ -208,6 +208,19 @@ async function changeMpin({ userId, currentMpin, newMpin, confirmMpin, context =
   return { mpinChanged: true, mustChangeMpin: false };
 }
 
+function applyIdentifierLookup(query, lookup) {
+  if (lookup.column === 'email') {
+    // Case-insensitive so login works after contact email updates.
+    return query.whereRaw('LOWER(email) = ?', [lookup.values[0]]);
+  }
+
+  if (lookup.values.length === 1) {
+    return query.where(lookup.column, lookup.values[0]);
+  }
+
+  return query.whereIn(lookup.column, lookup.values);
+}
+
 async function findUserByIdentifier(identifier, roleFilter = []) {
   const lookup = resolveLoginLookup(identifier);
 
@@ -216,12 +229,7 @@ async function findUserByIdentifier(identifier, roleFilter = []) {
   }
 
   const query = db('users').whereNull('deleted_at');
-
-  if (lookup.values.length === 1) {
-    query.where(lookup.column, lookup.values[0]);
-  } else {
-    query.whereIn(lookup.column, lookup.values);
-  }
+  applyIdentifierLookup(query, lookup);
 
   if (roleFilter.length > 0) {
     query.whereIn('role', roleFilter);
@@ -781,12 +789,7 @@ async function mpinLogin({ identifier, mpin, fingerprint = false, role, context 
   const loginType = fingerprint ? 'fingerprint' : 'mpin';
 
   const userQuery = db('users').where({ role }).whereNull('deleted_at');
-
-  if (lookup.values.length === 1) {
-    userQuery.where(lookup.column, lookup.values[0]);
-  } else {
-    userQuery.whereIn(lookup.column, lookup.values);
-  }
+  applyIdentifierLookup(userQuery, lookup);
 
   const user = await userQuery.first();
 

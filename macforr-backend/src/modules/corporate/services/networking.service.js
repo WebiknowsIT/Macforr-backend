@@ -592,6 +592,7 @@ async function listBusinesses({ userId, query }) {
       'c.id',
       'c.company_name',
       'c.logo_url',
+      'c.cover_image',
       'c.description',
       'c.head_office',
       'c.address',
@@ -599,6 +600,7 @@ async function listBusinesses({ userId, query }) {
       'c.is_profile_verified',
       'ind.name as industry_name',
       'sc.name as sub_category_name',
+      'u.phone',
       db.raw(`${businessVerifiedSelectSql('c')} as verified`)
     )
     .orderBy('c.company_name', 'asc')
@@ -622,8 +624,12 @@ async function listBusinesses({ userId, query }) {
       id: String(row.id),
       name: row.company_name,
       logo: {
-        uri: row.logo_url || null,
+        uri: resolvePublicUploadUrl(row.logo_url) || row.logo_url || null,
       },
+      coverImage: {
+        uri: resolvePublicUploadUrl(row.cover_image) || row.cover_image || null,
+      },
+      phone: row.phone || null,
       location: locationFromCorporate(row),
       category: row.industry_name || row.sub_category_name || null,
       description: row.description || null,

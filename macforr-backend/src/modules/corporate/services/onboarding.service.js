@@ -1907,6 +1907,8 @@ const PROFILE_SECTION_KEYS = {
     'isdCode',
     'phoneIsdCode',
     'businessEmail',
+    'loginEmail',
+    'email',
     'googleMapsUrl',
     'addressLine1',
     'addressLine2',
@@ -1924,15 +1926,51 @@ function hasFilledCompanyName(corporate) {
   return Boolean(corporate.company_name && corporate.company_name !== 'Pending');
 }
 
+function flattenContactPayload(payload = {}) {
+  const nested =
+    payload.contact && typeof payload.contact === 'object' ? payload.contact : null;
+  if (!nested) {
+    return payload;
+  }
+
+  const next = { ...payload };
+  for (const key of PROFILE_SECTION_KEYS.contact) {
+    if (next[key] === undefined && nested[key] !== undefined) {
+      next[key] = nested[key];
+    }
+  }
+  return next;
+}
+
 function pickSectionPayload(payload, section) {
   if (!section) return payload || {};
+  const source =
+    section === 'contact' ? flattenContactPayload(payload || {}) : payload || {};
   const allowed = PROFILE_SECTION_KEYS[section] || [];
   return allowed.reduce((next, key) => {
-    if (payload && payload[key] !== undefined) {
-      next[key] = payload[key];
+    if (source && source[key] !== undefined) {
+      next[key] = source[key];
     }
     return next;
   }, {});
+}
+
+async function assertLoginEmailAvailable(email, userId, trx = db) {
+  const normalized = validateEmail(email);
+  const taken = await trx('users')
+    .whereNull('deleted_at')
+    .whereRaw('LOWER(email) = ?', [normalized])
+    .whereNot('id', userId)
+    .first('id', 'email', 'role');
+
+  if (taken) {
+    throw new AppError(
+      'This email is already used by another account. Choose a different email.',
+      409
+    );
+  }
+
+  return normalized;
 }
 
 function padDatePart(value) {
@@ -1948,7 +1986,7 @@ function splitEstablishedDate(value) {
   return { year: match[1], month: match[2], day: match[3] };
 }
 
-async function getProfileSubSteps(corporate, meta) {
+async function getProfileSubSteps(corporate, meta, loginEmail = null) {
   let subcategoryRequired = false;
   if (corporate.category_id) {
     const sub = await db('subcategories')
@@ -1970,7 +2008,7 @@ async function getProfileSubSteps(corporate, meta) {
   );
   const contactDone = Boolean(
     String(corporate.contact_phone || '').trim() &&
-      String(corporate.business_email || '').trim() &&
+      String(loginEmail || '').trim() &&
       String(corporate.address_line_1 || '').trim() &&
       corporate.state_id &&
       corporate.city_id &&
@@ -2082,8 +2120,15 @@ function applySignupContactDefaults(sectionPayload, corporate, signupContact) {
   if (!String(sectionPayload.contactPhone || corporate.contact_phone || '').trim() && signupContact.phone) {
     sectionPayload.contactPhone = signupContact.phone;
   }
-  if (!String(sectionPayload.businessEmail || corporate.business_email || '').trim() && signupContact.email) {
-    sectionPayload.businessEmail = signupContact.email;
+
+  // Default login email from users.email when the client omits it.
+  if (
+    !String(
+      sectionPayload.loginEmail || sectionPayload.email || sectionPayload.businessEmail || ''
+    ).trim() &&
+    signupContact.email
+  ) {
+    sectionPayload.loginEmail = signupContact.email;
   }
 
   const incomingCode = sectionPayload.countryCode ?? sectionPayload.isdCode ?? sectionPayload.phoneIsdCode;
@@ -2093,7 +2138,7 @@ function applySignupContactDefaults(sectionPayload, corporate, signupContact) {
 }
 
 async function formatCompanyProfile(corporate, meta, req) {
-  const [businessType, industry, subCategory, state, city, geographies, profile, signupContact] = await Promise.all([
+  const [businessType, industry, subCategory, state, city, geographies, signupContact] = await Promise.all([
     corporate.business_type_id
       ? db('business_types').where({ id: corporate.business_type_id }).whereNull('deleted_at').first()
       : null,
@@ -2110,9 +2155,10 @@ async function formatCompanyProfile(corporate, meta, req) {
       ? db('cities').where({ id: corporate.city_id }).whereNull('deleted_at').first()
       : null,
     listOperatingGeographies(corporate.id),
-    getProfileSubSteps(corporate, meta),
     loadSignupContact(corporate.user_id),
   ]);
+
+  const profile = await getProfileSubSteps(corporate, meta, signupContact.email);
 
   const turnoverKey = canonicalizeTurnoverBand(corporate.turnover_band);
   const turnover = TURNOVER_BANDS.find((item) => item.key === turnoverKey) || null;
@@ -2159,7 +2205,11 @@ async function formatCompanyProfile(corporate, meta, req) {
     contact: {
       countryCode: corporate.contact_phone_isd || signupContact.countryCode || null,
       contactPhone: corporate.contact_phone || signupContact.phone || null,
-      businessEmail: corporate.business_email || signupContact.email || null,
+      // Login identity (users.email) — use this for /login
+      loginEmail: signupContact.email || null,
+      email: signupContact.email || null,
+      // Public/company contact email (corporates.business_email)
+      businessEmail: corporate.business_email || null,
       website: corporate.website || null,
       linkedin: corporate.linkedin || null,
       youtube: corporate.youtube_url || null,
@@ -2464,7 +2514,50 @@ async function saveCompanyProfile({
     deleteLocalOnboardingProfileMedia(corporate.intro_video_url);
   }
 
-  await db('corporates').where({ id: corporate.id }).update(updates);
+  // loginEmail/email → users.email; businessEmail → corporates.business_email.
+  // Legacy: businessEmail alone still updates users.email and leaves business_email untouched.
+  let nextLoginEmail = null;
+  if (!section || section === 'contact') {
+    const hasExplicitLoginEmail =
+      sectionPayload.loginEmail !== undefined || sectionPayload.email !== undefined;
+    const hasBusinessEmailField = sectionPayload.businessEmail !== undefined;
+    const rawLoginEmail = hasExplicitLoginEmail
+      ? sectionPayload.loginEmail ?? sectionPayload.email
+      : undefined;
+
+    if (rawLoginEmail !== undefined && String(rawLoginEmail).trim()) {
+      nextLoginEmail = await assertLoginEmailAvailable(rawLoginEmail, userId);
+    } else if (
+      !hasExplicitLoginEmail &&
+      hasBusinessEmailField &&
+      String(sectionPayload.businessEmail).trim()
+    ) {
+      nextLoginEmail = await assertLoginEmailAvailable(sectionPayload.businessEmail, userId);
+      delete updates.business_email;
+    }
+
+    if (hasExplicitLoginEmail && hasBusinessEmailField && updates.business_email) {
+      updates.business_email = validateEmail(updates.business_email);
+    } else if (hasExplicitLoginEmail && !hasBusinessEmailField) {
+      delete updates.business_email;
+    } else if (!hasExplicitLoginEmail && hasBusinessEmailField && nextLoginEmail) {
+      // legacy path already deleted business_email above
+    } else if (updates.business_email) {
+      updates.business_email = validateEmail(updates.business_email);
+    }
+  }
+
+  await db.transaction(async (trx) => {
+    if (nextLoginEmail) {
+      await assertLoginEmailAvailable(nextLoginEmail, userId, trx);
+      await trx('users').where({ id: userId }).whereNull('deleted_at').update({
+        email: nextLoginEmail,
+        updated_at: trx.fn.now(),
+      });
+    }
+
+    await trx('corporates').where({ id: corporate.id }).update(updates);
+  });
 
   if (Array.isArray(sectionPayload.operatingGeographyIds) || sectionPayload.geographyOther !== undefined) {
     await saveOperatingGeographies(
@@ -2727,8 +2820,9 @@ async function completeCompanyProfile({ userId, req, context }) {
   assertOnboardingEditable(corporate, kycRequest);
 
   const meta = parseMeta(kycRequest.meta);
+  const signupContact = await loadSignupContact(userId);
 
-  const profile = await getProfileSubSteps(corporate, meta);
+  const profile = await getProfileSubSteps(corporate, meta, signupContact.email);
   const missing = profile.visibleSubSteps
     .filter((step) => step.key !== 'showcase' && !profile[`${step.key}Done`])
     .map((step) => step.label);
