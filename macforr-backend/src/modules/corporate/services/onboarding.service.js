@@ -2117,18 +2117,10 @@ async function loadSignupContact(userId) {
 }
 
 function applySignupContactDefaults(sectionPayload, corporate, signupContact) {
+  // Only fill phone/ISD defaults. Login/business emails are independent — never auto-inject them
+  // into the save payload (that would overwrite the other email unintentionally).
   if (!String(sectionPayload.contactPhone || corporate.contact_phone || '').trim() && signupContact.phone) {
     sectionPayload.contactPhone = signupContact.phone;
-  }
-
-  // Default login email from users.email when the client omits it.
-  if (
-    !String(
-      sectionPayload.loginEmail || sectionPayload.email || sectionPayload.businessEmail || ''
-    ).trim() &&
-    signupContact.email
-  ) {
-    sectionPayload.loginEmail = signupContact.email;
   }
 
   const incomingCode = sectionPayload.countryCode ?? sectionPayload.isdCode ?? sectionPayload.phoneIsdCode;
@@ -2514,36 +2506,31 @@ async function saveCompanyProfile({
     deleteLocalOnboardingProfileMedia(corporate.intro_video_url);
   }
 
-  // loginEmail/email → users.email; businessEmail → corporates.business_email.
-  // Legacy: businessEmail alone still updates users.email and leaves business_email untouched.
+  // Independent fields:
+  // - loginEmail / email → users.email (login only)
+  // - businessEmail → corporates.business_email (company contact only)
   let nextLoginEmail = null;
   if (!section || section === 'contact') {
-    const hasExplicitLoginEmail =
+    const hasLoginEmailField =
       sectionPayload.loginEmail !== undefined || sectionPayload.email !== undefined;
     const hasBusinessEmailField = sectionPayload.businessEmail !== undefined;
-    const rawLoginEmail = hasExplicitLoginEmail
+    const rawLoginEmail = hasLoginEmailField
       ? sectionPayload.loginEmail ?? sectionPayload.email
       : undefined;
 
-    if (rawLoginEmail !== undefined && String(rawLoginEmail).trim()) {
+    if (hasLoginEmailField) {
+      if (!String(rawLoginEmail || '').trim()) {
+        throw new AppError('A valid login email is required', 400);
+      }
       nextLoginEmail = await assertLoginEmailAvailable(rawLoginEmail, userId);
-    } else if (
-      !hasExplicitLoginEmail &&
-      hasBusinessEmailField &&
-      String(sectionPayload.businessEmail).trim()
-    ) {
-      nextLoginEmail = await assertLoginEmailAvailable(sectionPayload.businessEmail, userId);
-      delete updates.business_email;
     }
 
-    if (hasExplicitLoginEmail && hasBusinessEmailField && updates.business_email) {
-      updates.business_email = validateEmail(updates.business_email);
-    } else if (hasExplicitLoginEmail && !hasBusinessEmailField) {
+    if (hasBusinessEmailField) {
+      if (updates.business_email) {
+        updates.business_email = validateEmail(updates.business_email);
+      }
+    } else {
       delete updates.business_email;
-    } else if (!hasExplicitLoginEmail && hasBusinessEmailField && nextLoginEmail) {
-      // legacy path already deleted business_email above
-    } else if (updates.business_email) {
-      updates.business_email = validateEmail(updates.business_email);
     }
   }
 
