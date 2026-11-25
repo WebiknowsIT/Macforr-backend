@@ -6826,5 +6826,327 @@
     "success": true,
     "message": null,
     "message_code": "success"
+  },
+  {
+    "data": {
+      "client_id": "company_mock_101",
+      "company_id": "U62099MH2019PTC970001",
+      "company_type": "Company",
+      "company_name": "CORAL DIGITAL SERVICES PRIVATE LIMITED",
+      "details": {
+        "company_info": {
+          "cin": "U62099MH2019PTC970001",
+          "gstin": "27CORAL1234C1ZX",
+          "pan": "CORAL1234C",
+          "roc_code": "RoC-Mumbai",
+          "registration_number": "970001",
+          "company_category": "Company limited by Shares",
+          "class_of_company": "Private",
+          "company_sub_category": "Non-govt company",
+          "authorized_capital": "5000000",
+          "paid_up_capital": "2500000",
+          "number_of_members": "0",
+          "date_of_incorporation": "2019-01-10",
+          "registered_address": "12, Bandra Kurla Complex, Mumbai Maharashtra MH 400051 IN",
+          "address_other_than_ro": "-",
+          "email_id": "coraldigitalservicesprivatelim@example.com",
+          "listed_status": "Unlisted",
+          "active_compliance": "ACTIVE compliant",
+          "suspended_at_stock_exchange": "-",
+          "last_agm_date": "2025-09-20",
+          "last_bs_date": "2025-03-31",
+          "company_status": "Active",
+          "status_under_cirp": null
+        },
+        "directors": [
+          {
+            "din_number": "09010001",
+            "director_name": "RIYA MALHOTRA",
+            "start_date": "2019-06-12",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          },
+          {
+            "din_number": "09010002",
+            "director_name": "KABIR DESHMUKH",
+            "start_date": "2020-01-18",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          }
+        ],
+        "charges": [
+          {
+            "assets_under_charge": " Book debts",
+            "charge_amount": "10000000",
+            "date_of_creation": "2020-06-15",
+            "date_of_modification": "1800-01-01",
+            "status": "OPEN"
+          }
+        ]
+      }
+    },
+    "status_code": 200,
+    "success": true,
+    "message": null,
+    "message_code": "success"
+  },
+  {
+    "data": {
+      "client_id": "company_mock_102",
+      "company_id": "L59112DL2015PLC970002",
+      "company_type": "Company",
+      "company_name": "PEACOCK MEDIA LIMITED",
+      "details": {
+        "company_info": {
+          "cin": "L59112DL2015PLC970002",
+          "gstin": "07PEACO5678D1ZR",
+          "pan": "PEACO5678D",
+          "roc_code": "RoC-Delhi",
+          "registration_number": "970002",
+          "company_category": "Company limited by Shares",
+          "class_of_company": "Public",
+          "company_sub_category": "Non-govt company",
+          "authorized_capital": "100000000",
+          "paid_up_capital": "80000000",
+          "number_of_members": "0",
+          "date_of_incorporation": "2015-02-11",
+          "registered_address": "45, Connaught Place, New Delhi Delhi DL 110001 IN",
+          "address_other_than_ro": "-",
+          "email_id": "peacockmedialimited@example.com",
+          "listed_status": "Listed",
+          "active_compliance": "ACTIVE compliant",
+          "suspended_at_stock_exchange": "-",
+          "last_agm_date": "2025-09-20",
+          "last_bs_date": "2025-03-31",
+          "company_status": "Active",
+          "status_under_cirp": null
+        },
+        "directors": [
+          {
+            "din_number": "09010003",
+            "director_name": "ANAYA KAPOOR",
+            "start_date": "2016-03-04",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          },
+          {
+            "din_number": "09010004",
+            "director_name": "DEVANSH BEDI",
+            "start_date": "2017-09-21",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          },
+          {
+            "din_number": "09010005",
+            "director_name": "ISHITA SAINI",
+            "start_date": "2019-11-11",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          }
+        ],
+        "charges": [
+          {
+            "assets_under_charge": " Book debts",
+            "charge_amount": "10000000",
+            "date_of_creation": "2016-06-15",
+            "date_of_modification": "1800-01-01",
+            "status": "OPEN"
+          }
+        ]
+      }
+    },
+    "status_code": 200,
+    "success": true,
+    "message": null,
+    "message_code": "success"
+  },
+  {
+    "data": {
+      "client_id": "company_mock_103",
+      "company_id": "U22209GJ2011PTC970003",
+      "company_type": "Company",
+      "company_name": "SILVERLINE PACKAGING PRIVATE LIMITED",
+      "details": {
+        "company_info": {
+          "cin": "U22209GJ2011PTC970003",
+          "gstin": "24SILVR9012E1ZG",
+          "pan": "SILVR9012E",
+          "roc_code": "RoC-Ahmedabad",
+          "registration_number": "970003",
+          "company_category": "Company limited by Shares",
+          "class_of_company": "Private",
+          "company_sub_category": "Non-govt company",
+          "authorized_capital": "10000000",
+          "paid_up_capital": "4000000",
+          "number_of_members": "0",
+          "date_of_incorporation": "2011-03-12",
+          "registered_address": "88, GIDC Vatva, Ahmedabad Gujarat GJ 380445 IN",
+          "address_other_than_ro": "-",
+          "email_id": "silverlinepackagingprivatelimi@example.com",
+          "listed_status": "Unlisted",
+          "active_compliance": "ACTIVE compliant",
+          "suspended_at_stock_exchange": "-",
+          "last_agm_date": "2025-09-20",
+          "last_bs_date": "2025-03-31",
+          "company_status": "Active",
+          "status_under_cirp": null
+        },
+        "directors": [
+          {
+            "din_number": "09010006",
+            "director_name": "HARSH PATEL",
+            "start_date": "2012-02-14",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          },
+          {
+            "din_number": "09010007",
+            "director_name": "NIDHI SHAH",
+            "start_date": "2014-07-30",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          }
+        ],
+        "charges": [
+          {
+            "assets_under_charge": " Book debts",
+            "charge_amount": "10000000",
+            "date_of_creation": "2012-06-15",
+            "date_of_modification": "1800-01-01",
+            "status": "OPEN"
+          }
+        ]
+      }
+    },
+    "status_code": 200,
+    "success": true,
+    "message": null,
+    "message_code": "success"
+  },
+  {
+    "data": {
+      "client_id": "company_mock_104",
+      "company_id": "U85500KA2021OPC970004",
+      "company_type": "Company",
+      "company_name": "MOONBEAM EDUCATION OPC PRIVATE LIMITED",
+      "details": {
+        "company_info": {
+          "cin": "U85500KA2021OPC970004",
+          "gstin": "29MOONB3456F1ZN",
+          "pan": "MOONB3456F",
+          "roc_code": "RoC-Bangalore",
+          "registration_number": "970004",
+          "company_category": "Company limited by Shares",
+          "class_of_company": "One Person Company",
+          "company_sub_category": "Non-govt company",
+          "authorized_capital": "100000",
+          "paid_up_capital": "100000",
+          "number_of_members": "0",
+          "date_of_incorporation": "2021-04-13",
+          "registered_address": "9, Indiranagar 100 Feet Road, Bengaluru Karnataka KA 560038 IN",
+          "address_other_than_ro": "-",
+          "email_id": "moonbeameducationopcprivatelim@example.com",
+          "listed_status": "Unlisted",
+          "active_compliance": "ACTIVE compliant",
+          "suspended_at_stock_exchange": "-",
+          "last_agm_date": "2025-09-20",
+          "last_bs_date": "2025-03-31",
+          "company_status": "Active",
+          "status_under_cirp": null
+        },
+        "directors": [
+          {
+            "din_number": "09010008",
+            "director_name": "ADITI RAO",
+            "start_date": "2021-08-05",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          }
+        ],
+        "charges": [
+          {
+            "assets_under_charge": " Book debts",
+            "charge_amount": "10000000",
+            "date_of_creation": "2022-06-15",
+            "date_of_modification": "1800-01-01",
+            "status": "OPEN"
+          }
+        ]
+      }
+    },
+    "status_code": 200,
+    "success": true,
+    "message": null,
+    "message_code": "success"
+  },
+  {
+    "data": {
+      "client_id": "company_mock_105",
+      "company_id": "U07299MP2008PTC970005",
+      "company_type": "Company",
+      "company_name": "NORTHSTAR MINING AND METALS PRIVATE LIMITED",
+      "details": {
+        "company_info": {
+          "cin": "U07299MP2008PTC970005",
+          "gstin": "23NORTH7890G1ZX",
+          "pan": "NORTH7890G",
+          "roc_code": "RoC-Gwalior",
+          "registration_number": "970005",
+          "company_category": "Company limited by Shares",
+          "class_of_company": "Private",
+          "company_sub_category": "Subsidiary of Foreign Company",
+          "authorized_capital": "250000000",
+          "paid_up_capital": "150000000",
+          "number_of_members": "0",
+          "date_of_incorporation": "2008-05-14",
+          "registered_address": "3, Civil Lines, Jabalpur Madhya Pradesh MP 482001 IN",
+          "address_other_than_ro": "-",
+          "email_id": "northstarminingandmetalsprivat@example.com",
+          "listed_status": "Unlisted",
+          "active_compliance": "ACTIVE compliant",
+          "suspended_at_stock_exchange": "-",
+          "last_agm_date": "2025-09-20",
+          "last_bs_date": "2025-03-31",
+          "company_status": "Active",
+          "status_under_cirp": null
+        },
+        "directors": [
+          {
+            "din_number": "09010009",
+            "director_name": "ROHAN TRIPATHI",
+            "start_date": "2009-05-19",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          },
+          {
+            "din_number": "09010010",
+            "director_name": "MEENAL SAXENA",
+            "start_date": "2013-12-02",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          },
+          {
+            "din_number": "09010011",
+            "director_name": "FARHAN QURESHI",
+            "start_date": "2018-04-26",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          }
+        ],
+        "charges": [
+          {
+            "assets_under_charge": " Book debts",
+            "charge_amount": "10000000",
+            "date_of_creation": "2009-06-15",
+            "date_of_modification": "1800-01-01",
+            "status": "OPEN"
+          }
+        ]
+      }
+    },
+    "status_code": 200,
+    "success": true,
+    "message": null,
+    "message_code": "success"
   }
 ]

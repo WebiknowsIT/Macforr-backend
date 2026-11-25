@@ -70,10 +70,6 @@ function buildTemplate() {
   return XLSX.write(workbook, { type: 'buffer', bookType: 'xlsx' });
 }
 
-function randomMpin() {
-  return String(crypto.randomInt(0, 10000)).padStart(4, '0');
-}
-
 function normalizeEmail(value) {
   const email = String(value || '').trim().toLowerCase();
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? email : null;
@@ -110,20 +106,19 @@ function formatRow(row) {
   };
 }
 
-async function sendWelcomeEmail({ to, companyName, mpin }) {
+async function sendWelcomeEmail({ to, companyName }) {
   const html = `
     <div style="font-family: Arial, sans-serif; max-width: 520px; margin: 0 auto; color: #111;">
       <h2 style="margin-bottom: 8px;">Welcome to ${APP_NAME}</h2>
       <p>An account has been created for <strong>${companyName}</strong>.</p>
-      <p style="margin: 16px 0 4px;">Log in to the ${APP_NAME} Corporate app with:</p>
+      <p style="margin: 16px 0 4px;">Open the ${APP_NAME} Corporate app and activate with:</p>
       <p style="margin: 0;">Email: <strong>${to}</strong></p>
-      <p style="margin: 4px 0 0;">Temporary M-PIN: <strong style="font-size: 20px; letter-spacing: 4px;">${mpin}</strong></p>
-      <p style="margin: 16px 0 0;">You will be asked to set a new M-PIN when you first log in.</p>
+      <p style="margin: 12px 0 0;">We will email you a one-time code. After you enter it, set your own 4-digit M-PIN to finish login. No default M-PIN is assigned.</p>
       <p style="margin: 16px 0 0; color: #888; font-size: 12px;">If you did not expect this email, you can ignore it.</p>
     </div>
   `.trim();
 
-  await emailService.sendEmail({ to, subject: `${APP_NAME} — Your corporate account is ready`, html });
+  await emailService.sendEmail({ to, subject: `${APP_NAME} — Activate your corporate account`, html });
 }
 
 async function updateRow(rowId, patch) {
@@ -144,8 +139,7 @@ async function isDuplicate({ gst, cin }) {
   return null;
 }
 
-async function createCorporateAccount({ companyName, email, mpin, batchId }) {
-  const mpinHash = await bcrypt.hash(mpin, 10);
+async function createCorporateAccount({ companyName, email, batchId }) {
   const passwordHash = await bcrypt.hash(`sys_${crypto.randomUUID()}`, 10);
 
   return db.transaction(async (trx) => {
@@ -158,9 +152,9 @@ async function createCorporateAccount({ companyName, email, mpin, batchId }) {
         password: passwordHash,
         role: 'corporate',
         status: 'active',
-        mpin_hash: mpinHash,
-        mpin_set_at: trx.fn.now(),
-        mpin_change_required: true,
+        mpin_hash: null,
+        mpin_set_at: null,
+        mpin_change_required: false,
         referral_code: referralCode,
       })
       .returning(['id']);
@@ -233,8 +227,7 @@ async function processRow(batchId, row) {
     }
   }
 
-  const mpin = randomMpin();
-  const { userId, corporateId } = await createCorporateAccount({ companyName, email, mpin, batchId });
+  const { userId, corporateId } = await createCorporateAccount({ companyName, email, batchId });
 
   const { corporate, kycRequest } = await onboardingService.loadCorporateContext(userId);
   if (cin) {
@@ -261,7 +254,7 @@ async function processRow(batchId, row) {
   let emailNote = '';
   if (email) {
     try {
-      await sendWelcomeEmail({ to: email, companyName, mpin });
+      await sendWelcomeEmail({ to: email, companyName });
       emailSent = true;
     } catch (error) {
       emailNote = ` Welcome email failed: ${error.message}`;
@@ -271,8 +264,8 @@ async function processRow(batchId, row) {
   return {
     status: email ? 'created' : 'created_no_email',
     message: email
-      ? `Account created.${emailSent ? ' Login details emailed.' : emailNote}`
-      : 'Account created. No email in the company record, so no login details were sent. Add an email from the corporate edit page.',
+      ? `Account created with no default M-PIN.${emailSent ? ' Activation instructions emailed.' : emailNote}`
+      : 'Account created with no default M-PIN. No email in the company record, so no activation email was sent. Add an email from the corporate edit page.',
     companyName,
     email,
     emailSent,

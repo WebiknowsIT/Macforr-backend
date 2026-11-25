@@ -430,8 +430,19 @@ async function revokeTrustedDevices(userId) {
     .update({ revoked_at: db.fn.now(), updated_at: db.fn.now() });
 }
 
+/** Trust the current device without OTP (used after account activation). */
+async function trustCurrentDevice({ userId, context = {} }) {
+  if (!isEnabled()) return null;
+  const device = readDevice(context);
+  assertDeviceId(device.deviceId);
+  await trustDevice({ userId, device, context });
+  return device;
+}
+
 module.exports = {
+  isEnabled,
   evaluateLoginDevice,
+  trustCurrentDevice,
   verifyLoginDevice,
   resendLoginDeviceOtp,
   revokeTrustedDevices,

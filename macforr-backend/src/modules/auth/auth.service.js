@@ -816,7 +816,12 @@ async function mpinLogin({ identifier, mpin, fingerprint = false, role, context 
     const isDevMpin = matchesDevMpin(normalizedMpin);
 
     if (!user.mpin_hash && !isDevMpin) {
-      throw new AppError('M-PIN is not set for this account', 403);
+      throw new AppError(
+        'M-PIN is not set. Activate your account with the email OTP, then set your M-PIN.',
+        403,
+        { activationRequired: true, nextStep: 'activate' },
+        'ACTIVATION_REQUIRED'
+      );
     }
 
     const isMpinValid =
@@ -917,7 +922,7 @@ async function isLoginEligibleUser(user) {
   return false;
 }
 
-async function checkUserExists({ identifier, email, phone, role }) {
+async function checkUserExists({ identifier, email, phone, role, context = {} }) {
   const loginIdentifier = identifier || email || phone;
   const normalizedRole = String(role || '').trim().toLowerCase();
 
@@ -931,10 +936,43 @@ async function checkUserExists({ identifier, email, phone, role }) {
 
   const user = await findUserByIdentifier(loginIdentifier, [normalizedRole]);
   const exists = user ? await isLoginEligibleUser(user) : false;
+  const mpinSet = Boolean(user?.mpin_hash);
+  const activationRequired = Boolean(exists && !mpinSet);
+
+  let deviceKnown = null;
+  let deviceVerificationRequired = null;
+  const deviceId = String(context.deviceId || '').trim();
+
+  if (exists && user && deviceId && deviceVerificationService.isEnabled()) {
+    const known = await db('user_trusted_devices')
+      .where({ user_id: user.id, device_id: deviceId })
+      .whereNull('revoked_at')
+      .first('id');
+    deviceKnown = Boolean(known);
+
+    if (deviceKnown) {
+      deviceVerificationRequired = false;
+    } else {
+      const everTrusted = await db('user_trusted_devices')
+        .where({ user_id: user.id })
+        .count('* as count')
+        .first();
+      // First device is auto-trusted at login; only later devices need OTP.
+      deviceVerificationRequired = Number(everTrusted?.count || 0) > 0;
+    }
+  } else if (exists && deviceVerificationService.isEnabled()) {
+    deviceVerificationRequired = false;
+  }
 
   return {
     exists,
     identifierType: isEmail(loginIdentifier) ? 'email' : 'phone',
+    mpinSet: exists ? mpinSet : false,
+    activationRequired,
+    mustChangeMpin: Boolean(exists && user?.mpin_change_required),
+    nextStep: !exists ? null : activationRequired ? 'activate' : 'mpin',
+    deviceKnown,
+    deviceVerificationRequired,
   };
 }
 
@@ -1271,6 +1309,216 @@ function verifyForgotMpinResetToken(resetToken, expectedRole) {
   return decoded;
 }
 
+const ACTIVATE_ACCOUNT_PURPOSE = 'activate_account';
+
+async function requestAccountActivationOtp({ email, role = 'corporate', context = {} }) {
+  const normalizedRole = String(role || '').trim().toLowerCase();
+  const normalizedEmail = normalizeIdentifier(email);
+
+  if (!OTP_ROLES.includes(normalizedRole)) {
+    throw new AppError('Account activation is available only for investor or corporate', 400);
+  }
+  if (!normalizedEmail || !isEmail(normalizedEmail)) {
+    throw new AppError('Valid email is required', 400);
+  }
+
+  const user = await findUserByIdentifier(normalizedEmail, [normalizedRole]);
+  if (!user || !(await isLoginEligibleUser(user))) {
+    throw new AppError(`${normalizedRole} user not found`, 404);
+  }
+  if (user.status && user.status !== 'active') {
+    throw new AppError('User account is not active', 403);
+  }
+  if (user.mpin_hash) {
+    throw new AppError('M-PIN is already set. Please log in with your M-PIN.', 400, null, 'MPIN_ALREADY_SET');
+  }
+
+  const otp = resolveOtpToIssue();
+  const hashedOtp = await bcrypt.hash(otp, 10);
+  const expiresAt = new Date(Date.now() + OTP_EXPIRY_MINUTES * 60 * 1000);
+
+  await db.transaction(async (trx) => {
+    await trx('auth_otps')
+      .where({ user_id: user.id, purpose: ACTIVATE_ACCOUNT_PURPOSE })
+      .whereNull('used_at')
+      .del();
+
+    await trx('auth_otps').insert({
+      user_id: user.id,
+      purpose: ACTIVATE_ACCOUNT_PURPOSE,
+      channel: 'email',
+      identifier: normalizedEmail,
+      otp: hashedOtp,
+      expires_at: expiresAt,
+    });
+  });
+
+  await createAuditLog({
+    userId: user.id,
+    userRole: user.role,
+    module: 'auth',
+    action: 'update',
+    status: 'success',
+    referenceId: user.id,
+    referenceType: 'user',
+    meta: { stage: 'activate_account_otp_request' },
+    ipAddress: context.ipAddress,
+    userAgent: context.userAgent,
+  });
+
+  await emailService.sendOtpEmail({
+    to: normalizedEmail,
+    otp,
+    purpose: ACTIVATE_ACCOUNT_PURPOSE,
+    expiresInMinutes: OTP_EXPIRY_MINUTES,
+  });
+
+  const response = {
+    activationRequired: true,
+    nextStep: 'verify_otp_and_set_mpin',
+    email: normalizedEmail,
+    maskedEmail: normalizedEmail.replace(/^(.{1,2}).*(@.*)$/, '$1***$2'),
+    expiresAt,
+  };
+
+  if (process.env.NODE_ENV !== 'production' || isAuthDevBypassEnabled()) {
+    response.otp = otp;
+  }
+  if (isAuthDevBypassEnabled()) {
+    response.devBypass = true;
+    response.devOtpHint = getDevOtp();
+  }
+
+  return response;
+}
+
+/**
+ * Bulk-imported / no-MPIN accounts: verify email OTP, set M-PIN, trust device, auto-login.
+ */
+async function activateAccountWithOtp({
+  email,
+  otp,
+  mpin,
+  confirmMpin,
+  role = 'corporate',
+  context = {},
+}) {
+  const normalizedRole = String(role || '').trim().toLowerCase();
+  const normalizedEmail = normalizeIdentifier(email);
+
+  if (!OTP_ROLES.includes(normalizedRole)) {
+    throw new AppError('Account activation is available only for investor or corporate', 400);
+  }
+  if (!normalizedEmail || !isEmail(normalizedEmail)) {
+    throw new AppError('Valid email is required', 400);
+  }
+  if (!otp) {
+    throw new AppError('otp is required', 400);
+  }
+
+  const user = await findUserByIdentifier(normalizedEmail, [normalizedRole]);
+  if (!user || !(await isLoginEligibleUser(user))) {
+    throw new AppError(`${normalizedRole} user not found`, 404);
+  }
+  if (user.status && user.status !== 'active') {
+    throw new AppError('User account is not active', 403);
+  }
+  if (user.mpin_hash) {
+    throw new AppError('M-PIN is already set. Please log in with your M-PIN.', 400, null, 'MPIN_ALREADY_SET');
+  }
+
+  const otpRecord = await db('auth_otps')
+    .where({
+      user_id: user.id,
+      purpose: ACTIVATE_ACCOUNT_PURPOSE,
+      identifier: normalizedEmail,
+    })
+    .whereNull('used_at')
+    .orderBy('id', 'desc')
+    .first();
+
+  const isDevOtp = matchesDevOtp(otp);
+
+  if (!otpRecord && !isDevOtp) {
+    throw new AppError('OTP not found. Please request a new OTP', 404);
+  }
+  if (otpRecord && !isDevOtp) {
+    if (new Date(otpRecord.expires_at) < new Date()) {
+      throw new AppError('OTP has expired. Please request a new OTP', 400);
+    }
+    if (Number(otpRecord.attempt_count || 0) >= 5) {
+      throw new AppError('Too many wrong attempts. Please request a new OTP', 429);
+    }
+  }
+
+  const isOtpValid =
+    isDevOtp || (otpRecord ? await bcrypt.compare(String(otp), otpRecord.otp) : false);
+
+  if (!isOtpValid) {
+    if (otpRecord) {
+      await db('auth_otps')
+        .where({ id: otpRecord.id })
+        .update({
+          attempt_count: Number(otpRecord.attempt_count || 0) + 1,
+          updated_at: db.fn.now(),
+        });
+    }
+    throw new AppError('Invalid OTP', 401);
+  }
+
+  const normalizedMpin = validateMpinPair(mpin, confirmMpin);
+  const mpinHash = await bcrypt.hash(normalizedMpin, 10);
+
+  await db.transaction(async (trx) => {
+    if (otpRecord) {
+      await trx('auth_otps')
+        .where({ id: otpRecord.id })
+        .update({ used_at: trx.fn.now(), updated_at: trx.fn.now() });
+    }
+
+    await trx('users')
+      .where({ id: user.id })
+      .update({
+        mpin_hash: mpinHash,
+        mpin_set_at: trx.fn.now(),
+        mpin_change_required: false,
+        updated_at: trx.fn.now(),
+      });
+  });
+
+  const refreshed = await db('users').where({ id: user.id }).first();
+
+  // Trust this device and issue session — no second email/MPIN login step.
+  if (deviceVerificationService.isEnabled()) {
+    await deviceVerificationService.trustCurrentDevice({ userId: refreshed.id, context });
+  }
+
+  const session = await issueUserSession(refreshed, context);
+
+  await createAuditLog({
+    userId: user.id,
+    userRole: user.role,
+    module: 'auth',
+    action: 'login',
+    status: 'success',
+    referenceId: user.id,
+    referenceType: 'user',
+    meta: { stage: 'activate_account_set_mpin', deviceId: context.deviceId || null },
+    ipAddress: context.ipAddress,
+    userAgent: context.userAgent,
+  });
+
+  return {
+    ...session,
+    activated: true,
+    mustChangeMpin: false,
+    user: {
+      ...session.user,
+      mustChangeMpin: false,
+    },
+  };
+}
+
 async function requestForgotMpinOtp({ email, role = 'corporate', context }) {
   const normalizedRole = String(role || '').trim().toLowerCase();
   const normalizedEmail = normalizeIdentifier(email);
@@ -1552,6 +1800,7 @@ async function issueUserSession(user, context) {
 }
 
 module.exports = {
+  activateAccountWithOtp,
   adminLogin,
   changeMpin,
   changePassword,
@@ -1564,6 +1813,7 @@ module.exports = {
   refreshSession,
   registerCorporate,
   registerInvestor,
+  requestAccountActivationOtp,
   requestForgotMpinOtp,
   requestOtp,
   resetMpinWithOtp,
