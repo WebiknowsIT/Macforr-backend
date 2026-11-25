@@ -24,11 +24,55 @@ const checkUserExists = asyncHandler(async (req, res) => {
   const data = await authService.checkUserExists({
     identifier: loginIdentifier,
     role: 'corporate',
+    context: buildRequestContext(req),
   });
 
   res.json({
     success: true,
-    message: data.exists ? 'User found' : 'User not available',
+    message: data.exists
+      ? data.activationRequired
+        ? 'User found. Account activation required.'
+        : 'User found'
+      : 'User not available',
+    data,
+  });
+});
+
+const requestAccountActivationOtp = asyncHandler(async (req, res) => {
+  const email = req.body?.email || req.body?.identifier;
+  if (!email) {
+    throw new AppError('email is required', 400);
+  }
+
+  const data = await authService.requestAccountActivationOtp({
+    email,
+    role: 'corporate',
+    context: buildRequestContext(req),
+  });
+
+  res.json({
+    success: true,
+    message: 'OTP sent to your email',
+    data,
+  });
+});
+
+const activateAccount = asyncHandler(async (req, res) => {
+  const email = req.body?.email || req.body?.identifier;
+  const { otp, mpin, confirmMpin } = req.body || {};
+
+  const data = await authService.activateAccountWithOtp({
+    email,
+    otp,
+    mpin,
+    confirmMpin,
+    role: 'corporate',
+    context: buildRequestContext(req),
+  });
+
+  res.json({
+    success: true,
+    message: 'Account activated. You are logged in.',
     data,
   });
 });
@@ -222,12 +266,14 @@ const logout = asyncHandler(async (req, res) => {
 });
 
 module.exports = {
+  activateAccount,
   changeMpin,
   checkUserExists,
   getProfile,
   login,
   logout,
   refreshToken,
+  requestAccountActivationOtp,
   requestForgotMpinOtp,
   resendLoginDeviceOtp,
   resetForgotMpin,

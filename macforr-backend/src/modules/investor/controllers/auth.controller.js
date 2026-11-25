@@ -24,6 +24,7 @@ const checkUserExists = asyncHandler(async (req, res) => {
   const data = await authService.checkUserExists({
     identifier: loginIdentifier,
     role: 'investor',
+    context: buildRequestContext(req),
   });
 
   res.json({

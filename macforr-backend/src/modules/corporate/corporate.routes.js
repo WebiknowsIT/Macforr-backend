@@ -116,6 +116,8 @@ router.get('/signup/status', signupTokenMiddleware, signupController.getSignupSt
 
 router.post('/check-user', corporateAuthController.checkUserExists);
 router.get('/app-version', createAppVersionController('corporate'));
+router.post('/login/activate/request-otp', corporateAuthController.requestAccountActivationOtp);
+router.post('/login/activate', corporateAuthController.activateAccount);
 router.post('/login', corporateAuthController.login);
 router.post('/login/verify-device', corporateAuthController.verifyLoginDevice);
 router.post('/login/resend-device-otp', corporateAuthController.resendLoginDeviceOtp);

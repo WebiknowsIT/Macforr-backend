@@ -97,6 +97,10 @@
     {
       "key": "orderId",
       "value": "1"
+    },
+    {
+      "key": "corporateDeviceId",
+      "value": "postman-corporate-device-001"
     }
   ],
   "item": [
@@ -3977,6 +3981,21 @@
                   {
                     "key": "Content-Type",
                     "value": "application/json"
+                  },
+                  {
+                    "key": "X-Device-Id",
+                    "value": "{{corporateDeviceId}}",
+                    "type": "text"
+                  },
+                  {
+                    "key": "X-Device-Name",
+                    "value": "Postman",
+                    "type": "text"
+                  },
+                  {
+                    "key": "X-Platform",
+                    "value": "web",
+                    "type": "text"
                   }
                 ],
                 "body": {
@@ -3984,7 +4003,96 @@
                   "raw": "{\n  \"identifier\": \"signupcorp@test.com\"\n}"
                 },
                 "url": "{{baseUrl}}/api/corporate/check-user",
-                "description": "Pre-login check. Pass email OR mobile as identifier (also accepts email or phone fields). Returns message \"User found\" with data.exists=true when a completed corporate account exists, otherwise \"User not available\" with data.exists=false."
+                "description": "Returns exists, mpinSet, activationRequired, nextStep (activate|mpin), mustChangeMpin, and optional deviceVerificationRequired when X-Device-Id is sent. Bulk-imported users with no M-PIN have activationRequired=true → use Activate account APIs."
+              }
+            },
+            {
+              "name": "Activate account — request OTP (bulk import / no M-PIN)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "X-Device-Id",
+                    "value": "{{corporateDeviceId}}",
+                    "type": "text"
+                  },
+                  {
+                    "key": "X-Device-Name",
+                    "value": "Postman",
+                    "type": "text"
+                  },
+                  {
+                    "key": "X-Platform",
+                    "value": "web",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"coral@example.com\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": "{{baseUrl}}/api/corporate/login/activate/request-otp",
+                "description": "For Excel-imported corporates with no M-PIN. Sends activation OTP to email. Dev: data.otp. Next: Activate account — verify OTP + set M-PIN."
+              }
+            },
+            {
+              "name": "Activate account — verify OTP + set M-PIN (+ login)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const json = pm.response.json();",
+                      "if (json?.data?.accessToken) pm.collectionVariables.set('corporateAccessToken', json.data.accessToken);",
+                      "if (json?.data?.refreshToken) pm.collectionVariables.set('corporateRefreshToken', json.data.refreshToken);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "X-Device-Id",
+                    "value": "{{corporateDeviceId}}",
+                    "type": "text"
+                  },
+                  {
+                    "key": "X-Device-Name",
+                    "value": "Postman",
+                    "type": "text"
+                  },
+                  {
+                    "key": "X-Platform",
+                    "value": "web",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"coral@example.com\",\n  \"otp\": \"123456\",\n  \"mpin\": \"2580\",\n  \"confirmMpin\": \"2580\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": "{{baseUrl}}/api/corporate/login/activate",
+                "description": "Verifies email OTP, sets the user M-PIN (no default MPIN), trusts X-Device-Id, and returns accessToken/refreshToken (auto login). Send X-Device-Id when DEVICE_VERIFICATION is on."
               }
             },
             {

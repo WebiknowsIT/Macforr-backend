@@ -45,6 +45,7 @@ function resolveOtpPurposeLabel(purpose) {
     signup_phone: 'phone verification',
     forgot_mpin: 'M-PIN reset',
     new_device_login: 'sign in on a new device',
+    activate_account: 'account activation',
   };
 
   return labels[purpose] || 'verification';
