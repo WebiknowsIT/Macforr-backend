@@ -508,6 +508,21 @@ function getShareholderTemplateXlsx() {
   return XLSX.write(workbook, { type: 'buffer', bookType: 'xlsx' });
 }
 
+/**
+ * First 50% bucket:
+ * - Bulk import (admin Excel): 25% before M-PIN, 35% after activate/MPIN, 50% after profile complete
+ * - Normal signup: 10% after M-PIN, 50% after profile complete
+ */
+function resolveProfileMediaBucketPercent({
+  profileMediaComplete = false,
+  importedByAdmin = false,
+  mpinSet = false,
+} = {}) {
+  if (profileMediaComplete) return 50;
+  if (importedByAdmin) return mpinSet ? 35 : 25;
+  return mpinSet ? 10 : 0;
+}
+
 function buildOnboardingTracker({
   kycStep,
   panVerified,
@@ -519,6 +534,7 @@ function buildOnboardingTracker({
   businessOverviewComplete,
   financialsComplete,
   debtComplete,
+  profileMediaBucketPercent,
 }) {
   const completionByKey = {
     pan: Boolean(panVerified),
@@ -543,20 +559,35 @@ function buildOnboardingTracker({
   const completedSteps = completion.filter(Boolean).length;
   const current = currentIndex < totalSteps ? activeSteps[currentIndex] : null;
   const totalWeight = activeSteps.reduce((sum, step) => sum + (step.weight ?? 1), 0);
-  const doneWeight = activeSteps.reduce(
-    (sum, step, index) => sum + (completion[index] ? step.weight ?? 1 : 0),
-    0
+
+  // Profile Media contributes a partial bucket (0/10/25/35/50); other steps add their full weight when done.
+  const profileStep = activeSteps.find((step) => step.key === 'profileMedia');
+  const profileFullWeight = profileStep?.weight ?? 50;
+  const profileBucket = Math.min(
+    profileFullWeight,
+    Number(
+      profileMediaBucketPercent != null
+        ? profileMediaBucketPercent
+        : completionByKey.profileMedia
+          ? profileFullWeight
+          : 0
+    )
   );
-  const progressPercent = totalWeight ? Math.round((doneWeight / totalWeight) * 100) : 0;
+  const otherDoneWeight = activeSteps.reduce((sum, step, index) => {
+    if (step.key === 'profileMedia') return sum;
+    return sum + (completion[index] ? step.weight ?? 1 : 0);
+  }, 0);
+  const progressPercent = Math.min(100, Math.round(profileBucket + otherDoneWeight));
 
   return {
     currentStep: Math.min(currentIndex + 1, totalSteps),
     totalSteps,
     completedSteps,
     remainingSteps: Math.max(totalSteps - completedSteps, 0),
-    // Company Profile Media is 50%; PAN, Aadhaar, Signature and Documents share the other 50%.
+    // Profile Media bucket is up to 50% (with MPIN milestones); remaining steps are 12.5% each.
     progressPercent,
     overallProgressPercent: progressPercent,
+    profileMediaProgressPercent: profileBucket,
     currentStepKey: current?.key || null,
     currentStepLabel: current?.label || null,
     steps: activeSteps.map((step, index) => ({
@@ -568,12 +599,25 @@ function buildOnboardingTracker({
         : index === currentIndex
           ? 'in_progress'
           : 'pending',
+      ...(step.key === 'profileMedia'
+        ? { progressPercent: profileBucket, complete: completion[index] }
+        : {}),
     })),
   };
 }
 
-function buildTrackerFromContext(corporate, meta) {
+function buildTrackerFromContext(corporate, meta, progressContext = {}) {
   const owner = getOwnerCompletion(corporate, meta);
+  const profileMediaComplete = getProfileMediaCompletion(meta);
+  const importedByAdmin = Boolean(meta.importedByAdmin || progressContext.importedByAdmin);
+  // Authenticated onboarding callers already have an M-PIN; pass mpinSet:false for unactivated imports.
+  const mpinSet =
+    progressContext.mpinSet != null ? Boolean(progressContext.mpinSet) : true;
+  const profileMediaBucketPercent = resolveProfileMediaBucketPercent({
+    profileMediaComplete,
+    importedByAdmin,
+    mpinSet,
+  });
 
   return {
     ...buildOnboardingTracker({
@@ -583,20 +627,23 @@ function buildTrackerFromContext(corporate, meta) {
       aadhaarComplete: owner.aadhaarStepComplete,
       signatureComplete: owner.signatureStepComplete,
       documentsComplete: getDocumentsCompletion(meta),
-      profileMediaComplete: getProfileMediaCompletion(meta),
+      profileMediaComplete,
       businessOverviewComplete: getBusinessOverviewCompletion(meta),
       financialsComplete: getFinancialsCompletion(meta),
       debtComplete: getDebtCompletion(meta),
+      profileMediaBucketPercent,
     }),
     ownerComplete: owner.complete,
     aadhaarComplete: owner.aadhaarStepComplete,
     signatureComplete: owner.signatureStepComplete,
     documentsComplete: getDocumentsCompletion(meta),
-    profileMediaComplete: getProfileMediaCompletion(meta),
+    profileMediaComplete,
     businessOverviewComplete: getBusinessOverviewCompletion(meta),
     financialsComplete: getFinancialsCompletion(meta),
     debtComplete: getDebtCompletion(meta),
     registrationPath: meta.registrationPath || null,
+    importedByAdmin,
+    mpinSet,
   };
 }
 
@@ -669,6 +716,11 @@ async function loadCorporateContext(userId) {
   return { user, corporate, kycRequest };
 }
 
+async function loadProgressContext(userId) {
+  const user = await db('users').where({ id: userId }).first('mpin_hash');
+  return { mpinSet: Boolean(user?.mpin_hash) };
+}
+
 async function getTrackerForCorporate(corporate) {
   const kycRequest = await db('kyc_requests')
     .where({ user_id: corporate.user_id, user_type: 'corporate' })
@@ -676,12 +728,20 @@ async function getTrackerForCorporate(corporate) {
     .orderBy('id', 'desc')
     .first();
 
-  return buildTrackerFromContext(corporate, parseMeta(kycRequest?.meta));
+  return buildTrackerFromContext(
+    corporate,
+    parseMeta(kycRequest?.meta),
+    await loadProgressContext(corporate.user_id)
+  );
 }
 
 async function getTrackerForUser(userId) {
   const { corporate, kycRequest } = await loadCorporateContext(userId);
-  return buildTrackerFromContext(corporate, parseMeta(kycRequest.meta));
+  return buildTrackerFromContext(
+    corporate,
+    parseMeta(kycRequest.meta),
+    await loadProgressContext(userId)
+  );
 }
 
 function assertOnboardingEditable(corporate, kycRequest) {
@@ -704,7 +764,11 @@ async function getStatus({ userId, req }) {
   const { corporate, kycRequest } = await loadCorporateContext(userId);
   const meta = parseMeta(kycRequest.meta);
   const panDetails = meta.panDetails || {};
-  const tracker = buildTrackerFromContext(corporate, meta);
+  const tracker = buildTrackerFromContext(
+    corporate,
+    meta,
+    await loadProgressContext(userId)
+  );
 
   return {
     ...tracker,
