@@ -7148,5 +7148,1594 @@
     "success": true,
     "message": null,
     "message_code": "success"
+  },
+  {
+    "data": {
+      "client_id": "company_mock_106",
+      "company_id": "U62013KA2018PTC980001",
+      "company_type": "Company",
+      "company_name": "AMBER CLOUD SOFTWARE PRIVATE LIMITED",
+      "details": {
+        "company_info": {
+          "cin": "U62013KA2018PTC980001",
+          "gstin": "29AMBER1122A1ZA",
+          "pan": "AMBER1122A",
+          "roc_code": "RoC-Bangalore",
+          "registration_number": "980001",
+          "company_category": "Company limited by Shares",
+          "class_of_company": "Private",
+          "company_sub_category": "Non-govt company",
+          "authorized_capital": "2000000",
+          "paid_up_capital": "1000000",
+          "number_of_members": "0",
+          "date_of_incorporation": "2018-01-01",
+          "registered_address": "14, Outer Ring Road, Bengaluru Karnataka KA 560102 IN",
+          "address_other_than_ro": "-",
+          "email_id": "ambercloudsoftwareprivatelimit@example.com",
+          "listed_status": "Unlisted",
+          "active_compliance": "ACTIVE compliant",
+          "suspended_at_stock_exchange": "-",
+          "last_agm_date": "2025-09-22",
+          "last_bs_date": "2025-03-31",
+          "company_status": "Active",
+          "status_under_cirp": null
+        },
+        "directors": [
+          {
+            "din_number": "09120001",
+            "director_name": "NISHANT RAO",
+            "start_date": "2018-04-11",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          },
+          {
+            "din_number": "09120002",
+            "director_name": "SWATI IYER",
+            "start_date": "2019-01-22",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          }
+        ],
+        "charges": [
+          {
+            "assets_under_charge": " Book debts",
+            "charge_amount": "15000000",
+            "date_of_creation": "2019-04-10",
+            "date_of_modification": "1800-01-01",
+            "status": "CLOSED"
+          }
+        ]
+      }
+    },
+    "status_code": 200,
+    "success": true,
+    "message": null,
+    "message_code": "success"
+  },
+  {
+    "data": {
+      "client_id": "company_mock_107",
+      "company_id": "L47190MH2012PLC980002",
+      "company_type": "Company",
+      "company_name": "BANYAN RETAIL LIMITED",
+      "details": {
+        "company_info": {
+          "cin": "L47190MH2012PLC980002",
+          "gstin": "27BANYA3344B1ZO",
+          "pan": "BANYA3344B",
+          "roc_code": "RoC-Mumbai",
+          "registration_number": "980002",
+          "company_category": "Company limited by Shares",
+          "class_of_company": "Public",
+          "company_sub_category": "Non-govt company",
+          "authorized_capital": "500000000",
+          "paid_up_capital": "320000000",
+          "number_of_members": "0",
+          "date_of_incorporation": "2012-02-02",
+          "registered_address": "2, Lower Parel, Mumbai Maharashtra MH 400013 IN",
+          "address_other_than_ro": "-",
+          "email_id": "banyanretaillimited@example.com",
+          "listed_status": "Listed",
+          "active_compliance": "ACTIVE compliant",
+          "suspended_at_stock_exchange": "-",
+          "last_agm_date": "2025-09-22",
+          "last_bs_date": "2025-03-31",
+          "company_status": "Active",
+          "status_under_cirp": null
+        },
+        "directors": [
+          {
+            "din_number": "09120003",
+            "director_name": "MEHUL SHAH",
+            "start_date": "2013-06-01",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          },
+          {
+            "din_number": "09120004",
+            "director_name": "RASHMI KULKARNI",
+            "start_date": "2015-09-18",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          },
+          {
+            "din_number": "09120005",
+            "director_name": "TARUN MEHTA",
+            "start_date": "2018-02-07",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          }
+        ],
+        "charges": [
+          {
+            "assets_under_charge": " Book debts",
+            "charge_amount": "15000000",
+            "date_of_creation": "2013-04-10",
+            "date_of_modification": "1800-01-01",
+            "status": "OPEN"
+          }
+        ]
+      }
+    },
+    "status_code": 200,
+    "success": true,
+    "message": null,
+    "message_code": "success"
+  },
+  {
+    "data": {
+      "client_id": "company_mock_108",
+      "company_id": "U20119GJ2009PTC980003",
+      "company_type": "Company",
+      "company_name": "COBALT CHEMICALS PRIVATE LIMITED",
+      "details": {
+        "company_info": {
+          "cin": "U20119GJ2009PTC980003",
+          "gstin": "24COBAL5566C1Z0",
+          "pan": "COBAL5566C",
+          "roc_code": "RoC-Ahmedabad",
+          "registration_number": "980003",
+          "company_category": "Company limited by Shares",
+          "class_of_company": "Private",
+          "company_sub_category": "Non-govt company",
+          "authorized_capital": "15000000",
+          "paid_up_capital": "9000000",
+          "number_of_members": "0",
+          "date_of_incorporation": "2009-03-03",
+          "registered_address": "Plot 55, Makarpura GIDC, Vadodara Gujarat GJ 390010 IN",
+          "address_other_than_ro": "-",
+          "email_id": "cobaltchemicalsprivatelimited@example.com",
+          "listed_status": "Unlisted",
+          "active_compliance": "ACTIVE compliant",
+          "suspended_at_stock_exchange": "-",
+          "last_agm_date": "2025-09-22",
+          "last_bs_date": "2025-03-31",
+          "company_status": "Active",
+          "status_under_cirp": null
+        },
+        "directors": [
+          {
+            "din_number": "09120006",
+            "director_name": "JIGNESH PATEL",
+            "start_date": "2010-03-14",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          },
+          {
+            "din_number": "09120007",
+            "director_name": "HEMAL PARIKH",
+            "start_date": "2012-11-29",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          }
+        ],
+        "charges": [
+          {
+            "assets_under_charge": " Book debts",
+            "charge_amount": "15000000",
+            "date_of_creation": "2010-04-10",
+            "date_of_modification": "1800-01-01",
+            "status": "OPEN"
+          }
+        ]
+      }
+    },
+    "status_code": 200,
+    "success": true,
+    "message": null,
+    "message_code": "success"
+  },
+  {
+    "data": {
+      "client_id": "company_mock_109",
+      "company_id": "U52219DL2020OPC980004",
+      "company_type": "Company",
+      "company_name": "DRIFT LOGISTICS OPC PRIVATE LIMITED",
+      "details": {
+        "company_info": {
+          "cin": "U52219DL2020OPC980004",
+          "gstin": "07DRIFT7788D1ZM",
+          "pan": "DRIFT7788D",
+          "roc_code": "RoC-Delhi",
+          "registration_number": "980004",
+          "company_category": "Company limited by Shares",
+          "class_of_company": "One Person Company",
+          "company_sub_category": "Non-govt company",
+          "authorized_capital": "100000",
+          "paid_up_capital": "100000",
+          "number_of_members": "0",
+          "date_of_incorporation": "2020-04-04",
+          "registered_address": "18, Okhla Phase II, New Delhi Delhi DL 110020 IN",
+          "address_other_than_ro": "-",
+          "email_id": "driftlogisticsopcprivatelimite@example.com",
+          "listed_status": "Unlisted",
+          "active_compliance": "ACTIVE compliant",
+          "suspended_at_stock_exchange": "-",
+          "last_agm_date": "2025-09-22",
+          "last_bs_date": "2025-03-31",
+          "company_status": "Active",
+          "status_under_cirp": null
+        },
+        "directors": [
+          {
+            "din_number": "09120008",
+            "director_name": "KUNAL BEDI",
+            "start_date": "2020-08-16",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          }
+        ],
+        "charges": [
+          {
+            "assets_under_charge": " Book debts",
+            "charge_amount": "15000000",
+            "date_of_creation": "2021-04-10",
+            "date_of_modification": "1800-01-01",
+            "status": "CLOSED"
+          }
+        ]
+      }
+    },
+    "status_code": 200,
+    "success": true,
+    "message": null,
+    "message_code": "success"
+  },
+  {
+    "data": {
+      "client_id": "company_mock_110",
+      "company_id": "U86909TG2016PTC980005",
+      "company_type": "Company",
+      "company_name": "ECHO HEALTH DIAGNOSTICS PRIVATE LIMITED",
+      "details": {
+        "company_info": {
+          "cin": "U86909TG2016PTC980005",
+          "gstin": "36ECHOH9900E1ZP",
+          "pan": "ECHOH9900E",
+          "roc_code": "RoC-Hyderabad",
+          "registration_number": "980005",
+          "company_category": "Company limited by Shares",
+          "class_of_company": "Private",
+          "company_sub_category": "Non-govt company",
+          "authorized_capital": "5000000",
+          "paid_up_capital": "2500000",
+          "number_of_members": "0",
+          "date_of_incorporation": "2016-05-05",
+          "registered_address": "Hitech City Road, Hyderabad Telangana TG 500081 IN",
+          "address_other_than_ro": "-",
+          "email_id": "echohealthdiagnosticsprivateli@example.com",
+          "listed_status": "Unlisted",
+          "active_compliance": "ACTIVE compliant",
+          "suspended_at_stock_exchange": "-",
+          "last_agm_date": "2025-09-22",
+          "last_bs_date": "2025-03-31",
+          "company_status": "Active",
+          "status_under_cirp": null
+        },
+        "directors": [
+          {
+            "din_number": "09120009",
+            "director_name": "ANANYA REDDY",
+            "start_date": "2016-05-03",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          },
+          {
+            "din_number": "09120010",
+            "director_name": "PRAVEEN NAIDU",
+            "start_date": "2017-12-19",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          }
+        ],
+        "charges": [
+          {
+            "assets_under_charge": " Book debts",
+            "charge_amount": "15000000",
+            "date_of_creation": "2017-04-10",
+            "date_of_modification": "1800-01-01",
+            "status": "OPEN"
+          }
+        ]
+      }
+    },
+    "status_code": 200,
+    "success": true,
+    "message": null,
+    "message_code": "success"
+  },
+  {
+    "data": {
+      "client_id": "company_mock_111",
+      "company_id": "U27101TN2005PLC980006",
+      "company_type": "Company",
+      "company_name": "FLINT POWER SYSTEMS LIMITED",
+      "details": {
+        "company_info": {
+          "cin": "U27101TN2005PLC980006",
+          "gstin": "33FLINT1234F1ZB",
+          "pan": "FLINT1234F",
+          "roc_code": "RoC-Chennai",
+          "registration_number": "980006",
+          "company_category": "Company limited by Shares",
+          "class_of_company": "Public",
+          "company_sub_category": "Non-govt company",
+          "authorized_capital": "100000000",
+          "paid_up_capital": "65000000",
+          "number_of_members": "0",
+          "date_of_incorporation": "2005-06-06",
+          "registered_address": "Guindy Industrial Estate, Chennai Tamil Nadu TN 600032 IN",
+          "address_other_than_ro": "-",
+          "email_id": "flintpowersystemslimited@example.com",
+          "listed_status": "Unlisted",
+          "active_compliance": "ACTIVE compliant",
+          "suspended_at_stock_exchange": "-",
+          "last_agm_date": "2025-09-22",
+          "last_bs_date": "2025-03-31",
+          "company_status": "Active",
+          "status_under_cirp": null
+        },
+        "directors": [
+          {
+            "din_number": "09120011",
+            "director_name": "SURESH KRISHNAN",
+            "start_date": "2006-01-10",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          },
+          {
+            "din_number": "09120012",
+            "director_name": "LAKSHMI NARAYAN",
+            "start_date": "2009-07-25",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          }
+        ],
+        "charges": [
+          {
+            "assets_under_charge": " Book debts",
+            "charge_amount": "15000000",
+            "date_of_creation": "2006-04-10",
+            "date_of_modification": "1800-01-01",
+            "status": "OPEN"
+          }
+        ]
+      }
+    },
+    "status_code": 200,
+    "success": true,
+    "message": null,
+    "message_code": "success"
+  },
+  {
+    "data": {
+      "client_id": "company_mock_112",
+      "company_id": "U68100KA2014PTC980007",
+      "company_type": "Company",
+      "company_name": "GRANITE REALTY PRIVATE LIMITED",
+      "details": {
+        "company_info": {
+          "cin": "U68100KA2014PTC980007",
+          "gstin": "29GRANI5678G1ZG",
+          "pan": "GRANI5678G",
+          "roc_code": "RoC-Bangalore",
+          "registration_number": "980007",
+          "company_category": "Company limited by Shares",
+          "class_of_company": "Private",
+          "company_sub_category": "Non-govt company",
+          "authorized_capital": "25000000",
+          "paid_up_capital": "12000000",
+          "number_of_members": "0",
+          "date_of_incorporation": "2014-07-07",
+          "registered_address": "45, Sayyaji Rao Road, Mysuru Karnataka KA 570001 IN",
+          "address_other_than_ro": "-",
+          "email_id": "graniterealtyprivatelimited@example.com",
+          "listed_status": "Unlisted",
+          "active_compliance": "ACTIVE compliant",
+          "suspended_at_stock_exchange": "-",
+          "last_agm_date": "2025-09-22",
+          "last_bs_date": "2025-03-31",
+          "company_status": "Active",
+          "status_under_cirp": null
+        },
+        "directors": [
+          {
+            "din_number": "09120013",
+            "director_name": "ROHIT SHETTY",
+            "start_date": "2014-09-08",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          },
+          {
+            "din_number": "09120014",
+            "director_name": "DEEPIKA NAYAK",
+            "start_date": "2016-04-21",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          }
+        ],
+        "charges": [
+          {
+            "assets_under_charge": " Book debts",
+            "charge_amount": "15000000",
+            "date_of_creation": "2015-04-10",
+            "date_of_modification": "1800-01-01",
+            "status": "CLOSED"
+          }
+        ]
+      }
+    },
+    "status_code": 200,
+    "success": true,
+    "message": null,
+    "message_code": "success"
+  },
+  {
+    "data": {
+      "client_id": "company_mock_113",
+      "company_id": "U10750UP2017PTC980008",
+      "company_type": "Company",
+      "company_name": "HAVEN FOODS AND BEVERAGES PRIVATE LIMITED",
+      "details": {
+        "company_info": {
+          "cin": "U10750UP2017PTC980008",
+          "gstin": "09HAVEN9012H1ZN",
+          "pan": "HAVEN9012H",
+          "roc_code": "RoC-Kanpur",
+          "registration_number": "980008",
+          "company_category": "Company limited by Shares",
+          "class_of_company": "Private",
+          "company_sub_category": "Non-govt company",
+          "authorized_capital": "8000000",
+          "paid_up_capital": "4000000",
+          "number_of_members": "0",
+          "date_of_incorporation": "2017-08-08",
+          "registered_address": "Sector 63, Noida Uttar Pradesh UP 201301 IN",
+          "address_other_than_ro": "-",
+          "email_id": "havenfoodsandbeveragesprivatel@example.com",
+          "listed_status": "Unlisted",
+          "active_compliance": "ACTIVE compliant",
+          "suspended_at_stock_exchange": "-",
+          "last_agm_date": "2025-09-22",
+          "last_bs_date": "2025-03-31",
+          "company_status": "Active",
+          "status_under_cirp": null
+        },
+        "directors": [
+          {
+            "din_number": "09120015",
+            "director_name": "ARJUN MALHOTRA",
+            "start_date": "2017-02-14",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          },
+          {
+            "din_number": "09120016",
+            "director_name": "POOJA SINGH",
+            "start_date": "2018-10-02",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          }
+        ],
+        "charges": [
+          {
+            "assets_under_charge": " Book debts",
+            "charge_amount": "15000000",
+            "date_of_creation": "2018-04-10",
+            "date_of_modification": "1800-01-01",
+            "status": "OPEN"
+          }
+        ]
+      }
+    },
+    "status_code": 200,
+    "success": true,
+    "message": null,
+    "message_code": "success"
+  },
+  {
+    "data": {
+      "client_id": "company_mock_114",
+      "company_id": "U01619MP2011PTC980009",
+      "company_type": "Company",
+      "company_name": "IRONLEAF AGRITECH PRIVATE LIMITED",
+      "details": {
+        "company_info": {
+          "cin": "U01619MP2011PTC980009",
+          "gstin": "23IRONL3456I1ZG",
+          "pan": "IRONL3456I",
+          "roc_code": "RoC-Gwalior",
+          "registration_number": "980009",
+          "company_category": "Company limited by Shares",
+          "class_of_company": "Private",
+          "company_sub_category": "Subsidiary of Foreign Company",
+          "authorized_capital": "30000000",
+          "paid_up_capital": "18000000",
+          "number_of_members": "0",
+          "date_of_incorporation": "2011-09-09",
+          "registered_address": "MP Nagar Zone II, Bhopal Madhya Pradesh MP 462011 IN",
+          "address_other_than_ro": "-",
+          "email_id": "ironleafagritechprivatelimited@example.com",
+          "listed_status": "Unlisted",
+          "active_compliance": "ACTIVE compliant",
+          "suspended_at_stock_exchange": "-",
+          "last_agm_date": "2025-09-22",
+          "last_bs_date": "2025-03-31",
+          "company_status": "Active",
+          "status_under_cirp": null
+        },
+        "directors": [
+          {
+            "din_number": "09120017",
+            "director_name": "VIKAS TIWARI",
+            "start_date": "2011-11-11",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          },
+          {
+            "din_number": "09120018",
+            "director_name": "NEHA CHOUDHARY",
+            "start_date": "2013-05-27",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          }
+        ],
+        "charges": [
+          {
+            "assets_under_charge": " Book debts",
+            "charge_amount": "15000000",
+            "date_of_creation": "2012-04-10",
+            "date_of_modification": "1800-01-01",
+            "status": "OPEN"
+          }
+        ]
+      }
+    },
+    "status_code": 200,
+    "success": true,
+    "message": null,
+    "message_code": "success"
+  },
+  {
+    "data": {
+      "client_id": "company_mock_115",
+      "company_id": "L14101RJ2007PLC980010",
+      "company_type": "Company",
+      "company_name": "JADE APPARELS LIMITED",
+      "details": {
+        "company_info": {
+          "cin": "L14101RJ2007PLC980010",
+          "gstin": "08JADEA7890J1ZV",
+          "pan": "JADEA7890J",
+          "roc_code": "RoC-Jaipur",
+          "registration_number": "980010",
+          "company_category": "Company limited by Shares",
+          "class_of_company": "Public",
+          "company_sub_category": "Non-govt company",
+          "authorized_capital": "200000000",
+          "paid_up_capital": "150000000",
+          "number_of_members": "0",
+          "date_of_incorporation": "2007-01-10",
+          "registered_address": "Sitapura Industrial Area, Jaipur Rajasthan RJ 302022 IN",
+          "address_other_than_ro": "-",
+          "email_id": "jadeapparelslimited@example.com",
+          "listed_status": "Listed",
+          "active_compliance": "ACTIVE compliant",
+          "suspended_at_stock_exchange": "-",
+          "last_agm_date": "2025-09-22",
+          "last_bs_date": "2025-03-31",
+          "company_status": "Active",
+          "status_under_cirp": null
+        },
+        "directors": [
+          {
+            "din_number": "09120019",
+            "director_name": "MANISH AGARWAL",
+            "start_date": "2008-03-19",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          },
+          {
+            "din_number": "09120020",
+            "director_name": "KAVITA GOYAL",
+            "start_date": "2010-08-30",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          },
+          {
+            "din_number": "09120021",
+            "director_name": "SAMEER JAIN",
+            "start_date": "2014-01-15",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          }
+        ],
+        "charges": [
+          {
+            "assets_under_charge": " Book debts",
+            "charge_amount": "15000000",
+            "date_of_creation": "2008-04-10",
+            "date_of_modification": "1800-01-01",
+            "status": "CLOSED"
+          }
+        ]
+      }
+    },
+    "status_code": 200,
+    "success": true,
+    "message": null,
+    "message_code": "success"
+  },
+  {
+    "data": {
+      "client_id": "company_mock_116",
+      "company_id": "U62020MH2019PTC980011",
+      "company_type": "Company",
+      "company_name": "KITE FINTECH PRIVATE LIMITED",
+      "details": {
+        "company_info": {
+          "cin": "U62020MH2019PTC980011",
+          "gstin": "27KITEF2345K1ZA",
+          "pan": "KITEF2345K",
+          "roc_code": "RoC-Pune",
+          "registration_number": "980011",
+          "company_category": "Company limited by Shares",
+          "class_of_company": "Private",
+          "company_sub_category": "Non-govt company",
+          "authorized_capital": "10000000",
+          "paid_up_capital": "7000000",
+          "number_of_members": "0",
+          "date_of_incorporation": "2019-02-11",
+          "registered_address": "Hinjewadi Phase 1, Pune Maharashtra MH 411057 IN",
+          "address_other_than_ro": "-",
+          "email_id": "kitefintechprivatelimited@example.com",
+          "listed_status": "Unlisted",
+          "active_compliance": "ACTIVE compliant",
+          "suspended_at_stock_exchange": "-",
+          "last_agm_date": "2025-09-22",
+          "last_bs_date": "2025-03-31",
+          "company_status": "Active",
+          "status_under_cirp": null
+        },
+        "directors": [
+          {
+            "din_number": "09120022",
+            "director_name": "SIDDHARTH KALE",
+            "start_date": "2019-06-06",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          },
+          {
+            "din_number": "09120023",
+            "director_name": "ISHITA DESHPANDE",
+            "start_date": "2020-09-12",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          }
+        ],
+        "charges": [
+          {
+            "assets_under_charge": " Book debts",
+            "charge_amount": "15000000",
+            "date_of_creation": "2020-04-10",
+            "date_of_modification": "1800-01-01",
+            "status": "OPEN"
+          }
+        ]
+      }
+    },
+    "status_code": 200,
+    "success": true,
+    "message": null,
+    "message_code": "success"
+  },
+  {
+    "data": {
+      "client_id": "company_mock_117",
+      "company_id": "U26700HR2015PTC980012",
+      "company_type": "Company",
+      "company_name": "LUMEN OPTICS PRIVATE LIMITED",
+      "details": {
+        "company_info": {
+          "cin": "U26700HR2015PTC980012",
+          "gstin": "06LUMEN6789L1ZY",
+          "pan": "LUMEN6789L",
+          "roc_code": "RoC-Delhi",
+          "registration_number": "980012",
+          "company_category": "Company limited by Shares",
+          "class_of_company": "Private",
+          "company_sub_category": "Non-govt company",
+          "authorized_capital": "12000000",
+          "paid_up_capital": "6000000",
+          "number_of_members": "0",
+          "date_of_incorporation": "2015-03-12",
+          "registered_address": "Cyber City, Gurugram Haryana HR 122002 IN",
+          "address_other_than_ro": "-",
+          "email_id": "lumenopticsprivatelimited@example.com",
+          "listed_status": "Unlisted",
+          "active_compliance": "ACTIVE compliant",
+          "suspended_at_stock_exchange": "-",
+          "last_agm_date": "2025-09-22",
+          "last_bs_date": "2025-03-31",
+          "company_status": "Active",
+          "status_under_cirp": null
+        },
+        "directors": [
+          {
+            "din_number": "09120024",
+            "director_name": "RAHUL KHURANA",
+            "start_date": "2015-04-04",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          },
+          {
+            "din_number": "09120025",
+            "director_name": "SIMRAN AHUJA",
+            "start_date": "2016-12-20",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          }
+        ],
+        "charges": [
+          {
+            "assets_under_charge": " Book debts",
+            "charge_amount": "15000000",
+            "date_of_creation": "2016-04-10",
+            "date_of_modification": "1800-01-01",
+            "status": "OPEN"
+          }
+        ]
+      }
+    },
+    "status_code": 200,
+    "success": true,
+    "message": null,
+    "message_code": "success"
+  },
+  {
+    "data": {
+      "client_id": "company_mock_118",
+      "company_id": "U59113WB2013PTC980013",
+      "company_type": "Company",
+      "company_name": "MIRAGE MEDIA HOUSE PRIVATE LIMITED",
+      "details": {
+        "company_info": {
+          "cin": "U59113WB2013PTC980013",
+          "gstin": "19MIRAG0123M1ZM",
+          "pan": "MIRAG0123M",
+          "roc_code": "RoC-Kolkata",
+          "registration_number": "980013",
+          "company_category": "Company limited by Shares",
+          "class_of_company": "Private",
+          "company_sub_category": "Non-govt company",
+          "authorized_capital": "4000000",
+          "paid_up_capital": "2000000",
+          "number_of_members": "0",
+          "date_of_incorporation": "2013-04-13",
+          "registered_address": "Park Street, Kolkata West Bengal WB 700071 IN",
+          "address_other_than_ro": "-",
+          "email_id": "miragemediahouseprivatelimited@example.com",
+          "listed_status": "Unlisted",
+          "active_compliance": "ACTIVE compliant",
+          "suspended_at_stock_exchange": "-",
+          "last_agm_date": "2025-09-22",
+          "last_bs_date": "2025-03-31",
+          "company_status": "Active",
+          "status_under_cirp": null
+        },
+        "directors": [
+          {
+            "din_number": "09120026",
+            "director_name": "ABIR BANERJEE",
+            "start_date": "2013-07-17",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          },
+          {
+            "din_number": "09120027",
+            "director_name": "RITIKA SEN",
+            "start_date": "2015-02-28",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          }
+        ],
+        "charges": [
+          {
+            "assets_under_charge": " Book debts",
+            "charge_amount": "15000000",
+            "date_of_creation": "2014-04-10",
+            "date_of_modification": "1800-01-01",
+            "status": "CLOSED"
+          }
+        ]
+      }
+    },
+    "status_code": 200,
+    "success": true,
+    "message": null,
+    "message_code": "success"
+  },
+  {
+    "data": {
+      "client_id": "company_mock_119",
+      "company_id": "U27201KL2018PTC980014",
+      "company_type": "Company",
+      "company_name": "NEXORA BATTERIES PRIVATE LIMITED",
+      "details": {
+        "company_info": {
+          "cin": "U27201KL2018PTC980014",
+          "gstin": "32NEXOR4567N1Z6",
+          "pan": "NEXOR4567N",
+          "roc_code": "RoC-Ernakulam",
+          "registration_number": "980014",
+          "company_category": "Company limited by Shares",
+          "class_of_company": "Private",
+          "company_sub_category": "Non-govt company",
+          "authorized_capital": "20000000",
+          "paid_up_capital": "10000000",
+          "number_of_members": "0",
+          "date_of_incorporation": "2018-05-14",
+          "registered_address": "Kakkanad Infopark, Kochi Kerala KL 682030 IN",
+          "address_other_than_ro": "-",
+          "email_id": "nexorabatteriesprivatelimited@example.com",
+          "listed_status": "Unlisted",
+          "active_compliance": "ACTIVE compliant",
+          "suspended_at_stock_exchange": "-",
+          "last_agm_date": "2025-09-22",
+          "last_bs_date": "2025-03-31",
+          "company_status": "Active",
+          "status_under_cirp": null
+        },
+        "directors": [
+          {
+            "din_number": "09120028",
+            "director_name": "ANIL MENON",
+            "start_date": "2018-01-09",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          },
+          {
+            "din_number": "09120029",
+            "director_name": "DIVYA NAIR",
+            "start_date": "2019-05-23",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          }
+        ],
+        "charges": [
+          {
+            "assets_under_charge": " Book debts",
+            "charge_amount": "15000000",
+            "date_of_creation": "2019-04-10",
+            "date_of_modification": "1800-01-01",
+            "status": "OPEN"
+          }
+        ]
+      }
+    },
+    "status_code": 200,
+    "success": true,
+    "message": null,
+    "message_code": "success"
+  },
+  {
+    "data": {
+      "client_id": "company_mock_120",
+      "company_id": "U79110DL2004PLC980015",
+      "company_type": "Company",
+      "company_name": "ORBIT TRAVELS LIMITED",
+      "details": {
+        "company_info": {
+          "cin": "U79110DL2004PLC980015",
+          "gstin": "07ORBIT8901O1Z7",
+          "pan": "ORBIT8901O",
+          "roc_code": "RoC-Delhi",
+          "registration_number": "980015",
+          "company_category": "Company limited by Shares",
+          "class_of_company": "Public",
+          "company_sub_category": "Non-govt company",
+          "authorized_capital": "75000000",
+          "paid_up_capital": "50000000",
+          "number_of_members": "0",
+          "date_of_incorporation": "2004-06-15",
+          "registered_address": "Connaught Circus, New Delhi Delhi DL 110001 IN",
+          "address_other_than_ro": "-",
+          "email_id": "orbittravelslimited@example.com",
+          "listed_status": "Unlisted",
+          "active_compliance": "ACTIVE compliant",
+          "suspended_at_stock_exchange": "-",
+          "last_agm_date": "2025-09-22",
+          "last_bs_date": "2025-03-31",
+          "company_status": "Active",
+          "status_under_cirp": null
+        },
+        "directors": [
+          {
+            "din_number": "09120030",
+            "director_name": "PAWAN KAPOOR",
+            "start_date": "2005-08-08",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          },
+          {
+            "din_number": "09120031",
+            "director_name": "NIDHI BATRA",
+            "start_date": "2008-03-03",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          }
+        ],
+        "charges": [
+          {
+            "assets_under_charge": " Book debts",
+            "charge_amount": "15000000",
+            "date_of_creation": "2005-04-10",
+            "date_of_modification": "1800-01-01",
+            "status": "OPEN"
+          }
+        ]
+      }
+    },
+    "status_code": 200,
+    "success": true,
+    "message": null,
+    "message_code": "success"
+  },
+  {
+    "data": {
+      "client_id": "company_mock_121",
+      "company_id": "U01119PB2010PTC980016",
+      "company_type": "Company",
+      "company_name": "PRAIRIE SEEDS PRIVATE LIMITED",
+      "details": {
+        "company_info": {
+          "cin": "U01119PB2010PTC980016",
+          "gstin": "03PRAIR2345P1ZL",
+          "pan": "PRAIR2345P",
+          "roc_code": "RoC-Chandigarh",
+          "registration_number": "980016",
+          "company_category": "Company limited by Shares",
+          "class_of_company": "Private",
+          "company_sub_category": "Non-govt company",
+          "authorized_capital": "6000000",
+          "paid_up_capital": "3500000",
+          "number_of_members": "0",
+          "date_of_incorporation": "2010-07-16",
+          "registered_address": "Focal Point, Ludhiana Punjab PB 141010 IN",
+          "address_other_than_ro": "-",
+          "email_id": "prairieseedsprivatelimited@example.com",
+          "listed_status": "Unlisted",
+          "active_compliance": "ACTIVE compliant",
+          "suspended_at_stock_exchange": "-",
+          "last_agm_date": "2025-09-22",
+          "last_bs_date": "2025-03-31",
+          "company_status": "Active",
+          "status_under_cirp": null
+        },
+        "directors": [
+          {
+            "din_number": "09120032",
+            "director_name": "GURPREET SINGH",
+            "start_date": "2010-10-10",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          },
+          {
+            "din_number": "09120033",
+            "director_name": "HARLEEN KAUR",
+            "start_date": "2012-06-16",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          }
+        ],
+        "charges": [
+          {
+            "assets_under_charge": " Book debts",
+            "charge_amount": "15000000",
+            "date_of_creation": "2011-04-10",
+            "date_of_modification": "1800-01-01",
+            "status": "CLOSED"
+          }
+        ]
+      }
+    },
+    "status_code": 200,
+    "success": true,
+    "message": null,
+    "message_code": "success"
+  },
+  {
+    "data": {
+      "client_id": "company_mock_122",
+      "company_id": "U43301MH2016PTC980017",
+      "company_type": "Company",
+      "company_name": "QUARTZ INTERIORS PRIVATE LIMITED",
+      "details": {
+        "company_info": {
+          "cin": "U43301MH2016PTC980017",
+          "gstin": "27QUART6789Q1ZU",
+          "pan": "QUART6789Q",
+          "roc_code": "RoC-Mumbai",
+          "registration_number": "980017",
+          "company_category": "Company limited by Shares",
+          "class_of_company": "Private",
+          "company_sub_category": "Non-govt company",
+          "authorized_capital": "3500000",
+          "paid_up_capital": "1750000",
+          "number_of_members": "0",
+          "date_of_incorporation": "2016-08-17",
+          "registered_address": "Ghodbunder Road, Thane Maharashtra MH 400601 IN",
+          "address_other_than_ro": "-",
+          "email_id": "quartzinteriorsprivatelimited@example.com",
+          "listed_status": "Unlisted",
+          "active_compliance": "ACTIVE compliant",
+          "suspended_at_stock_exchange": "-",
+          "last_agm_date": "2025-09-22",
+          "last_bs_date": "2025-03-31",
+          "company_status": "Active",
+          "status_under_cirp": null
+        },
+        "directors": [
+          {
+            "din_number": "09120034",
+            "director_name": "YASH SAWANT",
+            "start_date": "2016-03-21",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          },
+          {
+            "din_number": "09120035",
+            "director_name": "SMITA JOSHI",
+            "start_date": "2017-11-05",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          }
+        ],
+        "charges": [
+          {
+            "assets_under_charge": " Book debts",
+            "charge_amount": "15000000",
+            "date_of_creation": "2017-04-10",
+            "date_of_modification": "1800-01-01",
+            "status": "OPEN"
+          }
+        ]
+      }
+    },
+    "status_code": 200,
+    "success": true,
+    "message": null,
+    "message_code": "success"
+  },
+  {
+    "data": {
+      "client_id": "company_mock_123",
+      "company_id": "U55101RJ2008PTC980018",
+      "company_type": "Company",
+      "company_name": "RIVERSTONE HOSPITALITY PRIVATE LIMITED",
+      "details": {
+        "company_info": {
+          "cin": "U55101RJ2008PTC980018",
+          "gstin": "08RIVER0123R1ZN",
+          "pan": "RIVER0123R",
+          "roc_code": "RoC-Jaipur",
+          "registration_number": "980018",
+          "company_category": "Company limited by Shares",
+          "class_of_company": "Private",
+          "company_sub_category": "Non-govt company",
+          "authorized_capital": "40000000",
+          "paid_up_capital": "22000000",
+          "number_of_members": "0",
+          "date_of_incorporation": "2008-09-18",
+          "registered_address": "Lake Palace Road, Udaipur Rajasthan RJ 313001 IN",
+          "address_other_than_ro": "-",
+          "email_id": "riverstonehospitalityprivateli@example.com",
+          "listed_status": "Unlisted",
+          "active_compliance": "ACTIVE compliant",
+          "suspended_at_stock_exchange": "-",
+          "last_agm_date": "2025-09-22",
+          "last_bs_date": "2025-03-31",
+          "company_status": "Active",
+          "status_under_cirp": null
+        },
+        "directors": [
+          {
+            "din_number": "09120036",
+            "director_name": "DEVENDRA SINGH",
+            "start_date": "2009-02-02",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          },
+          {
+            "din_number": "09120037",
+            "director_name": "ANJALI RATHORE",
+            "start_date": "2011-09-09",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          }
+        ],
+        "charges": [
+          {
+            "assets_under_charge": " Book debts",
+            "charge_amount": "15000000",
+            "date_of_creation": "2009-04-10",
+            "date_of_modification": "1800-01-01",
+            "status": "OPEN"
+          }
+        ]
+      }
+    },
+    "status_code": 200,
+    "success": true,
+    "message": null,
+    "message_code": "success"
+  },
+  {
+    "data": {
+      "client_id": "company_mock_124",
+      "company_id": "U30111GJ2006PTC980019",
+      "company_type": "Company",
+      "company_name": "STONEBAY MARINE PRIVATE LIMITED",
+      "details": {
+        "company_info": {
+          "cin": "U30111GJ2006PTC980019",
+          "gstin": "24STONE4567S1ZH",
+          "pan": "STONE4567S",
+          "roc_code": "RoC-Ahmedabad",
+          "registration_number": "980019",
+          "company_category": "Company limited by Shares",
+          "class_of_company": "Private",
+          "company_sub_category": "Non-govt company",
+          "authorized_capital": "50000000",
+          "paid_up_capital": "30000000",
+          "number_of_members": "0",
+          "date_of_incorporation": "2006-01-19",
+          "registered_address": "Bedeshwar Industrial Area, Jamnagar Gujarat GJ 361002 IN",
+          "address_other_than_ro": "-",
+          "email_id": "stonebaymarineprivatelimited@example.com",
+          "listed_status": "Unlisted",
+          "active_compliance": "ACTIVE compliant",
+          "suspended_at_stock_exchange": "-",
+          "last_agm_date": "2025-09-22",
+          "last_bs_date": "2025-03-31",
+          "company_status": "Active",
+          "status_under_cirp": null
+        },
+        "directors": [
+          {
+            "din_number": "09120038",
+            "director_name": "KETAN DAVE",
+            "start_date": "2007-05-15",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          },
+          {
+            "din_number": "09120039",
+            "director_name": "MITALI RANA",
+            "start_date": "2010-01-20",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          }
+        ],
+        "charges": [
+          {
+            "assets_under_charge": " Book debts",
+            "charge_amount": "15000000",
+            "date_of_creation": "2007-04-10",
+            "date_of_modification": "1800-01-01",
+            "status": "CLOSED"
+          }
+        ]
+      }
+    },
+    "status_code": 200,
+    "success": true,
+    "message": null,
+    "message_code": "success"
+  },
+  {
+    "data": {
+      "client_id": "company_mock_125",
+      "company_id": "U85410TG2021PTC980020",
+      "company_type": "Company",
+      "company_name": "TRUEFORM EDUCATION PRIVATE LIMITED",
+      "details": {
+        "company_info": {
+          "cin": "U85410TG2021PTC980020",
+          "gstin": "36TRUEF8901T1ZV",
+          "pan": "TRUEF8901T",
+          "roc_code": "RoC-Hyderabad",
+          "registration_number": "980020",
+          "company_category": "Company limited by Shares",
+          "class_of_company": "Private",
+          "company_sub_category": "Non-govt company",
+          "authorized_capital": "1500000",
+          "paid_up_capital": "750000",
+          "number_of_members": "0",
+          "date_of_incorporation": "2021-02-20",
+          "registered_address": "Banjara Hills, Hyderabad Telangana TG 500034 IN",
+          "address_other_than_ro": "-",
+          "email_id": "trueformeducationprivatelimite@example.com",
+          "listed_status": "Unlisted",
+          "active_compliance": "ACTIVE compliant",
+          "suspended_at_stock_exchange": "-",
+          "last_agm_date": "2025-09-22",
+          "last_bs_date": "2025-03-31",
+          "company_status": "Active",
+          "status_under_cirp": null
+        },
+        "directors": [
+          {
+            "din_number": "09120040",
+            "director_name": "FARAH SYED",
+            "start_date": "2021-03-03",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          },
+          {
+            "din_number": "09120041",
+            "director_name": "MOHIT VARMA",
+            "start_date": "2021-08-18",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          }
+        ],
+        "charges": [
+          {
+            "assets_under_charge": " Book debts",
+            "charge_amount": "15000000",
+            "date_of_creation": "2022-04-10",
+            "date_of_modification": "1800-01-01",
+            "status": "OPEN"
+          }
+        ]
+      }
+    },
+    "status_code": 200,
+    "success": true,
+    "message": null,
+    "message_code": "success"
+  },
+  {
+    "data": {
+      "client_id": "company_mock_126",
+      "company_id": "U80100UP2012PTC980021",
+      "company_type": "Company",
+      "company_name": "UMBRA SECURITY SERVICES PRIVATE LIMITED",
+      "details": {
+        "company_info": {
+          "cin": "U80100UP2012PTC980021",
+          "gstin": "09UMBRA2345U1Z2",
+          "pan": "UMBRA2345U",
+          "roc_code": "RoC-Kanpur",
+          "registration_number": "980021",
+          "company_category": "Company limited by Shares",
+          "class_of_company": "Private",
+          "company_sub_category": "Non-govt company",
+          "authorized_capital": "2500000",
+          "paid_up_capital": "1250000",
+          "number_of_members": "0",
+          "date_of_incorporation": "2012-03-21",
+          "registered_address": "Gomti Nagar, Lucknow Uttar Pradesh UP 226010 IN",
+          "address_other_than_ro": "-",
+          "email_id": "umbrasecurityservicesprivateli@example.com",
+          "listed_status": "Unlisted",
+          "active_compliance": "ACTIVE compliant",
+          "suspended_at_stock_exchange": "-",
+          "last_agm_date": "2025-09-22",
+          "last_bs_date": "2025-03-31",
+          "company_status": "Active",
+          "status_under_cirp": null
+        },
+        "directors": [
+          {
+            "din_number": "09120042",
+            "director_name": "RAJEEV VERMA",
+            "start_date": "2012-12-12",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          },
+          {
+            "din_number": "09120043",
+            "director_name": "SHALINI MISHRA",
+            "start_date": "2014-07-07",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          }
+        ],
+        "charges": [
+          {
+            "assets_under_charge": " Book debts",
+            "charge_amount": "15000000",
+            "date_of_creation": "2013-04-10",
+            "date_of_modification": "1800-01-01",
+            "status": "OPEN"
+          }
+        ]
+      }
+    },
+    "status_code": 200,
+    "success": true,
+    "message": null,
+    "message_code": "success"
+  },
+  {
+    "data": {
+      "client_id": "company_mock_127",
+      "company_id": "U29302HR2009PTC980022",
+      "company_type": "Company",
+      "company_name": "VERTEX AUTO ENGINEERING PRIVATE LIMITED",
+      "details": {
+        "company_info": {
+          "cin": "U29302HR2009PTC980022",
+          "gstin": "06VERTE6789V1ZA",
+          "pan": "VERTE6789V",
+          "roc_code": "RoC-Delhi",
+          "registration_number": "980022",
+          "company_category": "Company limited by Shares",
+          "class_of_company": "Private",
+          "company_sub_category": "Non-govt company",
+          "authorized_capital": "18000000",
+          "paid_up_capital": "11000000",
+          "number_of_members": "0",
+          "date_of_incorporation": "2009-04-22",
+          "registered_address": "Sector 58, Faridabad Haryana HR 121004 IN",
+          "address_other_than_ro": "-",
+          "email_id": "vertexautoengineeringprivateli@example.com",
+          "listed_status": "Unlisted",
+          "active_compliance": "ACTIVE compliant",
+          "suspended_at_stock_exchange": "-",
+          "last_agm_date": "2025-09-22",
+          "last_bs_date": "2025-03-31",
+          "company_status": "Active",
+          "status_under_cirp": null
+        },
+        "directors": [
+          {
+            "din_number": "09120044",
+            "director_name": "AMIT TOMAR",
+            "start_date": "2009-09-09",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          },
+          {
+            "din_number": "09120045",
+            "director_name": "PRIYANKA DAHIYA",
+            "start_date": "2011-04-14",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          }
+        ],
+        "charges": [
+          {
+            "assets_under_charge": " Book debts",
+            "charge_amount": "15000000",
+            "date_of_creation": "2010-04-10",
+            "date_of_modification": "1800-01-01",
+            "status": "CLOSED"
+          }
+        ]
+      }
+    },
+    "status_code": 200,
+    "success": true,
+    "message": null,
+    "message_code": "success"
+  },
+  {
+    "data": {
+      "client_id": "company_mock_128",
+      "company_id": "U35106MP2015PLC980023",
+      "company_type": "Company",
+      "company_name": "WILLOW GREEN ENERGY LIMITED",
+      "details": {
+        "company_info": {
+          "cin": "U35106MP2015PLC980023",
+          "gstin": "23WILLO0123W1ZE",
+          "pan": "WILLO0123W",
+          "roc_code": "RoC-Gwalior",
+          "registration_number": "980023",
+          "company_category": "Company limited by Shares",
+          "class_of_company": "Public",
+          "company_sub_category": "State Govt company",
+          "authorized_capital": "300000000",
+          "paid_up_capital": "210000000",
+          "number_of_members": "0",
+          "date_of_incorporation": "2015-05-23",
+          "registered_address": "Vijay Nagar, Indore Madhya Pradesh MP 452010 IN",
+          "address_other_than_ro": "-",
+          "email_id": "willowgreenenergylimited@example.com",
+          "listed_status": "Unlisted",
+          "active_compliance": "ACTIVE compliant",
+          "suspended_at_stock_exchange": "-",
+          "last_agm_date": "2025-09-22",
+          "last_bs_date": "2025-03-31",
+          "company_status": "Active",
+          "status_under_cirp": null
+        },
+        "directors": [
+          {
+            "din_number": "09120046",
+            "director_name": "SURENDRA JAIN",
+            "start_date": "2015-06-06",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          },
+          {
+            "din_number": "09120047",
+            "director_name": "ALKA SHRIVASTAVA",
+            "start_date": "2016-10-10",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          },
+          {
+            "din_number": "09120048",
+            "director_name": "NAVEEN GUPTA",
+            "start_date": "2019-01-01",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          }
+        ],
+        "charges": [
+          {
+            "assets_under_charge": " Book debts",
+            "charge_amount": "15000000",
+            "date_of_creation": "2016-04-10",
+            "date_of_modification": "1800-01-01",
+            "status": "OPEN"
+          }
+        ]
+      }
+    },
+    "status_code": 200,
+    "success": true,
+    "message": null,
+    "message_code": "success"
+  },
+  {
+    "data": {
+      "client_id": "company_mock_129",
+      "company_id": "U36000TN2014PTC980024",
+      "company_type": "Company",
+      "company_name": "XYLEM WATER SOLUTIONS PRIVATE LIMITED",
+      "details": {
+        "company_info": {
+          "cin": "U36000TN2014PTC980024",
+          "gstin": "33XYLEM4567X1Z7",
+          "pan": "XYLEM4567X",
+          "roc_code": "RoC-Chennai",
+          "registration_number": "980024",
+          "company_category": "Company limited by Shares",
+          "class_of_company": "Private",
+          "company_sub_category": "Non-govt company",
+          "authorized_capital": "9000000",
+          "paid_up_capital": "4500000",
+          "number_of_members": "0",
+          "date_of_incorporation": "2014-06-24",
+          "registered_address": "Avinashi Road, Coimbatore Tamil Nadu TN 641014 IN",
+          "address_other_than_ro": "-",
+          "email_id": "xylemwatersolutionsprivatelimi@example.com",
+          "listed_status": "Unlisted",
+          "active_compliance": "ACTIVE compliant",
+          "suspended_at_stock_exchange": "-",
+          "last_agm_date": "2025-09-22",
+          "last_bs_date": "2025-03-31",
+          "company_status": "Active",
+          "status_under_cirp": null
+        },
+        "directors": [
+          {
+            "din_number": "09120049",
+            "director_name": "KARTHIK SUBRAMANIAN",
+            "start_date": "2014-08-08",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          },
+          {
+            "din_number": "09120050",
+            "director_name": "MEENA RAMESH",
+            "start_date": "2015-12-12",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          }
+        ],
+        "charges": [
+          {
+            "assets_under_charge": " Book debts",
+            "charge_amount": "15000000",
+            "date_of_creation": "2015-04-10",
+            "date_of_modification": "1800-01-01",
+            "status": "OPEN"
+          }
+        ]
+      }
+    },
+    "status_code": 200,
+    "success": true,
+    "message": null,
+    "message_code": "success"
+  },
+  {
+    "data": {
+      "client_id": "company_mock_130",
+      "company_id": "U51101MH2017PTC980025",
+      "company_type": "Company",
+      "company_name": "ZEPHYR AVIATION SERVICES PRIVATE LIMITED",
+      "details": {
+        "company_info": {
+          "cin": "U51101MH2017PTC980025",
+          "gstin": "27ZEPHY8901Z1ZJ",
+          "pan": "ZEPHY8901Z",
+          "roc_code": "RoC-Mumbai",
+          "registration_number": "980025",
+          "company_category": "Company limited by Shares",
+          "class_of_company": "Private",
+          "company_sub_category": "Non-govt company",
+          "authorized_capital": "60000000",
+          "paid_up_capital": "28000000",
+          "number_of_members": "0",
+          "date_of_incorporation": "2017-07-25",
+          "registered_address": "Near Airport Road, Navi Mumbai Maharashtra MH 400701 IN",
+          "address_other_than_ro": "-",
+          "email_id": "zephyraviationservicesprivatel@example.com",
+          "listed_status": "Unlisted",
+          "active_compliance": "ACTIVE compliant",
+          "suspended_at_stock_exchange": "-",
+          "last_agm_date": "2025-09-22",
+          "last_bs_date": "2025-03-31",
+          "company_status": "Active",
+          "status_under_cirp": null
+        },
+        "directors": [
+          {
+            "din_number": "09120051",
+            "director_name": "ADITYA PAREKH",
+            "start_date": "2017-07-07",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          },
+          {
+            "din_number": "09120052",
+            "director_name": "SNEHAL MORE",
+            "start_date": "2018-11-11",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          }
+        ],
+        "charges": [
+          {
+            "assets_under_charge": " Book debts",
+            "charge_amount": "15000000",
+            "date_of_creation": "2018-04-10",
+            "date_of_modification": "1800-01-01",
+            "status": "CLOSED"
+          }
+        ]
+      }
+    },
+    "status_code": 200,
+    "success": true,
+    "message": null,
+    "message_code": "success"
   }
 ]
