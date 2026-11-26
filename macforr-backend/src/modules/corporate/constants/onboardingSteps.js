@@ -1,6 +1,8 @@
 const { KYC_STEP } = require('./kycSteps');
 
 // weight = share of onboarding progress. Company Profile Media is the first 50%.
+// Within that 50%: bulk import starts at 25%, MPIN/activation adds 10% (bulk→35%, normal signup→10%),
+// and profile/complete reaches 50%. PAN–Documents keep 12.5% each.
 const ONBOARDING_STEPS = [
   { key: 'profileMedia', label: 'Company Profile Media', minStep: KYC_STEP.BANK_DEMAT, weight: 50 },
   { key: 'pan', label: 'PAN Verification', minStep: KYC_STEP.PAN, weight: 12.5 },
