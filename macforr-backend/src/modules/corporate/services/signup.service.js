@@ -6,6 +6,8 @@ const { createAuditLog } = require('../../../shared/utils/auditLogger');
 const { buildUniqueReferralCode } = require('../../../shared/services/referral.service');
 const emailService = require('../../../shared/services/email.service');
 const authService = require('../../auth/auth.service');
+const surepassService = require('../../../shared/services/surepass.service');
+const onboardingService = require('./onboarding.service');
 const { validateMpinPair } = require('../../../shared/utils/mpin');
 const {
   isAuthDevBypassEnabled,
@@ -69,20 +71,34 @@ function buildSignupToken(userId) {
   );
 }
 
-function buildNextStepResponse({ signupStep, skipMobileOtp, userId, signupToken, extra = {} }) {
-  let nextStep = 'phone';
+function buildNextStepResponse({
+  signupStep,
+  skipMobileOtp,
+  userId,
+  signupToken,
+  isPhoneVerified = false,
+  isEmailVerified = false,
+  extra = {},
+}) {
+  // Order: GST → Email → Mobile → M-PIN
+  let nextStep = 'gst';
 
   if (signupStep >= SIGNUP_STEP.COMPLETED) {
     nextStep = 'completed';
-  } else if (signupStep === SIGNUP_STEP.MPIN_SET || signupStep === SIGNUP_STEP.EMAIL_VERIFIED) {
+  } else if (isEmailVerified && (isPhoneVerified || skipMobileOtp)) {
     nextStep = 'mpin';
+  } else if (
+    isEmailVerified &&
+    signupStep === SIGNUP_STEP.PHONE &&
+    !skipMobileOtp &&
+    !isPhoneVerified
+  ) {
+    nextStep = 'verify_phone_otp';
+  } else if (isEmailVerified || signupStep >= SIGNUP_STEP.EMAIL_VERIFIED) {
+    nextStep = 'phone';
   } else if (signupStep === SIGNUP_STEP.EMAIL) {
     nextStep = 'verify_email_otp';
-  } else if (signupStep === SIGNUP_STEP.PHONE_DONE) {
-    nextStep = 'email';
-  } else if (signupStep === SIGNUP_STEP.PHONE && !skipMobileOtp) {
-    nextStep = 'verify_phone_otp';
-  } else if (signupStep === SIGNUP_STEP.PHONE && skipMobileOtp) {
+  } else if (signupStep >= SIGNUP_STEP.GST_DONE) {
     nextStep = 'email';
   }
 
@@ -94,13 +110,6 @@ function buildNextStepResponse({ signupStep, skipMobileOtp, userId, signupToken,
     nextStep,
     ...extra,
   };
-}
-
-/** After a phone re-verification, continue from the furthest step already finished. */
-function resumeStepAfterPhone(user, corporate) {
-  const emailVerified = corporate.is_email_verified && !isPendingSignupEmail(user.email);
-  if (emailVerified) return SIGNUP_STEP.EMAIL_VERIFIED;
-  return SIGNUP_STEP.PHONE_DONE;
 }
 
 async function loadSignupUser(userId) {
@@ -227,86 +236,214 @@ async function verifyStoredOtp({ userId, identifier, otp, purpose }) {
   }
 }
 
-async function submitPhone({ phone, isdCode, context }) {
+async function submitGst({ gstin, context }) {
+  const registration = onboardingService.classifyRegistrationNumber(gstin);
+  if (!registration || registration.kind !== 'gst') {
+    throw new AppError('Enter a valid GSTIN', 400);
+  }
+  const normalizedGst = registration.value;
+
+  const existingCorporate = await db('corporates')
+    .whereNull('deleted_at')
+    .whereRaw('UPPER(gstin) = ?', [normalizedGst])
+    .first();
+
+  if (existingCorporate) {
+    const existingUser = await db('users')
+      .where({ id: existingCorporate.user_id, role: 'corporate' })
+      .whereNull('deleted_at')
+      .first();
+
+    if (
+      existingUser &&
+      existingUser.status === 'active' &&
+      existingCorporate.signup_step >= SIGNUP_STEP.COMPLETED
+    ) {
+      throw new AppError(
+        existingUser.mpin_hash
+          ? 'This GSTIN is already registered. Please login with your M-PIN.'
+          : 'This GSTIN is already registered. Activate your account with email OTP and set an M-PIN.',
+        409,
+        {
+          exists: true,
+          nextStep: existingUser.mpin_hash ? 'login' : 'activate',
+          activationRequired: !existingUser.mpin_hash,
+          gstin: normalizedGst,
+        },
+        existingUser.mpin_hash ? 'GST_LOGIN' : 'GST_ACTIVATE'
+      );
+    }
+
+    if (existingUser && existingUser.status === 'pending') {
+      return buildNextStepResponse({
+        signupStep: existingCorporate.signup_step,
+        skipMobileOtp: existingUser.skip_mobile_otp,
+        userId: existingUser.id,
+        signupToken: buildSignupToken(existingUser.id),
+        isPhoneVerified: Boolean(existingCorporate.is_phone_verified),
+        isEmailVerified: Boolean(existingCorporate.is_email_verified),
+        extra: {
+          gstin: normalizedGst,
+          companyName:
+            existingCorporate.company_name === 'Pending' ? null : existingCorporate.company_name,
+          resumed: true,
+        },
+      });
+    }
+  }
+
+  let lookup = null;
+  try {
+    lookup = await surepassService.companyDetails(normalizedGst);
+  } catch (error) {
+    console.warn(`[signup] GST lookup failed for ${normalizedGst}: ${error.message}`);
+  }
+
+  const companyName = lookup?.companyName ? String(lookup.companyName).trim() : null;
+  const randomPassword = `sys_${Math.random().toString(36).slice(2)}_${Date.now()}`;
+  const hashedPassword = await bcrypt.hash(randomPassword, 10);
+
+  const created = await db.transaction(async (trx) => {
+    const [insertedUser] = await trx('users')
+      .insert({
+        name: companyName || 'Pending',
+        email: `pending_${Date.now()}@signup.macforr.local`,
+        phone: null,
+        password: hashedPassword,
+        role: 'corporate',
+        status: 'pending',
+      })
+      .returning(['id', 'email', 'phone', 'status']);
+
+    const pendingEmail = buildPendingEmail(insertedUser.id);
+    await trx('users')
+      .where({ id: insertedUser.id })
+      .update({ email: pendingEmail, updated_at: trx.fn.now() });
+    insertedUser.email = pendingEmail;
+
+    const [insertedCorporate] = await trx('corporates')
+      .insert({
+        user_id: insertedUser.id,
+        company_name: companyName || 'Pending',
+        gstin: normalizedGst,
+        status: 'pending',
+        signup_step: SIGNUP_STEP.GST_DONE,
+        is_email_verified: false,
+        is_phone_verified: false,
+      })
+      .returning(['id', 'signup_step', 'company_name', 'gstin']);
+
+    await trx('kyc_requests').insert({
+      user_id: insertedUser.id,
+      user_type: 'corporate',
+      kyc_type: 'full',
+      status: 'draft',
+      meta: JSON.stringify({
+        registrationPath: 'gst',
+        companyDetailsVerified: Boolean(companyName),
+        companyDetailsLookupFound: Boolean(companyName),
+        gst: normalizedGst,
+      }),
+    });
+
+    return { user: insertedUser, corporate: insertedCorporate };
+  });
+
+  const { corporate: freshCorporate, kycRequest } = await onboardingService.loadCorporateContext(
+    created.user.id
+  );
+  await onboardingService.persistGstCompany({
+    corporate: freshCorporate,
+    kycRequestId: kycRequest.id,
+    gst: normalizedGst,
+    companyName,
+    gstDetails: lookup
+      ? {
+          companyName,
+          address: lookup.companyInfo?.registeredAddress || null,
+          source: lookup.source,
+        }
+      : null,
+    extraMeta: {
+      registrationPath: 'gst',
+      companyDetailsLookupFound: Boolean(companyName),
+      companyNameSource: companyName ? 'lookup' : 'pending',
+    },
+  });
+
+  const linkedCin = onboardingService.classifyRegistrationNumber(
+    lookup?.companyInfo?.cin || lookup?.companyId
+  );
+  if (companyName && linkedCin?.kind === 'cin') {
+    await onboardingService.persistCinCompanyDetails({
+      corporate: await db('corporates').where({ id: freshCorporate.id }).first(),
+      kycRequestId: kycRequest.id,
+      cin: linkedCin.value,
+      details: { ...lookup, companyName },
+      extraMeta: { registrationPath: 'gst', companyDetailsLookupFound: true },
+    });
+  }
+
+  await createAuditLog({
+    userId: created.user.id,
+    userRole: 'corporate',
+    module: 'auth',
+    action: 'create',
+    status: 'success',
+    referenceId: created.user.id,
+    referenceType: 'user',
+    meta: {
+      stage: 'corporate_signup_gst',
+      gstin: normalizedGst,
+      lookupFound: Boolean(companyName),
+    },
+    ipAddress: context.ipAddress,
+    userAgent: context.userAgent,
+  });
+
+  return buildNextStepResponse({
+    signupStep: SIGNUP_STEP.GST_DONE,
+    skipMobileOtp: false,
+    userId: created.user.id,
+    signupToken: buildSignupToken(created.user.id),
+    isPhoneVerified: false,
+    isEmailVerified: false,
+    extra: {
+      gstin: normalizedGst,
+      companyName,
+      lookupFound: Boolean(companyName),
+      company: lookup
+        ? {
+            cin: lookup.companyInfo?.cin || lookup.companyId || null,
+            address: lookup.companyInfo?.registeredAddress || null,
+            companyCategory: lookup.companyInfo?.companyCategory || null,
+            companySubCategory: lookup.companyInfo?.companySubCategory || null,
+            classOfCompany: lookup.companyInfo?.classOfCompany || null,
+          }
+        : null,
+    },
+  });
+}
+
+async function submitPhone({ userId, phone, isdCode, context }) {
+  const { user, corporate } = await loadSignupUser(userId);
+
+  if (corporate.signup_step < SIGNUP_STEP.EMAIL_VERIFIED || !corporate.is_email_verified) {
+    throw new AppError('Please verify email before adding mobile number', 400);
+  }
+
   const normalizedPhone = normalizePhone(phone);
   const normalizedIsd = normalizeIsd(isdCode);
   const skipMobileOtp = !isIndiaIsd(normalizedIsd);
 
-  const existingUser = await db('users')
+  const duplicatePhone = await db('users')
     .where({ phone: normalizedPhone, role: 'corporate' })
+    .whereNot({ id: user.id })
     .whereNull('deleted_at')
     .first();
 
-  if (existingUser && existingUser.status === 'active') {
-    const corporate = await db('corporates')
-      .where({ user_id: existingUser.id })
-      .whereNull('deleted_at')
-      .first();
-
-    if (corporate && corporate.signup_step >= SIGNUP_STEP.COMPLETED) {
-      throw new AppError('Account already exists. Please login.', 409);
-    }
-  }
-
-  let user;
-  let corporate;
-
-  if (existingUser && existingUser.status === 'pending') {
-    user = existingUser;
-    corporate = await db('corporates')
-      .where({ user_id: user.id })
-      .whereNull('deleted_at')
-      .first();
-
-    if (!corporate) {
-      throw new AppError('Corporate profile not found', 404);
-    }
-  } else if (existingUser) {
-    throw new AppError('Account already exists. Please login.', 409);
-  } else {
-    const randomPassword = `sys_${Math.random().toString(36).slice(2)}_${Date.now()}`;
-    const hashedPassword = await bcrypt.hash(randomPassword, 10);
-
-    const result = await db.transaction(async (trx) => {
-      const insertedUsers = await trx('users')
-        .insert({
-          name: 'Pending',
-          email: `pending_${Date.now()}@signup.macforr.local`,
-          phone: normalizedPhone,
-          password: hashedPassword,
-          role: 'corporate',
-          status: 'pending',
-          phone_isd_code: normalizedIsd,
-          skip_mobile_otp: skipMobileOtp,
-        })
-        .returning(['id', 'email', 'phone', 'phone_isd_code', 'skip_mobile_otp', 'status']);
-
-      const insertedUser = insertedUsers[0];
-      const pendingEmail = buildPendingEmail(insertedUser.id);
-
-      await trx('users')
-        .where({ id: insertedUser.id })
-        .update({ email: pendingEmail, updated_at: trx.fn.now() });
-
-      insertedUser.email = pendingEmail;
-
-      const insertedCorporates = await trx('corporates')
-        .insert({
-          user_id: insertedUser.id,
-          company_name: 'Pending',
-          status: 'pending',
-          signup_step: SIGNUP_STEP.PHONE,
-        })
-        .returning(['id', 'signup_step']);
-
-      return {
-        user: insertedUser,
-        corporate: insertedCorporates[0],
-      };
-    });
-
-    user = result.user;
-    corporate = result.corporate;
+  if (duplicatePhone) {
+    throw new AppError('Phone number is already registered', 409);
   }
 
   await db('users')
@@ -318,17 +455,18 @@ async function submitPhone({ phone, isdCode, context }) {
       updated_at: db.fn.now(),
     });
 
-  await db('corporates')
-    .where({ id: corporate.id })
-    .update({
-      signup_step: SIGNUP_STEP.PHONE,
-      updated_at: db.fn.now(),
-    });
-
   let otpPayload = null;
-  let signupStepAfterPhone = SIGNUP_STEP.PHONE;
+  let isPhoneVerified = false;
 
   if (!skipMobileOtp) {
+    await db('corporates')
+      .where({ id: corporate.id })
+      .update({
+        signup_step: SIGNUP_STEP.PHONE,
+        is_phone_verified: false,
+        updated_at: db.fn.now(),
+      });
+
     otpPayload = await issueOtp({
       userId: user.id,
       identifier: normalizedPhone,
@@ -336,42 +474,36 @@ async function submitPhone({ phone, isdCode, context }) {
       purpose: OTP_PURPOSE.SIGNUP_PHONE,
     });
   } else {
-    const freshUser = await db('users').where({ id: user.id }).first();
-    const freshCorporate = await db('corporates').where({ id: corporate.id }).first();
-    signupStepAfterPhone = resumeStepAfterPhone(freshUser, freshCorporate);
+    isPhoneVerified = true;
     await db('corporates')
       .where({ id: corporate.id })
       .update({
-        signup_step: signupStepAfterPhone,
+        signup_step: SIGNUP_STEP.PHONE,
         is_phone_verified: true,
         updated_at: db.fn.now(),
       });
   }
 
-  const signupToken = buildSignupToken(user.id);
-
   await createAuditLog({
     userId: user.id,
     userRole: 'corporate',
     module: 'auth',
-    action: 'create',
+    action: 'update',
     status: 'success',
     referenceId: user.id,
     referenceType: 'user',
-    meta: {
-      stage: 'corporate_signup_phone',
-      skipMobileOtp,
-      isdCode: normalizedIsd,
-    },
+    meta: { stage: 'corporate_signup_phone', skipMobileOtp, isdCode: normalizedIsd },
     ipAddress: context.ipAddress,
     userAgent: context.userAgent,
   });
 
   return buildNextStepResponse({
-    signupStep: signupStepAfterPhone,
+    signupStep: SIGNUP_STEP.PHONE,
     skipMobileOtp,
     userId: user.id,
-    signupToken,
+    signupToken: buildSignupToken(user.id),
+    isPhoneVerified,
+    isEmailVerified: true,
     extra: {
       phone: normalizedPhone,
       isdCode: normalizedIsd,
@@ -391,6 +523,10 @@ async function verifyPhoneOtp({ userId, otp, context }) {
     throw new AppError('Please submit phone number first', 400);
   }
 
+  if (!user.phone) {
+    throw new AppError('Please submit phone number first', 400);
+  }
+
   await verifyStoredOtp({
     userId: user.id,
     identifier: user.phone,
@@ -398,12 +534,11 @@ async function verifyPhoneOtp({ userId, otp, context }) {
     purpose: OTP_PURPOSE.SIGNUP_PHONE,
   });
 
-  const nextSignupStep = resumeStepAfterPhone(user, corporate);
   await db('corporates')
     .where({ id: corporate.id })
     .update({
       is_phone_verified: true,
-      signup_step: nextSignupStep,
+      signup_step: SIGNUP_STEP.PHONE,
       updated_at: db.fn.now(),
     });
 
@@ -421,10 +556,12 @@ async function verifyPhoneOtp({ userId, otp, context }) {
   });
 
   return buildNextStepResponse({
-    signupStep: nextSignupStep,
-    skipMobileOtp: false,
+    signupStep: SIGNUP_STEP.PHONE,
+    skipMobileOtp: user.skip_mobile_otp,
     userId: user.id,
     signupToken: buildSignupToken(user.id),
+    isPhoneVerified: true,
+    isEmailVerified: true,
     extra: {
       phone: user.phone,
       isdCode: user.phone_isd_code,
@@ -529,6 +666,8 @@ async function resendOtp({ userId, channel, context }) {
     skipMobileOtp: user.skip_mobile_otp,
     userId: user.id,
     signupToken: buildSignupToken(user.id),
+    isPhoneVerified: Boolean(corporate.is_phone_verified),
+    isEmailVerified: Boolean(corporate.is_email_verified),
     extra,
   });
 }
@@ -537,8 +676,8 @@ async function submitEmail({ userId, email, context }) {
   const { user, corporate } = await loadSignupUser(userId);
   const normalizedEmail = normalizeEmail(email);
 
-  if (corporate.signup_step < SIGNUP_STEP.PHONE_DONE) {
-    throw new AppError('Please complete phone verification first', 400);
+  if (corporate.signup_step < SIGNUP_STEP.GST_DONE) {
+    throw new AppError('Please submit GSTIN first', 400);
   }
 
   const duplicateEmail = await db('users')
@@ -590,6 +729,8 @@ async function submitEmail({ userId, email, context }) {
     skipMobileOtp: user.skip_mobile_otp,
     userId: user.id,
     signupToken: buildSignupToken(user.id),
+    isPhoneVerified: Boolean(corporate.is_phone_verified),
+    isEmailVerified: false,
     extra: {
       email: normalizedEmail,
       otp: otpPayload,
@@ -641,6 +782,8 @@ async function verifyEmailOtp({ userId, otp, context }) {
     skipMobileOtp: user.skip_mobile_otp,
     userId: user.id,
     signupToken: buildSignupToken(user.id),
+    isPhoneVerified: Boolean(corporate.is_phone_verified),
+    isEmailVerified: true,
     extra: {
       email: user.email,
       isEmailVerified: true,
@@ -651,8 +794,12 @@ async function verifyEmailOtp({ userId, otp, context }) {
 async function setMpin({ userId, mpin, confirmMpin, context }) {
   const { user, corporate } = await loadSignupUser(userId);
 
-  if (corporate.signup_step < SIGNUP_STEP.EMAIL_VERIFIED) {
+  if (corporate.signup_step < SIGNUP_STEP.EMAIL_VERIFIED || !corporate.is_email_verified) {
     throw new AppError('Please verify email before setting M-PIN', 400);
+  }
+
+  if (!corporate.is_phone_verified && !user.skip_mobile_otp) {
+    throw new AppError('Please verify mobile number before setting M-PIN', 400);
   }
 
   const normalizedMpin = validateMpinPair(mpin, confirmMpin);
@@ -755,7 +902,10 @@ async function getSignupStatus({ userId }) {
     skipMobileOtp: user.skip_mobile_otp,
     userId: user.id,
     signupToken: buildSignupToken(user.id),
+    isPhoneVerified: Boolean(corporate.is_phone_verified),
+    isEmailVerified: Boolean(corporate.is_email_verified),
     extra: {
+      gstin: corporate.gstin || null,
       phone: user.phone,
       isdCode: user.phone_isd_code,
       email: isPendingSignupEmail(user.email) ? null : user.email,
@@ -768,6 +918,7 @@ async function getSignupStatus({ userId }) {
 }
 
 module.exports = {
+  submitGst,
   submitPhone,
   verifyPhoneOtp,
   resendOtp,

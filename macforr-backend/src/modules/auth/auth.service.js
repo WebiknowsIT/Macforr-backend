@@ -10,6 +10,7 @@ const {
   findReferrerByCode,
 } = require('../../shared/services/referral.service');
 const emailService = require('../../shared/services/email.service');
+const surepassService = require('../../shared/services/surepass.service');
 const deviceVerificationService = require('./deviceVerification.service');
 const { validateMpin, validateMpinPair } = require('../../shared/utils/mpin');
 const {
@@ -27,6 +28,44 @@ const REFRESH_TOKEN_EXPIRES_IN = process.env.REFRESH_TOKEN_EXPIRES_IN || '7d';
 
 function isEmail(identifier) {
   return String(identifier || '').includes('@');
+}
+
+function isGstin(identifier) {
+  return /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/i.test(
+    String(identifier || '').trim()
+  );
+}
+
+function normalizeGstin(identifier) {
+  return String(identifier || '').trim().toUpperCase();
+}
+
+function maskEmail(email) {
+  const [local, domain] = String(email || '').split('@');
+  if (!local || !domain) return null;
+  const visible = local.slice(0, Math.min(2, local.length));
+  return `${visible}***@${domain}`;
+}
+
+function maskPhone(phone) {
+  const digits = String(phone || '').replace(/\D/g, '');
+  if (digits.length < 4) return null;
+  return `${'*'.repeat(Math.max(digits.length - 4, 0))}${digits.slice(-4)}`;
+}
+
+async function findUserByGstin(gstin, role = 'corporate') {
+  const corporate = await db('corporates')
+    .whereNull('deleted_at')
+    .whereRaw('UPPER(gstin) = ?', [normalizeGstin(gstin)])
+    .first();
+  if (!corporate) return null;
+
+  const user = await db('users')
+    .where({ id: corporate.user_id, role })
+    .whereNull('deleted_at')
+    .first();
+
+  return user || null;
 }
 
 function normalizeIdentifier(identifier) {
@@ -771,24 +810,32 @@ async function verifyOtp({ identifier, role, otp, context }) {
 }
 
 async function mpinLogin({ identifier, mpin, fingerprint = false, role, context }) {
-  const lookup = resolveLoginLookup(identifier);
-
-  if (!lookup) {
+  const rawIdentifier = String(identifier || '').trim();
+  if (!rawIdentifier) {
     throw new AppError('identifier is required', 400);
   }
 
-  const normalizedIdentifier = lookup.values[0];
   const loginType = fingerprint ? 'fingerprint' : 'mpin';
+  let user = null;
+  let normalizedIdentifier = rawIdentifier;
 
-  const userQuery = db('users').where({ role }).whereNull('deleted_at');
-
-  if (lookup.values.length === 1) {
-    userQuery.where(lookup.column, lookup.values[0]);
+  if (role === 'corporate' && isGstin(rawIdentifier)) {
+    normalizedIdentifier = normalizeGstin(rawIdentifier);
+    user = await findUserByGstin(normalizedIdentifier, role);
   } else {
-    userQuery.whereIn(lookup.column, lookup.values);
+    const lookup = resolveLoginLookup(rawIdentifier);
+    if (!lookup) {
+      throw new AppError('identifier is required', 400);
+    }
+    normalizedIdentifier = lookup.values[0];
+    const userQuery = db('users').where({ role }).whereNull('deleted_at');
+    if (lookup.values.length === 1) {
+      userQuery.where(lookup.column, lookup.values[0]);
+    } else {
+      userQuery.whereIn(lookup.column, lookup.values);
+    }
+    user = await userQuery.first();
   }
-
-  const user = await userQuery.first();
 
   if (!user) {
     await createAuditLog({
@@ -919,19 +966,27 @@ async function isLoginEligibleUser(user) {
   return false;
 }
 
-async function checkUserExists({ identifier, email, phone, role, context = {} }) {
-  const loginIdentifier = identifier || email || phone;
+async function checkUserExists({ identifier, email, phone, gstin, role, context = {} }) {
+  const loginIdentifier = identifier || gstin || email || phone;
   const normalizedRole = String(role || '').trim().toLowerCase();
 
   if (!loginIdentifier) {
-    throw new AppError('identifier (email or mobile) is required', 400);
+    throw new AppError('identifier (GSTIN, email or mobile) is required', 400);
   }
 
   if (!OTP_ROLES.includes(normalizedRole)) {
     throw new AppError('Role must be investor or corporate', 400);
   }
 
-  const user = await findUserByIdentifier(loginIdentifier, [normalizedRole]);
+  let user = null;
+  let identifierType = isEmail(loginIdentifier) ? 'email' : 'phone';
+  if (normalizedRole === 'corporate' && isGstin(loginIdentifier)) {
+    identifierType = 'gstin';
+    user = await findUserByGstin(loginIdentifier, 'corporate');
+  } else {
+    user = await findUserByIdentifier(loginIdentifier, [normalizedRole]);
+  }
+
   const exists = user ? await isLoginEligibleUser(user) : false;
   const mpinSet = Boolean(user?.mpin_hash);
   const activationRequired = Boolean(exists && !mpinSet);
@@ -963,13 +1018,96 @@ async function checkUserExists({ identifier, email, phone, role, context = {} })
 
   return {
     exists,
-    identifierType: isEmail(loginIdentifier) ? 'email' : 'phone',
+    identifierType,
     mpinSet: exists ? mpinSet : false,
     activationRequired,
     mustChangeMpin: Boolean(exists && user?.mpin_change_required),
-    nextStep: !exists ? null : activationRequired ? 'activate' : 'mpin',
+    nextStep: !exists ? null : activationRequired ? 'activate' : 'login',
     deviceKnown,
     deviceVerificationRequired,
+  };
+}
+
+/**
+ * GSTIN-first entry: fetch company details and decide signup / login / activate.
+ */
+async function lookupCorporateGst({ gstin, context = {} }) {
+  const normalizedGst = normalizeGstin(gstin);
+  if (!isGstin(normalizedGst)) {
+    throw new AppError('Enter a valid GSTIN', 400);
+  }
+
+  let lookup = null;
+  try {
+    lookup = await surepassService.companyDetails(normalizedGst);
+  } catch (error) {
+    console.warn(`[auth] GST lookup failed for ${normalizedGst}: ${error.message}`);
+  }
+
+  const corporate = await db('corporates')
+    .whereNull('deleted_at')
+    .whereRaw('UPPER(gstin) = ?', [normalizedGst])
+    .first();
+
+  const user = corporate
+    ? await db('users')
+        .where({ id: corporate.user_id, role: 'corporate' })
+        .whereNull('deleted_at')
+        .first()
+    : null;
+
+  const companyName =
+    lookup?.companyName ||
+    (corporate && corporate.company_name !== 'Pending' ? corporate.company_name : null);
+
+  const company = lookup
+    ? {
+        cin: lookup.companyInfo?.cin || lookup.companyId || null,
+        address: lookup.companyInfo?.registeredAddress || null,
+        companyCategory: lookup.companyInfo?.companyCategory || null,
+        companySubCategory: lookup.companyInfo?.companySubCategory || null,
+        classOfCompany: lookup.companyInfo?.classOfCompany || null,
+        email: lookup.companyInfo?.emailId || null,
+      }
+    : null;
+
+  const eligible = user ? await isLoginEligibleUser(user) : false;
+
+  if (eligible) {
+    const mpinSet = Boolean(user.mpin_hash);
+    const devicePreview = await checkUserExists({
+      identifier: normalizedGst,
+      role: 'corporate',
+      context,
+    });
+
+    return {
+      exists: true,
+      gstin: normalizedGst,
+      companyName,
+      company,
+      lookupFound: Boolean(lookup?.companyName),
+      mpinSet,
+      activationRequired: !mpinSet,
+      nextStep: mpinSet ? 'login' : 'activate',
+      maskedEmail: maskEmail(user.email),
+      maskedPhone: maskPhone(user.phone),
+      hasPhone: Boolean(user.phone),
+      deviceKnown: devicePreview.deviceKnown,
+      deviceVerificationRequired: devicePreview.deviceVerificationRequired,
+    };
+  }
+
+  return {
+    exists: false,
+    gstin: normalizedGst,
+    companyName,
+    company,
+    lookupFound: Boolean(lookup?.companyName),
+    mpinSet: false,
+    activationRequired: false,
+    nextStep: 'signup',
+    pendingSignup: Boolean(user && user.status === 'pending'),
   };
 }
 
@@ -1308,18 +1446,29 @@ function verifyForgotMpinResetToken(resetToken, expectedRole) {
 
 const ACTIVATE_ACCOUNT_PURPOSE = 'activate_account';
 
-async function requestAccountActivationOtp({ email, role = 'corporate', context = {} }) {
-  const normalizedRole = String(role || '').trim().toLowerCase();
+async function resolveActivationUser({ email, gstin, role }) {
+  if (gstin || (email && isGstin(email))) {
+    const value = normalizeGstin(gstin || email);
+    const user = await findUserByGstin(value, role);
+    return { user, gstin: value };
+  }
   const normalizedEmail = normalizeIdentifier(email);
+  if (!normalizedEmail || !isEmail(normalizedEmail)) {
+    throw new AppError('Valid GSTIN or email is required', 400);
+  }
+  const user = await findUserByIdentifier(normalizedEmail, [role]);
+  return { user, email: normalizedEmail };
+}
+
+async function requestAccountActivationOtp({ email, gstin, role = 'corporate', context = {} }) {
+  const normalizedRole = String(role || '').trim().toLowerCase();
 
   if (!OTP_ROLES.includes(normalizedRole)) {
     throw new AppError('Account activation is available only for investor or corporate', 400);
   }
-  if (!normalizedEmail || !isEmail(normalizedEmail)) {
-    throw new AppError('Valid email is required', 400);
-  }
 
-  const user = await findUserByIdentifier(normalizedEmail, [normalizedRole]);
+  const resolved = await resolveActivationUser({ email, gstin, role: normalizedRole });
+  const user = resolved.user;
   if (!user || !(await isLoginEligibleUser(user))) {
     throw new AppError(`${normalizedRole} user not found`, 404);
   }
@@ -1328,6 +1477,11 @@ async function requestAccountActivationOtp({ email, role = 'corporate', context 
   }
   if (user.mpin_hash) {
     throw new AppError('M-PIN is already set. Please log in with your M-PIN.', 400, null, 'MPIN_ALREADY_SET');
+  }
+
+  const destinationEmail = normalizeIdentifier(user.email);
+  if (!destinationEmail || !isEmail(destinationEmail) || /@import\.macforr\.local$/i.test(destinationEmail)) {
+    throw new AppError('No usable email on this account to send the activation OTP', 400);
   }
 
   const otp = resolveOtpToIssue();
@@ -1344,7 +1498,7 @@ async function requestAccountActivationOtp({ email, role = 'corporate', context 
       user_id: user.id,
       purpose: ACTIVATE_ACCOUNT_PURPOSE,
       channel: 'email',
-      identifier: normalizedEmail,
+      identifier: destinationEmail,
       otp: hashedOtp,
       expires_at: expiresAt,
     });
@@ -1358,13 +1512,16 @@ async function requestAccountActivationOtp({ email, role = 'corporate', context 
     status: 'success',
     referenceId: user.id,
     referenceType: 'user',
-    meta: { stage: 'activate_account_otp_request' },
+    meta: {
+      stage: 'activate_account_otp_request',
+      gstin: resolved.gstin || null,
+    },
     ipAddress: context.ipAddress,
     userAgent: context.userAgent,
   });
 
   await emailService.sendOtpEmail({
-    to: normalizedEmail,
+    to: destinationEmail,
     otp,
     purpose: ACTIVATE_ACCOUNT_PURPOSE,
     expiresInMinutes: OTP_EXPIRY_MINUTES,
@@ -1373,8 +1530,9 @@ async function requestAccountActivationOtp({ email, role = 'corporate', context 
   const response = {
     activationRequired: true,
     nextStep: 'verify_otp_and_set_mpin',
-    email: normalizedEmail,
-    maskedEmail: normalizedEmail.replace(/^(.{1,2}).*(@.*)$/, '$1***$2'),
+    gstin: resolved.gstin || null,
+    email: destinationEmail,
+    maskedEmail: maskEmail(destinationEmail),
     expiresAt,
   };
 
@@ -1394,6 +1552,7 @@ async function requestAccountActivationOtp({ email, role = 'corporate', context 
  */
 async function activateAccountWithOtp({
   email,
+  gstin,
   otp,
   mpin,
   confirmMpin,
@@ -1401,22 +1560,20 @@ async function activateAccountWithOtp({
   context = {},
 }) {
   const normalizedRole = String(role || '').trim().toLowerCase();
-  const normalizedEmail = normalizeIdentifier(email);
 
   if (!OTP_ROLES.includes(normalizedRole)) {
     throw new AppError('Account activation is available only for investor or corporate', 400);
-  }
-  if (!normalizedEmail || !isEmail(normalizedEmail)) {
-    throw new AppError('Valid email is required', 400);
   }
   if (!otp) {
     throw new AppError('otp is required', 400);
   }
 
-  const user = await findUserByIdentifier(normalizedEmail, [normalizedRole]);
+  const resolved = await resolveActivationUser({ email, gstin, role: normalizedRole });
+  const user = resolved.user;
   if (!user || !(await isLoginEligibleUser(user))) {
     throw new AppError(`${normalizedRole} user not found`, 404);
   }
+  const normalizedEmail = normalizeIdentifier(user.email);
   if (user.status && user.status !== 'active') {
     throw new AppError('User account is not active', 403);
   }
@@ -1806,6 +1963,7 @@ module.exports = {
   getProfile,
   investorMpinLogin,
   issueUserSession,
+  lookupCorporateGst,
   logout,
   refreshSession,
   registerCorporate,
