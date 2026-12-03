@@ -13,16 +13,41 @@ function buildRequestContext(req) {
   };
 }
 
+const lookupGst = asyncHandler(async (req, res) => {
+  const gstin = req.body?.gstin || req.body?.gst || req.body?.idNumber || req.body?.identifier;
+  if (!gstin) {
+    throw new AppError('gstin is required', 400);
+  }
+
+  const data = await authService.lookupCorporateGst({
+    gstin,
+    context: buildRequestContext(req),
+  });
+
+  const messages = {
+    signup: 'GSTIN available for signup',
+    login: 'GSTIN registered. Continue with M-PIN login.',
+    activate: 'GSTIN registered. Activate with OTP and set M-PIN.',
+  };
+
+  res.json({
+    success: true,
+    message: messages[data.nextStep] || 'GSTIN checked',
+    data,
+  });
+});
+
 const checkUserExists = asyncHandler(async (req, res) => {
-  const { identifier, email, phone } = req.body;
-  const loginIdentifier = identifier || email || phone;
+  const { identifier, email, phone, gstin } = req.body;
+  const loginIdentifier = identifier || gstin || email || phone;
 
   if (!loginIdentifier) {
-    throw new AppError('identifier (email or mobile) is required', 400);
+    throw new AppError('identifier (GSTIN, email or mobile) is required', 400);
   }
 
   const data = await authService.checkUserExists({
     identifier: loginIdentifier,
+    gstin,
     role: 'corporate',
     context: buildRequestContext(req),
   });
@@ -40,12 +65,14 @@ const checkUserExists = asyncHandler(async (req, res) => {
 
 const requestAccountActivationOtp = asyncHandler(async (req, res) => {
   const email = req.body?.email || req.body?.identifier;
-  if (!email) {
-    throw new AppError('email is required', 400);
+  const gstin = req.body?.gstin || req.body?.gst;
+  if (!email && !gstin) {
+    throw new AppError('gstin or email is required', 400);
   }
 
   const data = await authService.requestAccountActivationOtp({
     email,
+    gstin,
     role: 'corporate',
     context: buildRequestContext(req),
   });
@@ -59,10 +86,12 @@ const requestAccountActivationOtp = asyncHandler(async (req, res) => {
 
 const activateAccount = asyncHandler(async (req, res) => {
   const email = req.body?.email || req.body?.identifier;
+  const gstin = req.body?.gstin || req.body?.gst;
   const { otp, mpin, confirmMpin } = req.body || {};
 
   const data = await authService.activateAccountWithOtp({
     email,
+    gstin,
     otp,
     mpin,
     confirmMpin,
@@ -78,16 +107,16 @@ const activateAccount = asyncHandler(async (req, res) => {
 });
 
 const login = asyncHandler(async (req, res) => {
-  const { identifier, email, phone, mpin, fingerprint } = req.body;
-  const loginIdentifier = identifier || email || phone;
+  const { identifier, email, phone, gstin, mpin, fingerprint } = req.body;
+  const loginIdentifier = identifier || gstin || email || phone;
   const isFingerprint = fingerprint === true || fingerprint === 'true' || fingerprint === 1 || fingerprint === '1';
 
   if (!loginIdentifier) {
-    throw new AppError('identifier (email or mobile) is required', 400);
+    throw new AppError('identifier (GSTIN, email or mobile) is required', 400);
   }
 
   if (!isFingerprint && !mpin) {
-    throw new AppError('identifier (email or mobile) and mpin are required (or fingerprint: true)', 400);
+    throw new AppError('identifier (GSTIN, email or mobile) and mpin are required (or fingerprint: true)', 400);
   }
 
   const data = await authService.corporateMpinLogin({
@@ -271,6 +300,7 @@ module.exports = {
   checkUserExists,
   getProfile,
   login,
+  lookupGst,
   logout,
   refreshToken,
   requestAccountActivationOtp,

@@ -1,9 +1,10 @@
+// Corporate signup order: GST → Email → Mobile → M-PIN → completed
 const SIGNUP_STEP = {
-  PHONE: 1,
-  PHONE_DONE: 2,
+  GST: 1,
+  GST_DONE: 2,
   EMAIL: 3,
   EMAIL_VERIFIED: 4,
-  MPIN_SET: 5,
+  PHONE: 5,
   COMPLETED: 6,
 };
 

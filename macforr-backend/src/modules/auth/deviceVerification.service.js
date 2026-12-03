@@ -86,11 +86,33 @@ async function trustDevice({ userId, device, context }) {
   }
 }
 
+function resolveDeviceOtpChannel(user) {
+  const email = String(user.email || '').trim().toLowerCase();
+  const phone = String(user.phone || '').replace(/\D/g, '');
+  const emailOk =
+    email.includes('@') &&
+    !/@signup\.macforr\.local$/i.test(email) &&
+    !/@import\.macforr\.local$/i.test(email);
+
+  if (emailOk) {
+    return { channel: 'email', identifier: email, maskedDestination: maskEmail(email) };
+  }
+  if (phone.length >= 6) {
+    const masked = `${'*'.repeat(Math.max(phone.length - 4, 0))}${phone.slice(-4)}`;
+    return { channel: 'phone', identifier: phone, maskedDestination: masked };
+  }
+  return null;
+}
+
 async function issueDeviceOtp(user) {
+  const destination = resolveDeviceOtpChannel(user);
+  if (!destination) {
+    throw new AppError('No email or mobile on this account to verify the new device', 400);
+  }
+
   const otp = resolveOtpToIssue();
   const hashedOtp = await bcrypt.hash(otp, 10);
   const expiresAt = new Date(Date.now() + OTP_EXPIRY_MINUTES * 60 * 1000);
-  const email = String(user.email).trim().toLowerCase();
 
   await db.transaction(async (trx) => {
     await trx('auth_otps')
@@ -101,24 +123,26 @@ async function issueDeviceOtp(user) {
     await trx('auth_otps').insert({
       user_id: user.id,
       purpose: OTP_PURPOSE,
-      channel: 'email',
-      identifier: email,
+      channel: destination.channel,
+      identifier: destination.identifier,
       otp: hashedOtp,
       expires_at: expiresAt,
     });
   });
 
-  await emailService.sendOtpEmail({
-    to: email,
-    otp,
-    purpose: OTP_PURPOSE,
-    expiresInMinutes: OTP_EXPIRY_MINUTES,
-  });
+  if (destination.channel === 'email') {
+    await emailService.sendOtpEmail({
+      to: destination.identifier,
+      otp,
+      purpose: OTP_PURPOSE,
+      expiresInMinutes: OTP_EXPIRY_MINUTES,
+    });
+  }
 
-  return { otp, expiresAt };
+  return { otp, expiresAt, ...destination };
 }
 
-function buildVerificationResponse({ user, device, otp, expiresAt }) {
+function buildVerificationResponse({ user, device, otp, expiresAt, channel, maskedDestination }) {
   const verificationToken = jwt.sign(
     {
       id: user.id,
@@ -135,8 +159,10 @@ function buildVerificationResponse({ user, device, otp, expiresAt }) {
   const response = {
     verificationRequired: true,
     verificationToken,
-    channel: 'email',
-    maskedEmail: maskEmail(user.email),
+    channel: channel || 'email',
+    maskedEmail: channel === 'email' ? maskedDestination || maskEmail(user.email) : null,
+    maskedPhone: channel === 'phone' ? maskedDestination : null,
+    maskedDestination: maskedDestination || null,
     expiresAt,
     deviceId: device.deviceId,
   };
@@ -189,11 +215,7 @@ async function evaluateLoginDevice({ user, context }) {
     return null;
   }
 
-  if (!user.email || !String(user.email).includes('@')) {
-    throw new AppError('No email on this account to verify the new device', 400);
-  }
-
-  const { otp, expiresAt } = await issueDeviceOtp(user);
+  const issued = await issueDeviceOtp(user);
 
   await createAuditLog({
     userId: user.id,
@@ -203,12 +225,24 @@ async function evaluateLoginDevice({ user, context }) {
     status: 'success',
     referenceId: user.id,
     referenceType: 'user',
-    meta: { stage: 'new_device_otp_sent', deviceId: device.deviceId, deviceName: device.deviceName },
+    meta: {
+      stage: 'new_device_otp_sent',
+      deviceId: device.deviceId,
+      deviceName: device.deviceName,
+      channel: issued.channel,
+    },
     ipAddress: context.ipAddress,
     userAgent: context.userAgent,
   });
 
-  return buildVerificationResponse({ user, device, otp, expiresAt });
+  return buildVerificationResponse({
+    user,
+    device,
+    otp: issued.otp,
+    expiresAt: issued.expiresAt,
+    channel: issued.channel,
+    maskedDestination: issued.maskedDestination,
+  });
 }
 
 function readVerificationToken(verificationToken, role) {
@@ -409,7 +443,7 @@ async function resendLoginDeviceOtp({ verificationToken, role }) {
     }
   }
 
-  const { otp, expiresAt } = await issueDeviceOtp(user);
+  const issued = await issueDeviceOtp(user);
   return buildVerificationResponse({
     user,
     device: {
@@ -417,8 +451,10 @@ async function resendLoginDeviceOtp({ verificationToken, role }) {
       deviceName: decoded.deviceName || null,
       platform: decoded.platform || null,
     },
-    otp,
-    expiresAt,
+    otp: issued.otp,
+    expiresAt: issued.expiresAt,
+    channel: issued.channel,
+    maskedDestination: issued.maskedDestination,
   });
 }
 

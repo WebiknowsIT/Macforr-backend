@@ -3739,10 +3739,101 @@
         },
         {
           "name": "Signup",
-          "description": "Mobile + OTP → Email + OTP → Set M-PIN. Set M-PIN completes signup and returns accessToken/refreshToken (login). Company details (CIN / GST) are collected in onboarding, under Company Profile Media. GET status resumes at the right step.",
+          "description": "Corporate signup order: GSTIN → Email + OTP → Mobile + OTP → Set M-PIN (login). Use Lookup GSTIN first to decide signup vs login vs activate.",
           "item": [
             {
-              "name": "1. Phone (+91 sends OTP)",
+              "name": "0. Submit GSTIN",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const json = pm.response.json();",
+                      "if (json?.data?.signupToken) pm.collectionVariables.set('corporateSignupToken', json.data.signupToken);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"gstin\": \"29AMBER1122A1ZA\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": "{{baseUrl}}/api/corporate/signup/gst",
+                "description": "Starts signup with GSTIN. Fetches company details, creates pending corporate, returns signupToken. nextStep=email."
+              }
+            },
+            {
+              "name": "1. Email (send OTP)",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{corporateSignupToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"corporate@example.com\"\n}"
+                },
+                "url": "{{baseUrl}}/api/corporate/signup/email",
+                "description": "Requires Bearer signupToken. Dev: data.otp.otp has the email OTP (SMTP optional)."
+              }
+            },
+            {
+              "name": "2. Verify email OTP",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{corporateSignupToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"otp\": \"123456\"\n}"
+                },
+                "url": "{{baseUrl}}/api/corporate/signup/verify-email-otp",
+                "description": "After success, nextStep=mpin."
+              }
+            },
+            {
+              "name": "3. Phone (+91 sends OTP)",
               "request": {
                 "method": "POST",
                 "header": [
@@ -3772,7 +3863,7 @@
               ]
             },
             {
-              "name": "2. Verify phone OTP",
+              "name": "4. Verify phone OTP",
               "request": {
                 "auth": {
                   "type": "bearer",
@@ -3852,7 +3943,7 @@
               ]
             },
             {
-              "name": "3. Email (send OTP)",
+              "name": "Status (resume)",
               "request": {
                 "auth": {
                   "type": "bearer",
@@ -3864,47 +3955,10 @@
                     }
                   ]
                 },
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"email\": \"corporate@example.com\"\n}"
-                },
-                "url": "{{baseUrl}}/api/corporate/signup/email",
-                "description": "Requires Bearer signupToken. Dev: data.otp.otp has the email OTP (SMTP optional)."
-              }
-            },
-            {
-              "name": "4. Verify email OTP",
-              "request": {
-                "auth": {
-                  "type": "bearer",
-                  "bearer": [
-                    {
-                      "key": "token",
-                      "value": "{{corporateSignupToken}}",
-                      "type": "string"
-                    }
-                  ]
-                },
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"otp\": \"123456\"\n}"
-                },
-                "url": "{{baseUrl}}/api/corporate/signup/verify-email-otp",
-                "description": "After success, nextStep=mpin."
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/api/corporate/signup/status",
+                "description": "Resume incomplete signup. Returns current step."
               }
             },
             {
@@ -3947,25 +4001,6 @@
                   }
                 }
               ]
-            },
-            {
-              "name": "Status (resume)",
-              "request": {
-                "auth": {
-                  "type": "bearer",
-                  "bearer": [
-                    {
-                      "key": "token",
-                      "value": "{{corporateSignupToken}}",
-                      "type": "string"
-                    }
-                  ]
-                },
-                "method": "GET",
-                "header": [],
-                "url": "{{baseUrl}}/api/corporate/signup/status",
-                "description": "Resume incomplete signup. Returns current step."
-              }
             }
           ]
         },
@@ -3973,6 +4008,44 @@
           "name": "Auth",
           "description": "Login, token refresh, and logout. Save accessToken and refreshToken from login response.",
           "item": [
+            {
+              "name": "Lookup GSTIN (signup / login / activate)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "X-Device-Id",
+                    "value": "{{corporateDeviceId}}",
+                    "type": "text"
+                  },
+                  {
+                    "key": "X-Device-Name",
+                    "value": "Postman",
+                    "type": "text"
+                  },
+                  {
+                    "key": "X-Platform",
+                    "value": "web",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"gstin\": \"27CORAL1234C1ZX\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": "{{baseUrl}}/api/corporate/auth/gst",
+                "description": "GSTIN-first entry. Returns nextStep: signup | login | activate, company details, and masked email/phone when registered."
+              }
+            },
             {
               "name": "Check user exists",
               "request": {
@@ -4033,7 +4106,7 @@
                 ],
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"email\": \"coral@example.com\"\n}",
+                  "raw": "{\n  \"gstin\": \"27CORAL1234C1ZX\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -4041,7 +4114,7 @@
                   }
                 },
                 "url": "{{baseUrl}}/api/corporate/login/activate/request-otp",
-                "description": "For Excel-imported corporates with no M-PIN. Sends activation OTP to email. Dev: data.otp. Next: Activate account — verify OTP + set M-PIN."
+                "description": "Bulk / no-MPIN activation. Prefer gstin (or email). Sends OTP to account email."
               }
             },
             {
@@ -4084,7 +4157,7 @@
                 ],
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"email\": \"coral@example.com\",\n  \"otp\": \"123456\",\n  \"mpin\": \"2580\",\n  \"confirmMpin\": \"2580\"\n}",
+                  "raw": "{\n  \"gstin\": \"27CORAL1234C1ZX\",\n  \"otp\": \"123456\",\n  \"mpin\": \"2580\",\n  \"confirmMpin\": \"2580\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -4119,10 +4192,10 @@
                 ],
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"identifier\": \"signupcorp@test.com\",\n  \"mpin\": \"5678\",\n  \"fingerprint\": false\n}"
+                  "raw": "{\n  \"identifier\": \"27CORAL1234C1ZX\",\n  \"mpin\": \"2580\"\n}"
                 },
                 "url": "{{baseUrl}}/api/corporate/login",
-                "description": "identifier = email OR mobile (+91 / 10-digit both accepted). Body: { identifier, mpin } or { identifier, fingerprint: true } (mpin may be null). X-Device-Id is required (mobile device id, or a UUID kept in localStorage on web). First device on an account and already-verified devices get tokens. A new device gets data.verificationRequired=true and an email OTP; call Verify new device next. Tests script saves tokens or corporateDeviceVerificationToken."
+                "description": "Login with GSTIN (preferred), email, or phone + M-PIN. Send X-Device-Id. New device returns verificationRequired + OTP on email or mobile."
               },
               "event": [
                 {

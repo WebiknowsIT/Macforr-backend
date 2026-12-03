@@ -13,6 +13,26 @@ function buildRequestContext(req) {
 }
 
 
+const submitGst = asyncHandler(async (req, res) => {
+  const gstin = req.body?.gstin || req.body?.gst || req.body?.idNumber;
+  if (!gstin) {
+    throw new AppError('gstin is required', 400);
+  }
+
+  const data = await signupService.submitGst({
+    gstin,
+    context: buildRequestContext(req),
+  });
+
+  res.json({
+    success: true,
+    message: data.resumed
+      ? 'Signup resumed. Continue from the next step.'
+      : 'GSTIN saved. Continue with email verification.',
+    data,
+  });
+});
+
 const submitPhone = asyncHandler(async (req, res) => {
   const { phone, isdCode } = req.body;
 
@@ -21,6 +41,7 @@ const submitPhone = asyncHandler(async (req, res) => {
   }
 
   const data = await signupService.submitPhone({
+    userId: req.signupUserId,
     phone,
     isdCode,
     context: buildRequestContext(req),
@@ -29,7 +50,7 @@ const submitPhone = asyncHandler(async (req, res) => {
   res.json({
     success: true,
     message: data.skipMobileOtp
-      ? 'Phone saved. Continue with email verification.'
+      ? 'Phone saved. Continue with M-PIN.'
       : 'OTP sent to your mobile number',
     data,
   });
@@ -147,6 +168,7 @@ const getSignupStatus = asyncHandler(async (req, res) => {
 });
 
 module.exports = {
+  submitGst,
   submitPhone,
   verifyPhoneOtp,
   resendOtp,

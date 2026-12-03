@@ -106,14 +106,16 @@ function optionalNetworkingReelFile(req, res, next) {
 
 router.post('/register', authController.registerCorporate);
 
-router.post('/signup/phone', signupController.submitPhone);
-router.post('/signup/verify-phone-otp', signupTokenMiddleware, signupController.verifyPhoneOtp);
-router.post('/signup/resend-otp', signupTokenMiddleware, signupController.resendOtp);
+router.post('/signup/gst', signupController.submitGst);
 router.post('/signup/email', signupTokenMiddleware, signupController.submitEmail);
 router.post('/signup/verify-email-otp', signupTokenMiddleware, signupController.verifyEmailOtp);
+router.post('/signup/phone', signupTokenMiddleware, signupController.submitPhone);
+router.post('/signup/verify-phone-otp', signupTokenMiddleware, signupController.verifyPhoneOtp);
+router.post('/signup/resend-otp', signupTokenMiddleware, signupController.resendOtp);
 router.post('/signup/mpin', signupTokenMiddleware, signupController.setMpin);
 router.get('/signup/status', signupTokenMiddleware, signupController.getSignupStatus);
 
+router.post('/auth/gst', corporateAuthController.lookupGst);
 router.post('/check-user', corporateAuthController.checkUserExists);
 router.get('/app-version', createAppVersionController('corporate'));
 router.post('/login/activate/request-otp', corporateAuthController.requestAccountActivationOtp);

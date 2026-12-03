@@ -54,11 +54,16 @@ function errorMiddleware(error, req, res, next) {
       : null,
   });
 
-  res.status(appError.statusCode).json({
+  const payload = {
     success: false,
     message: appError.message,
-    data: [],
-  });
+    data: appError.details != null ? appError.details : [],
+  };
+  if (appError.code) {
+    payload.code = appError.code;
+  }
+
+  res.status(appError.statusCode).json(payload);
 }
 
 module.exports = errorMiddleware;
