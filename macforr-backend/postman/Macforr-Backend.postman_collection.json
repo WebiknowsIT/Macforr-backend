@@ -3835,6 +3835,16 @@
             {
               "name": "3. Phone (+91 sends OTP)",
               "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{corporateSignupToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
                 "method": "POST",
                 "header": [
                   {
@@ -3847,7 +3857,7 @@
                   "raw": "{\n  \"phone\": \"9876543211\",\n  \"isdCode\": \"+91\"\n}"
                 },
                 "url": "{{baseUrl}}/api/corporate/signup/phone",
-                "description": "+91: nextStep=verify_phone_otp. Non-+91: skipMobileOtp=true, nextStep=email. Tests script saves data.signupToken → corporateSignupToken. Dev: data.otp.otp has OTP."
+                "description": "Requires Bearer corporateSignupToken (from GST/email steps). Email must already be verified. +91: nextStep=verify_phone_otp. Non-+91: skipMobileOtp=true, nextStep=mpin. Tests script refreshes corporateSignupToken. Dev: data.otp.otp has OTP."
               },
               "event": [
                 {
