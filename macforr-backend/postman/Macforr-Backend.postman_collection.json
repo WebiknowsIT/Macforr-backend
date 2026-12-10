@@ -3750,7 +3750,8 @@
                     "type": "text/javascript",
                     "exec": [
                       "const json = pm.response.json();",
-                      "if (json?.data?.signupToken) pm.collectionVariables.set('corporateSignupToken', json.data.signupToken);"
+                      "const token = json?.data?.corporateSignupToken || json?.data?.signupToken;",
+                      "if (token) pm.collectionVariables.set('corporateSignupToken', token);"
                     ]
                   }
                 }
@@ -3773,7 +3774,7 @@
                   }
                 },
                 "url": "{{baseUrl}}/api/corporate/signup/gst",
-                "description": "Starts signup with GSTIN. Fetches company details, creates pending corporate, returns signupToken. nextStep=email."
+                "description": "Starts signup with GSTIN. Fetches company details, creates pending corporate, returns corporateSignupToken (same value as signupToken). Send it as Bearer on every later signup step. nextStep=email."
               }
             },
             {
@@ -5019,7 +5020,7 @@
                           "raw": "{\n  \"countryCode\": \"+91\",\n  \"contactPhone\": \"7777091021\",\n  \"businessEmail\": \"cosec@zeptonow.com\",\n  \"website\": \"https://zeptonow.com\",\n  \"linkedin\": \"https://linkedin.com/company/zepto\",\n  \"youtube\": \"https://youtube.com/@zepto\",\n  \"instagram\": \"https://instagram.com/zepto\",\n  \"facebook\": \"https://facebook.com/zepto\",\n  \"x\": \"https://x.com/zepto\",\n  \"googleMapsUrl\": \"https://maps.google.com/?q=Mumbai\",\n  \"registeredOffice\": {\n    \"addressLine1\": \"Andheri East\",\n    \"addressLine2\": \"\",\n    \"stateId\": 1,\n    \"cityId\": 1,\n    \"pinCode\": \"400059\"\n  }\n}"
                         },
                         "url": "{{baseUrl}}/api/corporate/onboarding/profile/contact",
-                        "description": "Save And Continue / Finish Later. countryCode is the calling code (signup phone_isd_code is the default). contactPhone and businessEmail default to the signup phone and email until saved. Social links are youtube, instagram, facebook, and x. Flat addressLine1, stateId, cityId, pinCode also accepted."
+                        "description": "Save And Continue / Finish Later. countryCode is the calling code (signup phone_isd_code is the default). contactPhone and businessEmail default to the signup phone and email until saved. Social links are youtube, instagram, facebook, and x. Flat addressLine1, stateId, cityId, pinCode also accepted. International contact (countryCode other than +91): address, state, city and PIN are not required and are cleared on save; profile responses return contact.addressRequired=false so the app hides those fields."
                       }
                     }
                   ]

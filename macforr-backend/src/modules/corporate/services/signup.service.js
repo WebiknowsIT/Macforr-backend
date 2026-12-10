@@ -63,6 +63,43 @@ function buildPendingEmail(userId) {
   return `pending_${userId}@signup.macforr.local`;
 }
 
+/**
+ * Another user already holding this email/phone. Unfinished corporate signups that never
+ * verified the value don't count, so an abandoned signup can't lock someone else out.
+ */
+async function findConflictingUser({ column, value, userId, verifiedFlag, role = null }) {
+  const query = db('users')
+    .leftJoin('corporates', function joinCorporates() {
+      this.on('corporates.user_id', '=', 'users.id').andOnNull('corporates.deleted_at');
+    })
+    .where(`users.${column}`, value)
+    .whereNot('users.id', userId)
+    .whereNull('users.deleted_at')
+    .where(function excludeUnverifiedSignups() {
+      this.whereNot('users.status', 'pending')
+        .orWhereNull('corporates.id')
+        .orWhere(`corporates.${verifiedFlag}`, true);
+    })
+    .select('users.id');
+
+  if (role) {
+    query.where('users.role', role);
+  }
+
+  return query.first();
+}
+
+/** Email/phone the user is currently verifying, taken from the latest unused OTP. */
+async function getPendingOtpIdentifier(userId, purpose) {
+  const row = await db('auth_otps')
+    .where({ user_id: userId, purpose })
+    .whereNull('used_at')
+    .orderBy('id', 'desc')
+    .first();
+
+  return row ? row.identifier : null;
+}
+
 function buildSignupToken(userId) {
   return jwt.sign(
     { id: userId, type: 'signup' },
@@ -104,6 +141,7 @@ function buildNextStepResponse({
 
   return {
     signupToken,
+    corporateSignupToken: signupToken,
     userId,
     signupStep,
     skipMobileOtp: Boolean(skipMobileOtp),
@@ -436,20 +474,23 @@ async function submitPhone({ userId, phone, isdCode, context }) {
   const normalizedIsd = normalizeIsd(isdCode);
   const skipMobileOtp = !isIndiaIsd(normalizedIsd);
 
-  const duplicatePhone = await db('users')
-    .where({ phone: normalizedPhone, role: 'corporate' })
-    .whereNot({ id: user.id })
-    .whereNull('deleted_at')
-    .first();
+  const duplicatePhone = await findConflictingUser({
+    column: 'phone',
+    value: normalizedPhone,
+    userId: user.id,
+    verifiedFlag: 'is_phone_verified',
+    role: 'corporate',
+  });
 
   if (duplicatePhone) {
     throw new AppError('Phone number is already registered', 409);
   }
 
+  // +91 numbers are saved only after OTP verification; others need no OTP.
   await db('users')
     .where({ id: user.id })
     .update({
-      phone: normalizedPhone,
+      phone: skipMobileOtp ? normalizedPhone : null,
       phone_isd_code: normalizedIsd,
       skip_mobile_otp: skipMobileOtp,
       updated_at: db.fn.now(),
@@ -523,24 +564,43 @@ async function verifyPhoneOtp({ userId, otp, context }) {
     throw new AppError('Please submit phone number first', 400);
   }
 
-  if (!user.phone) {
+  const pendingPhone = await getPendingOtpIdentifier(user.id, OTP_PURPOSE.SIGNUP_PHONE);
+  if (!pendingPhone) {
     throw new AppError('Please submit phone number first', 400);
   }
 
   await verifyStoredOtp({
     userId: user.id,
-    identifier: user.phone,
+    identifier: pendingPhone,
     otp,
     purpose: OTP_PURPOSE.SIGNUP_PHONE,
   });
 
-  await db('corporates')
-    .where({ id: corporate.id })
-    .update({
-      is_phone_verified: true,
-      signup_step: SIGNUP_STEP.PHONE,
-      updated_at: db.fn.now(),
-    });
+  const duplicatePhone = await findConflictingUser({
+    column: 'phone',
+    value: pendingPhone,
+    userId: user.id,
+    verifiedFlag: 'is_phone_verified',
+    role: 'corporate',
+  });
+
+  if (duplicatePhone) {
+    throw new AppError('Phone number is already registered', 409);
+  }
+
+  await db.transaction(async (trx) => {
+    await trx('users')
+      .where({ id: user.id })
+      .update({ phone: pendingPhone, updated_at: trx.fn.now() });
+
+    await trx('corporates')
+      .where({ id: corporate.id })
+      .update({
+        is_phone_verified: true,
+        signup_step: SIGNUP_STEP.PHONE,
+        updated_at: trx.fn.now(),
+      });
+  });
 
   await createAuditLog({
     userId: user.id,
@@ -563,7 +623,7 @@ async function verifyPhoneOtp({ userId, otp, context }) {
     isPhoneVerified: true,
     isEmailVerified: true,
     extra: {
-      phone: user.phone,
+      phone: pendingPhone,
       isdCode: user.phone_isd_code,
       isPhoneVerified: true,
     },
@@ -608,20 +668,21 @@ async function resendOtp({ userId, channel, context }) {
       throw new AppError('Phone OTP can only be resent while phone verification is pending', 400);
     }
 
-    if (!user.phone) {
+    const pendingPhone = await getPendingOtpIdentifier(user.id, OTP_PURPOSE.SIGNUP_PHONE);
+    if (!pendingPhone) {
       throw new AppError('Please submit phone number first', 400);
     }
 
     otpPayload = await issueOtp({
       userId: user.id,
-      identifier: user.phone,
+      identifier: pendingPhone,
       channel: 'phone',
       purpose: OTP_PURPOSE.SIGNUP_PHONE,
     });
 
     extra = {
       channel: 'phone',
-      phone: user.phone,
+      phone: pendingPhone,
       isdCode: user.phone_isd_code,
       otp: otpPayload,
     };
@@ -630,20 +691,21 @@ async function resendOtp({ userId, channel, context }) {
       throw new AppError('Email OTP can only be resent while email verification is pending', 400);
     }
 
-    if (!user.email || isPendingSignupEmail(user.email)) {
+    const pendingEmail = await getPendingOtpIdentifier(user.id, OTP_PURPOSE.SIGNUP_EMAIL);
+    if (!pendingEmail) {
       throw new AppError('Please submit email first', 400);
     }
 
     otpPayload = await issueOtp({
       userId: user.id,
-      identifier: user.email,
+      identifier: pendingEmail,
       channel: 'email',
       purpose: OTP_PURPOSE.SIGNUP_EMAIL,
     });
 
     extra = {
       channel: 'email',
-      email: user.email,
+      email: pendingEmail,
       otp: otpPayload,
     };
   }
@@ -680,29 +742,34 @@ async function submitEmail({ userId, email, context }) {
     throw new AppError('Please submit GSTIN first', 400);
   }
 
-  const duplicateEmail = await db('users')
-    .where({ email: normalizedEmail })
-    .whereNot({ id: user.id })
-    .whereNull('deleted_at')
-    .first();
+  const duplicateEmail = await findConflictingUser({
+    column: 'email',
+    value: normalizedEmail,
+    userId: user.id,
+    verifiedFlag: 'is_email_verified',
+  });
 
-  if (duplicateEmail && !isPendingSignupEmail(duplicateEmail.email)) {
+  if (duplicateEmail) {
     throw new AppError('Email is already registered', 409);
   }
 
-  await db('users')
-    .where({ id: user.id })
-    .update({
-      email: normalizedEmail,
-      updated_at: db.fn.now(),
-    });
+  // The email is saved on the user only after OTP verification (see verifyEmailOtp).
+  await db.transaction(async (trx) => {
+    await trx('users')
+      .where({ id: user.id })
+      .update({
+        email: buildPendingEmail(user.id),
+        updated_at: trx.fn.now(),
+      });
 
-  await db('corporates')
-    .where({ id: corporate.id })
-    .update({
-      signup_step: SIGNUP_STEP.EMAIL,
-      updated_at: db.fn.now(),
-    });
+    await trx('corporates')
+      .where({ id: corporate.id })
+      .update({
+        signup_step: SIGNUP_STEP.EMAIL,
+        is_email_verified: false,
+        updated_at: trx.fn.now(),
+      });
+  });
 
   const otpPayload = await issueOtp({
     userId: user.id,
@@ -745,24 +812,42 @@ async function verifyEmailOtp({ userId, otp, context }) {
     throw new AppError('Please submit email first', 400);
   }
 
-  if (isPendingSignupEmail(user.email)) {
+  const pendingEmail = await getPendingOtpIdentifier(user.id, OTP_PURPOSE.SIGNUP_EMAIL);
+  if (!pendingEmail) {
     throw new AppError('Please submit a valid email first', 400);
   }
 
   await verifyStoredOtp({
     userId: user.id,
-    identifier: user.email,
+    identifier: pendingEmail,
     otp,
     purpose: OTP_PURPOSE.SIGNUP_EMAIL,
   });
 
-  await db('corporates')
-    .where({ id: corporate.id })
-    .update({
-      is_email_verified: true,
-      signup_step: SIGNUP_STEP.EMAIL_VERIFIED,
-      updated_at: db.fn.now(),
-    });
+  const duplicateEmail = await findConflictingUser({
+    column: 'email',
+    value: pendingEmail,
+    userId: user.id,
+    verifiedFlag: 'is_email_verified',
+  });
+
+  if (duplicateEmail) {
+    throw new AppError('Email is already registered', 409);
+  }
+
+  await db.transaction(async (trx) => {
+    await trx('users')
+      .where({ id: user.id })
+      .update({ email: pendingEmail, updated_at: trx.fn.now() });
+
+    await trx('corporates')
+      .where({ id: corporate.id })
+      .update({
+        is_email_verified: true,
+        signup_step: SIGNUP_STEP.EMAIL_VERIFIED,
+        updated_at: trx.fn.now(),
+      });
+  });
 
   await createAuditLog({
     userId: user.id,
@@ -785,7 +870,7 @@ async function verifyEmailOtp({ userId, otp, context }) {
     isPhoneVerified: Boolean(corporate.is_phone_verified),
     isEmailVerified: true,
     extra: {
-      email: user.email,
+      email: pendingEmail,
       isEmailVerified: true,
     },
   });
@@ -897,18 +982,28 @@ async function getSignupStatus({ userId }) {
     throw new AppError('Corporate profile not found', 404);
   }
 
+  const emailVerified = Boolean(corporate.is_email_verified);
+  const phoneVerified = Boolean(corporate.is_phone_verified);
+
+  const [pendingEmail, pendingPhone] = await Promise.all([
+    emailVerified ? null : getPendingOtpIdentifier(user.id, OTP_PURPOSE.SIGNUP_EMAIL),
+    phoneVerified ? null : getPendingOtpIdentifier(user.id, OTP_PURPOSE.SIGNUP_PHONE),
+  ]);
+
   return buildNextStepResponse({
     signupStep: corporate.signup_step,
     skipMobileOtp: user.skip_mobile_otp,
     userId: user.id,
     signupToken: buildSignupToken(user.id),
-    isPhoneVerified: Boolean(corporate.is_phone_verified),
-    isEmailVerified: Boolean(corporate.is_email_verified),
+    isPhoneVerified: phoneVerified,
+    isEmailVerified: emailVerified,
     extra: {
       gstin: corporate.gstin || null,
-      phone: user.phone,
+      phone: phoneVerified ? user.phone : null,
+      pendingPhone,
       isdCode: user.phone_isd_code,
-      email: isPendingSignupEmail(user.email) ? null : user.email,
+      email: emailVerified && !isPendingSignupEmail(user.email) ? user.email : null,
+      pendingEmail,
       isPhoneVerified: corporate.is_phone_verified,
       isEmailVerified: corporate.is_email_verified,
       isMpinSet: Boolean(user.mpin_hash),

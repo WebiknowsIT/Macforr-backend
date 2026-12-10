@@ -299,6 +299,25 @@ async function loadChatStats({ communityIds, corporateId }) {
   return stats;
 }
 
+/** Unread messages across every community the corporate belongs to (ignores paging and search). */
+async function countTotalUnread(corporateId) {
+  const row = await db('networking_community_posts as p')
+    .innerJoin('networking_community_members as m', function joinMember() {
+      this.on('m.community_id', '=', 'p.community_id')
+        .andOnVal('m.corporate_id', corporateId)
+        .andOnNull('m.deleted_at');
+    })
+    .innerJoin('networking_communities as nc', 'nc.id', 'p.community_id')
+    .whereNull('nc.deleted_at')
+    .whereNull('p.deleted_at')
+    .whereNot('p.author_corporate_id', corporateId)
+    .whereRaw('p.created_at > COALESCE(m.last_read_at, m.created_at)')
+    .count('p.id as count')
+    .first();
+
+  return Number(row?.count || 0);
+}
+
 async function markCommunityRead(communityId, corporateId) {
   await db('networking_community_members')
     .where({ community_id: communityId, corporate_id: corporateId })
@@ -500,7 +519,10 @@ async function listCommunities({ userId, query }) {
     }
   }
 
-  const chatStats = await loadChatStats({ communityIds, corporateId: corporate.id });
+  const [chatStats, totalUnreadCount] = await Promise.all([
+    loadChatStats({ communityIds, corporateId: corporate.id }),
+    countTotalUnread(corporate.id),
+  ]);
 
   return {
     items: rows.map((row, index) =>
@@ -513,7 +535,7 @@ async function listCommunities({ userId, query }) {
         offset + index
       )
     ),
-    totalUnreadCount: [...chatStats.values()].reduce((sum, item) => sum + Number(item.unread_count || 0), 0),
+    totalUnreadCount,
     pagination: {
       page,
       limit,

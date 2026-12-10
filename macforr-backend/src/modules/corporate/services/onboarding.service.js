@@ -2050,7 +2050,23 @@ function splitEstablishedDate(value) {
   return { year: match[1], month: match[2], day: match[3] };
 }
 
-async function getProfileSubSteps(corporate, meta, loginEmail = null) {
+/** Registered office address (address, state, city, PIN) is only collected for +91 contacts. */
+function isContactAddressRequired(contactIsd) {
+  const digits = String(contactIsd || '').replace(/\D/g, '');
+  return !digits || digits === '91';
+}
+
+const CONTACT_ADDRESS_COLUMNS = [
+  'address_line_1',
+  'address_line_2',
+  'pin_code',
+  'state',
+  'state_id',
+  'city',
+  'city_id',
+];
+
+async function getProfileSubSteps(corporate, meta, loginEmail = null, fallbackIsd = null) {
   let subcategoryRequired = false;
   if (corporate.category_id) {
     const sub = await db('subcategories')
@@ -2070,13 +2086,17 @@ async function getProfileSubSteps(corporate, meta, loginEmail = null) {
       String(corporate.description || '').trim() &&
       (corporate.established_on || corporate.established)
   );
-  const contactDone = Boolean(
-    String(corporate.contact_phone || '').trim() &&
-      String(loginEmail || '').trim() &&
+  const addressRequired = isContactAddressRequired(corporate.contact_phone_isd || fallbackIsd);
+  const addressDone =
+    !addressRequired ||
+    Boolean(
       String(corporate.address_line_1 || '').trim() &&
-      corporate.state_id &&
-      corporate.city_id &&
-      String(corporate.pin_code || '').trim()
+        corporate.state_id &&
+        corporate.city_id &&
+        String(corporate.pin_code || '').trim()
+    );
+  const contactDone = Boolean(
+    String(corporate.contact_phone || '').trim() && String(loginEmail || '').trim() && addressDone
   );
   const showcaseDone = Boolean(
     meta.companyProfileShowcaseSaved || corporate.intro_video_url || corporate.presentation_url
@@ -2214,7 +2234,15 @@ async function formatCompanyProfile(corporate, meta, req) {
     loadSignupContact(corporate.user_id),
   ]);
 
-  const profile = await getProfileSubSteps(corporate, meta, signupContact.email);
+  const profile = await getProfileSubSteps(
+    corporate,
+    meta,
+    signupContact.email,
+    signupContact.countryCode
+  );
+  const addressRequired = isContactAddressRequired(
+    corporate.contact_phone_isd || signupContact.countryCode
+  );
 
   const turnoverKey = canonicalizeTurnoverBand(corporate.turnover_band);
   const turnover = TURNOVER_BANDS.find((item) => item.key === turnoverKey) || null;
@@ -2280,6 +2308,8 @@ async function formatCompanyProfile(corporate, meta, req) {
         requiresSpecify: Boolean(row.requires_specify),
         specify: row.specify || null,
       })),
+      // false for international (non +91) contacts: hide address, state, city and PIN fields.
+      addressRequired,
       registeredOffice: {
         addressLine1: corporate.address_line_1 || null,
         addressLine2: corporate.address_line_2 || null,
@@ -2552,6 +2582,17 @@ async function saveCompanyProfile({
     applySignupContactDefaults(sectionPayload, corporate, signupContact);
   }
   const updates = await buildCompanyProfileUpdates(corporate, sectionPayload);
+
+  if (!section || section === 'contact') {
+    const effectiveIsd = Object.prototype.hasOwnProperty.call(updates, 'contact_phone_isd')
+      ? updates.contact_phone_isd
+      : corporate.contact_phone_isd;
+    if (!isContactAddressRequired(effectiveIsd)) {
+      for (const column of CONTACT_ADDRESS_COLUMNS) {
+        updates[column] = null;
+      }
+    }
+  }
 
   if (!section || section === 'branding') {
     applyProfileMediaFile(corporate, 'logo', files?.logo, req, updates);
@@ -2873,7 +2914,12 @@ async function completeCompanyProfile({ userId, req, context }) {
   const meta = parseMeta(kycRequest.meta);
   const signupContact = await loadSignupContact(userId);
 
-  const profile = await getProfileSubSteps(corporate, meta, signupContact.email);
+  const profile = await getProfileSubSteps(
+    corporate,
+    meta,
+    signupContact.email,
+    signupContact.countryCode
+  );
   const missing = profile.visibleSubSteps
     .filter((step) => step.key !== 'showcase' && !profile[`${step.key}Done`])
     .map((step) => step.label);
