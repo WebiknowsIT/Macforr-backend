@@ -4,6 +4,7 @@ const db = require('../../config/db');
 const AppError = require('../../shared/errors/AppError');
 const { createAuditLog } = require('../../shared/utils/auditLogger');
 const emailService = require('../../shared/services/email.service');
+const smsService = require('../../shared/services/sms.service');
 const pushService = require('../../shared/services/push.service');
 const {
   isAuthDevBypassEnabled,
@@ -136,6 +137,12 @@ async function issueDeviceOtp(user) {
       otp,
       purpose: OTP_PURPOSE,
       expiresInMinutes: OTP_EXPIRY_MINUTES,
+    });
+  } else if (destination.channel === 'phone') {
+    await smsService.sendOtpSms({
+      to: destination.identifier,
+      otp,
+      purpose: OTP_PURPOSE,
     });
   }
 

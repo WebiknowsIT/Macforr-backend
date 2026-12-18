@@ -14,6 +14,7 @@ const {
   resolveOtpToIssue,
   getDevOtp,
 } = require('../../../shared/utils/authDevBypass');
+const smsService = require('../../../shared/services/sms.service');
 
 const OTP_EXPIRY_MINUTES = Number(process.env.OTP_EXPIRES_MINUTES || 10);
 const TOTAL_KYC_STEPS = KYC_STEP.SUBMITTED;
@@ -159,6 +160,12 @@ async function issueOtp({ userId, identifier, purpose }) {
       otp: hashedOtp,
       expires_at: expiresAt,
     });
+  });
+
+  await smsService.sendOtpSms({
+    to: normalizedIdentifier,
+    otp,
+    purpose,
   });
 
   const response = {

@@ -5,6 +5,7 @@ const AppError = require('../../../shared/errors/AppError');
 const { createAuditLog } = require('../../../shared/utils/auditLogger');
 const { buildUniqueReferralCode } = require('../../../shared/services/referral.service');
 const emailService = require('../../../shared/services/email.service');
+const smsService = require('../../../shared/services/sms.service');
 const authService = require('../../auth/auth.service');
 const surepassService = require('../../../shared/services/surepass.service');
 const onboardingService = require('./onboarding.service');
@@ -210,6 +211,13 @@ async function issueOtp({ userId, identifier, channel, purpose }) {
       otp,
       purpose,
       expiresInMinutes: OTP_EXPIRY_MINUTES,
+    });
+  } else if (channel === 'phone' || channel === 'sms') {
+    // Without Fast2SMS in development, sendOtpSms skips delivery and logs the OTP.
+    await smsService.sendOtpSms({
+      to: normalizedIdentifier,
+      otp,
+      purpose,
     });
   }
 
