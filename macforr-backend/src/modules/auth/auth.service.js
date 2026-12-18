@@ -10,6 +10,7 @@ const {
   findReferrerByCode,
 } = require('../../shared/services/referral.service');
 const emailService = require('../../shared/services/email.service');
+const smsService = require('../../shared/services/sms.service');
 const surepassService = require('../../shared/services/surepass.service');
 const deviceVerificationService = require('./deviceVerification.service');
 const { validateMpin, validateMpinPair } = require('../../shared/utils/mpin');
@@ -698,7 +699,7 @@ async function requestOtp({ identifier, role, context }) {
   });
 
   const response = {
-    message: isEmail(normalizedIdentifier) ? 'OTP sent to your email' : 'OTP generated successfully',
+    message: isEmail(normalizedIdentifier) ? 'OTP sent to your email' : 'OTP sent to your mobile number',
     expiresAt,
   };
 
@@ -709,6 +710,12 @@ async function requestOtp({ identifier, role, context }) {
       otp,
       purpose: 'login',
       expiresInMinutes: OTP_EXPIRY_MINUTES,
+    });
+  } else {
+    await smsService.sendOtpSms({
+      to: normalizedIdentifier,
+      otp,
+      purpose: 'login',
     });
   }
 
