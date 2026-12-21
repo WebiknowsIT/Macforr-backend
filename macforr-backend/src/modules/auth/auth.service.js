@@ -1034,6 +1034,7 @@ async function checkUserExists({ identifier, email, phone, gstin, role, context 
   return {
     exists,
     identifierType,
+    email: exists && user?.email ? String(user.email).trim().toLowerCase() : null,
     mpinSet: exists ? mpinSet : false,
     activationRequired,
     mustChangeMpin: Boolean(exists && user?.mpin_change_required),
