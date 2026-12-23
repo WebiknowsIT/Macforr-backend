@@ -3928,7 +3928,7 @@
                   "raw": "{\n  \"channel\": \"phone\"\n}"
                 },
                 "url": "{{baseUrl}}/api/corporate/signup/resend-otp",
-                "description": "Regenerates signup OTP when previous one expired (or anytime while pending). channel optional: phone|sms|email — if omitted, inferred from signup step. Requires Bearer corporateSignupToken. Dev: data.otp.otp has the new OTP."
+                "description": "Regenerates signup OTP when previous one expired (or anytime while pending). channel optional: phone|sms|email — if omitted, inferred from signup step. Requires Bearer corporateSignupToken. Resend is limited to once per OTP_RESEND_COOLDOWN_SECONDS (default 30s): too-early calls return 429 with data.retryAfterSeconds. Dev: data.otp.otp has the new OTP."
               },
               "event": [
                 {
@@ -4453,6 +4453,80 @@
                       "raw": "{\n  \"name\": \"Arpitha D'Souza\",\n  \"bio\": \"Building modern financial products for Indian MSMEs.\",\n  \"workLocation\": \"Bangalore\",\n  \"linkedin\": \"https://www.linkedin.com/in/example\",\n  \"introVideoUrl\": \"https://www.w3schools.com/html/mov_bbb.mp4\"\n}"
                     },
                     "url": "{{baseUrl}}/api/corporate/profile/personal"
+                  }
+                },
+                {
+                  "name": "Get contacts (login + business)",
+                  "request": {
+                    "auth": {
+                      "type": "bearer",
+                      "bearer": [
+                        {
+                          "key": "token",
+                          "value": "{{corporateAccessToken}}",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "method": "GET",
+                    "header": [],
+                    "url": "{{baseUrl}}/api/corporate/profile/contacts"
+                  }
+                },
+                {
+                  "name": "Change contact - request OTP",
+                  "request": {
+                    "auth": {
+                      "type": "bearer",
+                      "bearer": [
+                        {
+                          "key": "token",
+                          "value": "{{corporateAccessToken}}",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "method": "POST",
+                    "header": [
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      }
+                    ],
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"type\": \"login_phone\",\n  \"countryCode\": \"+91\",\n  \"phone\": \"9876543210\"\n}"
+                    },
+                    "url": "{{baseUrl}}/api/corporate/profile/contacts/request-otp",
+                    "description": "type: login_email | login_phone | business_email | business_phone.\nEmail types: send `email`. Phone types: send `phone` + `countryCode` (default +91).\nOTP goes to the NEW email / +91 mobile. For a non-+91 number, the OTP goes to the current login email.\nCall again to resend."
+                  }
+                },
+                {
+                  "name": "Change contact - verify OTP",
+                  "request": {
+                    "auth": {
+                      "type": "bearer",
+                      "bearer": [
+                        {
+                          "key": "token",
+                          "value": "{{corporateAccessToken}}",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "method": "POST",
+                    "header": [
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      }
+                    ],
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"type\": \"login_phone\",\n  \"otp\": \"123456\"\n}"
+                    },
+                    "url": "{{baseUrl}}/api/corporate/profile/contacts/verify-otp",
+                    "description": "Saves the value from the latest request-otp call for this type once the OTP matches."
                   }
                 },
                 {

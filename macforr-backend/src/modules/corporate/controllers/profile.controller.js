@@ -1,6 +1,7 @@
 const asyncHandler = require('../../../shared/utils/asyncHandler');
 const AppError = require('../../../shared/errors/AppError');
 const profileService = require('../services/profile.service');
+const contactChangeService = require('../services/contactChange.service');
 
 function requestContext(req) {
   return {
@@ -117,8 +118,49 @@ const uploadDocument = asyncHandler(async (req, res) => {
   });
 });
 
+const getContacts = asyncHandler(async (req, res) => {
+  const data = await contactChangeService.getContacts({ userId: req.user.id });
+
+  res.json({
+    success: true,
+    message: 'Contact details fetched successfully',
+    data,
+  });
+});
+
+const requestContactChangeOtp = asyncHandler(async (req, res) => {
+  const data = await contactChangeService.requestChangeOtp({
+    userId: req.user.id,
+    payload: req.body || {},
+    context: requestContext(req),
+  });
+
+  res.json({
+    success: true,
+    message: data.otpSentVia === 'sms' ? 'OTP sent to your mobile number' : 'OTP sent to your email',
+    data,
+  });
+});
+
+const verifyContactChangeOtp = asyncHandler(async (req, res) => {
+  const data = await contactChangeService.verifyChangeOtp({
+    userId: req.user.id,
+    payload: req.body || {},
+    context: requestContext(req),
+  });
+
+  res.json({
+    success: true,
+    message: 'Contact details updated successfully',
+    data,
+  });
+});
+
 module.exports = {
   getManage,
+  getContacts,
+  requestContactChangeOtp,
+  verifyContactChangeOtp,
   getPersonal,
   updatePersonal,
   getCompany,

@@ -8737,5 +8737,4660 @@
     "success": true,
     "message": null,
     "message_code": "success"
+  },
+  {
+    "data": {
+      "client_id": "company_mock_131",
+      "company_id": "U85301MH2015PTC217947",
+      "company_type": "Company",
+      "company_name": "DELTA EDUCATION SERVICES PRIVATE LIMITED",
+      "details": {
+        "company_info": {
+          "cin": "U85301MH2015PTC217947",
+          "gstin": "27RIUCB1492D1Z7",
+          "pan": "RIUCB1492D",
+          "roc_code": "RoC-Pune",
+          "registration_number": "217947",
+          "company_category": "Company limited by Shares",
+          "class_of_company": "Private",
+          "company_sub_category": "Non-govt company",
+          "authorized_capital": "5000000",
+          "paid_up_capital": "5000000",
+          "number_of_members": "0",
+          "date_of_incorporation": "2015-06-17",
+          "registered_address": "382, MG Road, Pune Maharashtra MH 474870 IN",
+          "address_other_than_ro": "-",
+          "email_id": "deltaeducationservicesprivatel@example.com",
+          "listed_status": "Unlisted",
+          "active_compliance": null,
+          "suspended_at_stock_exchange": "-",
+          "last_agm_date": "2025-09-15",
+          "last_bs_date": "2025-03-31",
+          "company_status": "Active",
+          "status_under_cirp": null
+        },
+        "directors": [
+          {
+            "din_number": "09001310",
+            "director_name": "MANOJ REDDY",
+            "start_date": "2014-09-15",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          },
+          {
+            "din_number": "09001311",
+            "director_name": "DEEPA SINGH",
+            "start_date": "2018-03-16",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          }
+        ],
+        "charges": [
+          {
+            "assets_under_charge": " Book debts",
+            "charge_amount": "25000000",
+            "date_of_creation": "2022-04-12",
+            "date_of_modification": "1800-01-01",
+            "status": "CLOSED"
+          }
+        ]
+      }
+    },
+    "status_code": 200,
+    "success": true,
+    "message": null,
+    "message_code": "success"
+  },
+  {
+    "data": {
+      "client_id": "company_mock_132",
+      "company_id": "U85301RJ2007PTC218084",
+      "company_type": "Company",
+      "company_name": "AASTHA EDUCATION SERVICES PRIVATE LIMITED",
+      "details": {
+        "company_info": {
+          "cin": "U85301RJ2007PTC218084",
+          "gstin": "08CESCX8982U1ZA",
+          "pan": "CESCX8982U",
+          "roc_code": "RoC-Jaipur",
+          "registration_number": "218084",
+          "company_category": "Company limited by Shares",
+          "class_of_company": "Private",
+          "company_sub_category": "Non-govt company",
+          "authorized_capital": "10000000",
+          "paid_up_capital": "25000000",
+          "number_of_members": "0",
+          "date_of_incorporation": "2007-02-11",
+          "registered_address": "239, MG Road, Jaipur Rajasthan RJ 445550 IN",
+          "address_other_than_ro": "-",
+          "email_id": "aasthaeducationservicesprivate@example.com",
+          "listed_status": "Unlisted",
+          "active_compliance": null,
+          "suspended_at_stock_exchange": "-",
+          "last_agm_date": "2025-09-15",
+          "last_bs_date": "2025-03-31",
+          "company_status": "Active",
+          "status_under_cirp": null
+        },
+        "directors": [
+          {
+            "din_number": "09001320",
+            "director_name": "ISHA SHARMA",
+            "start_date": "2015-03-14",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          },
+          {
+            "din_number": "09001321",
+            "director_name": "DEEPA SINGH",
+            "start_date": "2019-05-14",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          },
+          {
+            "din_number": "09001322",
+            "director_name": "MEERA BOSE",
+            "start_date": "2016-03-12",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          }
+        ],
+        "charges": [
+          {
+            "assets_under_charge": " Book debts",
+            "charge_amount": "5000000",
+            "date_of_creation": "2022-04-12",
+            "date_of_modification": "1800-01-01",
+            "status": "CLOSED"
+          }
+        ]
+      }
+    },
+    "status_code": 200,
+    "success": true,
+    "message": null,
+    "message_code": "success"
+  },
+  {
+    "data": {
+      "client_id": "company_mock_133",
+      "company_id": "U55101KA2020PTC218221",
+      "company_type": "Company",
+      "company_name": "JANAK HOSPITALITY PRIVATE LIMITED",
+      "details": {
+        "company_info": {
+          "cin": "U55101KA2020PTC218221",
+          "gstin": "29QVVCD5381A1Z5",
+          "pan": "QVVCD5381A",
+          "roc_code": "RoC-Bengaluru",
+          "registration_number": "218221",
+          "company_category": "Company limited by Shares",
+          "class_of_company": "Private",
+          "company_sub_category": "Non-govt company",
+          "authorized_capital": "100000000",
+          "paid_up_capital": "500000",
+          "number_of_members": "0",
+          "date_of_incorporation": "2020-09-10",
+          "registered_address": "68, MG Road, Bengaluru Karnataka KA 408986 IN",
+          "address_other_than_ro": "-",
+          "email_id": "janakhospitalityprivatelimited@example.com",
+          "listed_status": "Unlisted",
+          "active_compliance": null,
+          "suspended_at_stock_exchange": "-",
+          "last_agm_date": "2025-09-15",
+          "last_bs_date": "2025-03-31",
+          "company_status": "Active",
+          "status_under_cirp": null
+        },
+        "directors": [
+          {
+            "din_number": "09001330",
+            "director_name": "ROHAN MEHTA",
+            "start_date": "2017-05-12",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          },
+          {
+            "din_number": "09001331",
+            "director_name": "KAVITA REDDY",
+            "start_date": "2011-05-11",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          },
+          {
+            "din_number": "09001332",
+            "director_name": "MEERA MEHTA",
+            "start_date": "2013-04-11",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          }
+        ],
+        "charges": [
+          {
+            "assets_under_charge": " Book debts",
+            "charge_amount": "100000000",
+            "date_of_creation": "2022-04-12",
+            "date_of_modification": "1800-01-01",
+            "status": "CLOSED"
+          }
+        ]
+      }
+    },
+    "status_code": 200,
+    "success": true,
+    "message": null,
+    "message_code": "success"
+  },
+  {
+    "data": {
+      "client_id": "company_mock_134",
+      "company_id": "U68100GJ1997PTC218358",
+      "company_type": "Company",
+      "company_name": "ZEPHYR REALTY PRIVATE LIMITED",
+      "details": {
+        "company_info": {
+          "cin": "U68100GJ1997PTC218358",
+          "gstin": "24XIACH1347S2Z5",
+          "pan": "XIACH1347S",
+          "roc_code": "RoC-Ahmedabad",
+          "registration_number": "218358",
+          "company_category": "Company limited by Shares",
+          "class_of_company": "Private",
+          "company_sub_category": "Non-govt company",
+          "authorized_capital": "10000000",
+          "paid_up_capital": "500000",
+          "number_of_members": "0",
+          "date_of_incorporation": "1997-07-12",
+          "registered_address": "343, MG Road, Ahmedabad Gujarat GJ 442253 IN",
+          "address_other_than_ro": "-",
+          "email_id": "zephyrrealtyprivatelimited@example.com",
+          "listed_status": "Unlisted",
+          "active_compliance": null,
+          "suspended_at_stock_exchange": "-",
+          "last_agm_date": "2025-09-15",
+          "last_bs_date": "2025-03-31",
+          "company_status": "Active",
+          "status_under_cirp": null
+        },
+        "directors": [
+          {
+            "din_number": "09001340",
+            "director_name": "ROHAN BOSE",
+            "start_date": "2011-02-18",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          },
+          {
+            "din_number": "09001341",
+            "director_name": "PRIYA SHARMA",
+            "start_date": "2012-01-12",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          }
+        ],
+        "charges": [
+          {
+            "assets_under_charge": " Book debts",
+            "charge_amount": "5000000",
+            "date_of_creation": "2022-04-12",
+            "date_of_modification": "1800-01-01",
+            "status": "CLOSED"
+          }
+        ]
+      }
+    },
+    "status_code": 200,
+    "success": true,
+    "message": null,
+    "message_code": "success"
+  },
+  {
+    "data": {
+      "client_id": "company_mock_135",
+      "company_id": "U62011MH2018PTC218495",
+      "company_type": "Company",
+      "company_name": "DELTA SOFTWARE SOLUTIONS PRIVATE LIMITED",
+      "details": {
+        "company_info": {
+          "cin": "U62011MH2018PTC218495",
+          "gstin": "27XXICS4411D1Z9",
+          "pan": "XXICS4411D",
+          "roc_code": "RoC-Pune",
+          "registration_number": "218495",
+          "company_category": "Company limited by Shares",
+          "class_of_company": "Private",
+          "company_sub_category": "Non-govt company",
+          "authorized_capital": "1000000",
+          "paid_up_capital": "25000000",
+          "number_of_members": "0",
+          "date_of_incorporation": "2018-01-14",
+          "registered_address": "359, MG Road, Pune Maharashtra MH 455260 IN",
+          "address_other_than_ro": "-",
+          "email_id": "deltasoftwaresolutionsprivatel@example.com",
+          "listed_status": "Unlisted",
+          "active_compliance": null,
+          "suspended_at_stock_exchange": "-",
+          "last_agm_date": "2025-09-15",
+          "last_bs_date": "2025-03-31",
+          "company_status": "Active",
+          "status_under_cirp": null
+        },
+        "directors": [
+          {
+            "din_number": "09001350",
+            "director_name": "SURESH BOSE",
+            "start_date": "2018-07-10",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          },
+          {
+            "din_number": "09001351",
+            "director_name": "ISHA NAIR",
+            "start_date": "2023-03-18",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          }
+        ],
+        "charges": [
+          {
+            "assets_under_charge": " Book debts",
+            "charge_amount": "100000000",
+            "date_of_creation": "2022-04-12",
+            "date_of_modification": "1800-01-01",
+            "status": "OPEN"
+          }
+        ]
+      }
+    },
+    "status_code": 200,
+    "success": true,
+    "message": null,
+    "message_code": "success"
+  },
+  {
+    "data": {
+      "client_id": "company_mock_136",
+      "company_id": "U47190UP2011PTC218632",
+      "company_type": "Company",
+      "company_name": "FUSION RETAIL VENTURES PRIVATE LIMITED",
+      "details": {
+        "company_info": {
+          "cin": "U47190UP2011PTC218632",
+          "gstin": "09NHPCG8943X1Z2",
+          "pan": "NHPCG8943X",
+          "roc_code": "RoC-Lucknow",
+          "registration_number": "218632",
+          "company_category": "Company limited by Shares",
+          "class_of_company": "Private",
+          "company_sub_category": "Non-govt company",
+          "authorized_capital": "1000000",
+          "paid_up_capital": "5000000",
+          "number_of_members": "0",
+          "date_of_incorporation": "2011-09-15",
+          "registered_address": "120, MG Road, Lucknow Uttar Pradesh UP 432517 IN",
+          "address_other_than_ro": "-",
+          "email_id": "fusionretailventuresprivatelim@example.com",
+          "listed_status": "Unlisted",
+          "active_compliance": null,
+          "suspended_at_stock_exchange": "-",
+          "last_agm_date": "2025-09-15",
+          "last_bs_date": "2025-03-31",
+          "company_status": "Active",
+          "status_under_cirp": null
+        },
+        "directors": [
+          {
+            "din_number": "09001360",
+            "director_name": "NEHA GUPTA",
+            "start_date": "2022-02-13",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          },
+          {
+            "din_number": "09001361",
+            "director_name": "PRIYA GUPTA",
+            "start_date": "2019-06-16",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          }
+        ],
+        "charges": [
+          {
+            "assets_under_charge": " Book debts",
+            "charge_amount": "100000000",
+            "date_of_creation": "2022-04-12",
+            "date_of_modification": "1800-01-01",
+            "status": "OPEN"
+          }
+        ]
+      }
+    },
+    "status_code": 200,
+    "success": true,
+    "message": null,
+    "message_code": "success"
+  },
+  {
+    "data": {
+      "client_id": "company_mock_137",
+      "company_id": "U47190PB1998PTC218769",
+      "company_type": "Company",
+      "company_name": "RUDRA RETAIL VENTURES PRIVATE LIMITED",
+      "details": {
+        "company_info": {
+          "cin": "U47190PB1998PTC218769",
+          "gstin": "03IYDCF4962Q1Z7",
+          "pan": "IYDCF4962Q",
+          "roc_code": "RoC-Ludhiana",
+          "registration_number": "218769",
+          "company_category": "Company limited by Shares",
+          "class_of_company": "Private",
+          "company_sub_category": "Non-govt company",
+          "authorized_capital": "1000000",
+          "paid_up_capital": "25000000",
+          "number_of_members": "0",
+          "date_of_incorporation": "1998-07-18",
+          "registered_address": "408, MG Road, Ludhiana Punjab PB 448686 IN",
+          "address_other_than_ro": "-",
+          "email_id": "rudraretailventuresprivatelimi@example.com",
+          "listed_status": "Unlisted",
+          "active_compliance": null,
+          "suspended_at_stock_exchange": "-",
+          "last_agm_date": "2025-09-15",
+          "last_bs_date": "2025-03-31",
+          "company_status": "Active",
+          "status_under_cirp": null
+        },
+        "directors": [
+          {
+            "din_number": "09001370",
+            "director_name": "ARJUN NAIR",
+            "start_date": "2010-09-11",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          },
+          {
+            "din_number": "09001371",
+            "director_name": "DEEPA SINGH",
+            "start_date": "2010-01-13",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          }
+        ],
+        "charges": [
+          {
+            "assets_under_charge": " Book debts",
+            "charge_amount": "5000000",
+            "date_of_creation": "2022-04-12",
+            "date_of_modification": "1800-01-01",
+            "status": "CLOSED"
+          }
+        ]
+      }
+    },
+    "status_code": 200,
+    "success": true,
+    "message": null,
+    "message_code": "success"
+  },
+  {
+    "data": {
+      "client_id": "company_mock_138",
+      "company_id": "U64990BR2011PTC218906",
+      "company_type": "Company",
+      "company_name": "KIRAN CAPITAL SERVICES PRIVATE LIMITED",
+      "details": {
+        "company_info": {
+          "cin": "U64990BR2011PTC218906",
+          "gstin": "10YBNCU3550J1Z3",
+          "pan": "YBNCU3550J",
+          "roc_code": "RoC-Patna",
+          "registration_number": "218906",
+          "company_category": "Company limited by Shares",
+          "class_of_company": "Private",
+          "company_sub_category": "Non-govt company",
+          "authorized_capital": "5000000",
+          "paid_up_capital": "500000",
+          "number_of_members": "0",
+          "date_of_incorporation": "2011-03-10",
+          "registered_address": "20, MG Road, Patna Bihar BR 436600 IN",
+          "address_other_than_ro": "-",
+          "email_id": "kirancapitalservicesprivatelim@example.com",
+          "listed_status": "Unlisted",
+          "active_compliance": null,
+          "suspended_at_stock_exchange": "-",
+          "last_agm_date": "2025-09-15",
+          "last_bs_date": "2025-03-31",
+          "company_status": "Active",
+          "status_under_cirp": null
+        },
+        "directors": [
+          {
+            "din_number": "09001380",
+            "director_name": "RAHUL SHARMA",
+            "start_date": "2010-04-10",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          },
+          {
+            "din_number": "09001381",
+            "director_name": "DEEPA SINGH",
+            "start_date": "2011-07-16",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          }
+        ],
+        "charges": [
+          {
+            "assets_under_charge": " Book debts",
+            "charge_amount": "100000000",
+            "date_of_creation": "2022-04-12",
+            "date_of_modification": "1800-01-01",
+            "status": "CLOSED"
+          }
+        ]
+      }
+    },
+    "status_code": 200,
+    "success": true,
+    "message": null,
+    "message_code": "success"
+  },
+  {
+    "data": {
+      "client_id": "company_mock_139",
+      "company_id": "U35105KL2000PTC219043",
+      "company_type": "Company",
+      "company_name": "TULSI SOLAR POWER PRIVATE LIMITED",
+      "details": {
+        "company_info": {
+          "cin": "U35105KL2000PTC219043",
+          "gstin": "32QWECA9719F1Z7",
+          "pan": "QWECA9719F",
+          "roc_code": "RoC-Kochi",
+          "registration_number": "219043",
+          "company_category": "Company limited by Shares",
+          "class_of_company": "Private",
+          "company_sub_category": "Non-govt company",
+          "authorized_capital": "10000000",
+          "paid_up_capital": "2500000",
+          "number_of_members": "0",
+          "date_of_incorporation": "2000-07-15",
+          "registered_address": "326, MG Road, Kochi Kerala KL 452723 IN",
+          "address_other_than_ro": "-",
+          "email_id": "tulsisolarpowerprivatelimited@example.com",
+          "listed_status": "Unlisted",
+          "active_compliance": null,
+          "suspended_at_stock_exchange": "-",
+          "last_agm_date": "2025-09-15",
+          "last_bs_date": "2025-03-31",
+          "company_status": "Active",
+          "status_under_cirp": null
+        },
+        "directors": [
+          {
+            "din_number": "09001390",
+            "director_name": "ISHA VERMA",
+            "start_date": "2019-04-10",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          },
+          {
+            "din_number": "09001391",
+            "director_name": "VIKRAM VERMA",
+            "start_date": "2023-09-11",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          },
+          {
+            "din_number": "09001392",
+            "director_name": "ISHA SINGH",
+            "start_date": "2016-08-12",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          }
+        ],
+        "charges": [
+          {
+            "assets_under_charge": " Book debts",
+            "charge_amount": "5000000",
+            "date_of_creation": "2022-04-12",
+            "date_of_modification": "1800-01-01",
+            "status": "OPEN"
+          }
+        ]
+      }
+    },
+    "status_code": 200,
+    "success": true,
+    "message": null,
+    "message_code": "success"
+  },
+  {
+    "data": {
+      "client_id": "company_mock_140",
+      "company_id": "L27106DL1994PLC219180",
+      "company_type": "Company",
+      "company_name": "FUSION STEEL WORKS LIMITED",
+      "details": {
+        "company_info": {
+          "cin": "L27106DL1994PLC219180",
+          "gstin": "07ZDICM8553T1Z3",
+          "pan": "ZDICM8553T",
+          "roc_code": "RoC-New Delhi",
+          "registration_number": "219180",
+          "company_category": "Company limited by Shares",
+          "class_of_company": "Public",
+          "company_sub_category": "Non-govt company",
+          "authorized_capital": "5000000",
+          "paid_up_capital": "25000000",
+          "number_of_members": "0",
+          "date_of_incorporation": "1994-09-18",
+          "registered_address": "294, MG Road, New Delhi Delhi DL 429893 IN",
+          "address_other_than_ro": "-",
+          "email_id": "fusionsteelworkslimited@example.com",
+          "listed_status": "Listed",
+          "active_compliance": null,
+          "suspended_at_stock_exchange": "-",
+          "last_agm_date": "2025-09-15",
+          "last_bs_date": "2025-03-31",
+          "company_status": "Active",
+          "status_under_cirp": null
+        },
+        "directors": [
+          {
+            "din_number": "09001400",
+            "director_name": "SURESH JOSHI",
+            "start_date": "2015-06-10",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          },
+          {
+            "din_number": "09001401",
+            "director_name": "NEHA PATEL",
+            "start_date": "2015-04-11",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          },
+          {
+            "din_number": "09001402",
+            "director_name": "ISHA IYER",
+            "start_date": "2017-05-12",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          }
+        ],
+        "charges": [
+          {
+            "assets_under_charge": " Book debts",
+            "charge_amount": "100000000",
+            "date_of_creation": "2022-04-12",
+            "date_of_modification": "1800-01-01",
+            "status": "CLOSED"
+          }
+        ]
+      }
+    },
+    "status_code": 200,
+    "success": true,
+    "message": null,
+    "message_code": "success"
+  },
+  {
+    "data": {
+      "client_id": "company_mock_141",
+      "company_id": "U47190WB2009PTC219317",
+      "company_type": "Company",
+      "company_name": "SAGAR RETAIL VENTURES PRIVATE LIMITED",
+      "details": {
+        "company_info": {
+          "cin": "U47190WB2009PTC219317",
+          "gstin": "19IFRCB2509B1ZK",
+          "pan": "IFRCB2509B",
+          "roc_code": "RoC-Kolkata",
+          "registration_number": "219317",
+          "company_category": "Company limited by Shares",
+          "class_of_company": "Private",
+          "company_sub_category": "Non-govt company",
+          "authorized_capital": "5000000",
+          "paid_up_capital": "50000000",
+          "number_of_members": "0",
+          "date_of_incorporation": "2009-06-14",
+          "registered_address": "389, MG Road, Kolkata West Bengal WB 482505 IN",
+          "address_other_than_ro": "-",
+          "email_id": "sagarretailventuresprivatelimi@example.com",
+          "listed_status": "Unlisted",
+          "active_compliance": null,
+          "suspended_at_stock_exchange": "-",
+          "last_agm_date": "2025-09-15",
+          "last_bs_date": "2025-03-31",
+          "company_status": "Active",
+          "status_under_cirp": null
+        },
+        "directors": [
+          {
+            "din_number": "09001410",
+            "director_name": "MANOJ PATEL",
+            "start_date": "2021-09-11",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          },
+          {
+            "din_number": "09001411",
+            "director_name": "ISHA NAIR",
+            "start_date": "2013-02-17",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          }
+        ],
+        "charges": [
+          {
+            "assets_under_charge": " Book debts",
+            "charge_amount": "100000000",
+            "date_of_creation": "2022-04-12",
+            "date_of_modification": "1800-01-01",
+            "status": "OPEN"
+          }
+        ]
+      }
+    },
+    "status_code": 200,
+    "success": true,
+    "message": null,
+    "message_code": "success"
+  },
+  {
+    "data": {
+      "client_id": "company_mock_142",
+      "company_id": "U21001BR1999PTC219454",
+      "company_type": "Company",
+      "company_name": "LUMINA PHARMA LABS PRIVATE LIMITED",
+      "details": {
+        "company_info": {
+          "cin": "U21001BR1999PTC219454",
+          "gstin": "10FYQCL3765P1Z1",
+          "pan": "FYQCL3765P",
+          "roc_code": "RoC-Patna",
+          "registration_number": "219454",
+          "company_category": "Company limited by Shares",
+          "class_of_company": "Private",
+          "company_sub_category": "Non-govt company",
+          "authorized_capital": "5000000",
+          "paid_up_capital": "50000000",
+          "number_of_members": "0",
+          "date_of_incorporation": "1999-04-12",
+          "registered_address": "340, MG Road, Patna Bihar BR 439296 IN",
+          "address_other_than_ro": "-",
+          "email_id": "luminapharmalabsprivatelimited@example.com",
+          "listed_status": "Unlisted",
+          "active_compliance": null,
+          "suspended_at_stock_exchange": "-",
+          "last_agm_date": "2025-09-15",
+          "last_bs_date": "2025-03-31",
+          "company_status": "Active",
+          "status_under_cirp": null
+        },
+        "directors": [
+          {
+            "din_number": "09001420",
+            "director_name": "RAHUL SHARMA",
+            "start_date": "2010-03-13",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          },
+          {
+            "din_number": "09001421",
+            "director_name": "SURESH NAIR",
+            "start_date": "2013-06-12",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          },
+          {
+            "din_number": "09001422",
+            "director_name": "ROHAN REDDY",
+            "start_date": "2011-08-17",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          }
+        ],
+        "charges": [
+          {
+            "assets_under_charge": " Book debts",
+            "charge_amount": "100000000",
+            "date_of_creation": "2022-04-12",
+            "date_of_modification": "1800-01-01",
+            "status": "CLOSED"
+          }
+        ]
+      }
+    },
+    "status_code": 200,
+    "success": true,
+    "message": null,
+    "message_code": "success"
+  },
+  {
+    "data": {
+      "client_id": "company_mock_143",
+      "company_id": "U17021KA2010PTC219591",
+      "company_type": "Company",
+      "company_name": "GAURAV PACKAGING PRIVATE LIMITED",
+      "details": {
+        "company_info": {
+          "cin": "U17021KA2010PTC219591",
+          "gstin": "29QFKCM7939Z2ZM",
+          "pan": "QFKCM7939Z",
+          "roc_code": "RoC-Bengaluru",
+          "registration_number": "219591",
+          "company_category": "Company limited by Shares",
+          "class_of_company": "Private",
+          "company_sub_category": "Non-govt company",
+          "authorized_capital": "100000000",
+          "paid_up_capital": "50000000",
+          "number_of_members": "0",
+          "date_of_incorporation": "2010-04-13",
+          "registered_address": "371, MG Road, Bengaluru Karnataka KA 477769 IN",
+          "address_other_than_ro": "-",
+          "email_id": "gauravpackagingprivatelimited@example.com",
+          "listed_status": "Unlisted",
+          "active_compliance": null,
+          "suspended_at_stock_exchange": "-",
+          "last_agm_date": "2025-09-15",
+          "last_bs_date": "2025-03-31",
+          "company_status": "Active",
+          "status_under_cirp": null
+        },
+        "directors": [
+          {
+            "din_number": "09001430",
+            "director_name": "SURESH JOSHI",
+            "start_date": "2018-07-17",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          },
+          {
+            "din_number": "09001431",
+            "director_name": "MANOJ BOSE",
+            "start_date": "2010-04-12",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          },
+          {
+            "din_number": "09001432",
+            "director_name": "ARJUN NAIR",
+            "start_date": "2021-09-18",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          }
+        ],
+        "charges": [
+          {
+            "assets_under_charge": " Book debts",
+            "charge_amount": "100000000",
+            "date_of_creation": "2022-04-12",
+            "date_of_modification": "1800-01-01",
+            "status": "CLOSED"
+          }
+        ]
+      }
+    },
+    "status_code": 200,
+    "success": true,
+    "message": null,
+    "message_code": "success"
+  },
+  {
+    "data": {
+      "client_id": "company_mock_144",
+      "company_id": "U64990PB1995PTC219728",
+      "company_type": "Company",
+      "company_name": "UTKARSH CAPITAL SERVICES PRIVATE LIMITED",
+      "details": {
+        "company_info": {
+          "cin": "U64990PB1995PTC219728",
+          "gstin": "03YJBCR0866X1ZM",
+          "pan": "YJBCR0866X",
+          "roc_code": "RoC-Ludhiana",
+          "registration_number": "219728",
+          "company_category": "Company limited by Shares",
+          "class_of_company": "Private",
+          "company_sub_category": "Non-govt company",
+          "authorized_capital": "10000000",
+          "paid_up_capital": "2500000",
+          "number_of_members": "0",
+          "date_of_incorporation": "1995-08-14",
+          "registered_address": "254, MG Road, Ludhiana Punjab PB 420686 IN",
+          "address_other_than_ro": "-",
+          "email_id": "utkarshcapitalservicesprivatel@example.com",
+          "listed_status": "Unlisted",
+          "active_compliance": null,
+          "suspended_at_stock_exchange": "-",
+          "last_agm_date": "2025-09-15",
+          "last_bs_date": "2025-03-31",
+          "company_status": "Active",
+          "status_under_cirp": null
+        },
+        "directors": [
+          {
+            "din_number": "09001440",
+            "director_name": "ARJUN MEHTA",
+            "start_date": "2016-09-18",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          },
+          {
+            "din_number": "09001441",
+            "director_name": "MANOJ BOSE",
+            "start_date": "2012-01-16",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          },
+          {
+            "din_number": "09001442",
+            "director_name": "SURESH REDDY",
+            "start_date": "2015-05-18",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          }
+        ],
+        "charges": [
+          {
+            "assets_under_charge": " Book debts",
+            "charge_amount": "100000000",
+            "date_of_creation": "2022-04-12",
+            "date_of_modification": "1800-01-01",
+            "status": "OPEN"
+          }
+        ]
+      }
+    },
+    "status_code": 200,
+    "success": true,
+    "message": null,
+    "message_code": "success"
+  },
+  {
+    "data": {
+      "client_id": "company_mock_145",
+      "company_id": "U49231MH2014PLC219865",
+      "company_type": "Company",
+      "company_name": "PRATHAM FREIGHT CARRIERS LIMITED",
+      "details": {
+        "company_info": {
+          "cin": "U49231MH2014PLC219865",
+          "gstin": "27MMGCV8331U1Z7",
+          "pan": "MMGCV8331U",
+          "roc_code": "RoC-Pune",
+          "registration_number": "219865",
+          "company_category": "Company limited by Shares",
+          "class_of_company": "Public",
+          "company_sub_category": "Non-govt company",
+          "authorized_capital": "10000000",
+          "paid_up_capital": "25000000",
+          "number_of_members": "0",
+          "date_of_incorporation": "2014-02-15",
+          "registered_address": "129, MG Road, Pune Maharashtra MH 475585 IN",
+          "address_other_than_ro": "-",
+          "email_id": "prathamfreightcarrierslimited@example.com",
+          "listed_status": "Listed",
+          "active_compliance": null,
+          "suspended_at_stock_exchange": "-",
+          "last_agm_date": "2025-09-15",
+          "last_bs_date": "2025-03-31",
+          "company_status": "Active",
+          "status_under_cirp": null
+        },
+        "directors": [
+          {
+            "din_number": "09001450",
+            "director_name": "SURESH BOSE",
+            "start_date": "2016-02-15",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          },
+          {
+            "din_number": "09001451",
+            "director_name": "SURESH VERMA",
+            "start_date": "2011-07-17",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          },
+          {
+            "din_number": "09001452",
+            "director_name": "ARJUN IYER",
+            "start_date": "2015-04-13",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          }
+        ],
+        "charges": [
+          {
+            "assets_under_charge": " Book debts",
+            "charge_amount": "5000000",
+            "date_of_creation": "2022-04-12",
+            "date_of_modification": "1800-01-01",
+            "status": "OPEN"
+          }
+        ]
+      }
+    },
+    "status_code": 200,
+    "success": true,
+    "message": null,
+    "message_code": "success"
+  },
+  {
+    "data": {
+      "client_id": "company_mock_146",
+      "company_id": "U55101BR1997PTC220002",
+      "company_type": "Company",
+      "company_name": "ISHAN HOSPITALITY PRIVATE LIMITED",
+      "details": {
+        "company_info": {
+          "cin": "U55101BR1997PTC220002",
+          "gstin": "10SYYCV4036K2Z5",
+          "pan": "SYYCV4036K",
+          "roc_code": "RoC-Patna",
+          "registration_number": "220002",
+          "company_category": "Company limited by Shares",
+          "class_of_company": "Private",
+          "company_sub_category": "Non-govt company",
+          "authorized_capital": "5000000",
+          "paid_up_capital": "500000",
+          "number_of_members": "0",
+          "date_of_incorporation": "1997-02-10",
+          "registered_address": "56, MG Road, Patna Bihar BR 480399 IN",
+          "address_other_than_ro": "-",
+          "email_id": "ishanhospitalityprivatelimited@example.com",
+          "listed_status": "Unlisted",
+          "active_compliance": null,
+          "suspended_at_stock_exchange": "-",
+          "last_agm_date": "2025-09-15",
+          "last_bs_date": "2025-03-31",
+          "company_status": "Active",
+          "status_under_cirp": null
+        },
+        "directors": [
+          {
+            "din_number": "09001460",
+            "director_name": "VIKRAM REDDY",
+            "start_date": "2016-06-12",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          },
+          {
+            "din_number": "09001461",
+            "director_name": "MANOJ MEHTA",
+            "start_date": "2014-08-13",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          },
+          {
+            "din_number": "09001462",
+            "director_name": "VIKRAM VERMA",
+            "start_date": "2019-07-13",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          }
+        ],
+        "charges": [
+          {
+            "assets_under_charge": " Book debts",
+            "charge_amount": "25000000",
+            "date_of_creation": "2022-04-12",
+            "date_of_modification": "1800-01-01",
+            "status": "OPEN"
+          }
+        ]
+      }
+    },
+    "status_code": 200,
+    "success": true,
+    "message": null,
+    "message_code": "success"
+  },
+  {
+    "data": {
+      "client_id": "company_mock_147",
+      "company_id": "U23959PB2009PTC220139",
+      "company_type": "Company",
+      "company_name": "PRATHAM CEMENT INDUSTRIES PRIVATE LIMITED",
+      "details": {
+        "company_info": {
+          "cin": "U23959PB2009PTC220139",
+          "gstin": "03QPXCZ3724C1ZA",
+          "pan": "QPXCZ3724C",
+          "roc_code": "RoC-Ludhiana",
+          "registration_number": "220139",
+          "company_category": "Company limited by Shares",
+          "class_of_company": "Private",
+          "company_sub_category": "Non-govt company",
+          "authorized_capital": "100000000",
+          "paid_up_capital": "2500000",
+          "number_of_members": "0",
+          "date_of_incorporation": "2009-01-16",
+          "registered_address": "126, MG Road, Ludhiana Punjab PB 481482 IN",
+          "address_other_than_ro": "-",
+          "email_id": "prathamcementindustriesprivate@example.com",
+          "listed_status": "Unlisted",
+          "active_compliance": null,
+          "suspended_at_stock_exchange": "-",
+          "last_agm_date": "2025-09-15",
+          "last_bs_date": "2025-03-31",
+          "company_status": "Active",
+          "status_under_cirp": null
+        },
+        "directors": [
+          {
+            "din_number": "09001470",
+            "director_name": "SURESH GUPTA",
+            "start_date": "2020-03-10",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          },
+          {
+            "din_number": "09001471",
+            "director_name": "ARJUN SINGH",
+            "start_date": "2018-02-16",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          },
+          {
+            "din_number": "09001472",
+            "director_name": "ROHAN SINGH",
+            "start_date": "2016-06-12",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          }
+        ],
+        "charges": [
+          {
+            "assets_under_charge": " Book debts",
+            "charge_amount": "100000000",
+            "date_of_creation": "2022-04-12",
+            "date_of_modification": "1800-01-01",
+            "status": "CLOSED"
+          }
+        ]
+      }
+    },
+    "status_code": 200,
+    "success": true,
+    "message": null,
+    "message_code": "success"
+  },
+  {
+    "data": {
+      "client_id": "company_mock_148",
+      "company_id": "U85301KL1993PTC220276",
+      "company_type": "Company",
+      "company_name": "ISHAN EDUCATION SERVICES PRIVATE LIMITED",
+      "details": {
+        "company_info": {
+          "cin": "U85301KL1993PTC220276",
+          "gstin": "32UHXCZ4356D1ZK",
+          "pan": "UHXCZ4356D",
+          "roc_code": "RoC-Kochi",
+          "registration_number": "220276",
+          "company_category": "Company limited by Shares",
+          "class_of_company": "Private",
+          "company_sub_category": "Non-govt company",
+          "authorized_capital": "50000000",
+          "paid_up_capital": "500000",
+          "number_of_members": "0",
+          "date_of_incorporation": "1993-06-13",
+          "registered_address": "162, MG Road, Kochi Kerala KL 443524 IN",
+          "address_other_than_ro": "-",
+          "email_id": "ishaneducationservicesprivatel@example.com",
+          "listed_status": "Unlisted",
+          "active_compliance": null,
+          "suspended_at_stock_exchange": "-",
+          "last_agm_date": "2025-09-15",
+          "last_bs_date": "2025-03-31",
+          "company_status": "Active",
+          "status_under_cirp": null
+        },
+        "directors": [
+          {
+            "din_number": "09001480",
+            "director_name": "PRIYA GUPTA",
+            "start_date": "2014-08-13",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          },
+          {
+            "din_number": "09001481",
+            "director_name": "ARJUN SINGH",
+            "start_date": "2013-01-10",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          }
+        ],
+        "charges": [
+          {
+            "assets_under_charge": " Book debts",
+            "charge_amount": "25000000",
+            "date_of_creation": "2022-04-12",
+            "date_of_modification": "1800-01-01",
+            "status": "OPEN"
+          }
+        ]
+      }
+    },
+    "status_code": 200,
+    "success": true,
+    "message": null,
+    "message_code": "success"
+  },
+  {
+    "data": {
+      "client_id": "company_mock_149",
+      "company_id": "U21001GJ2016PTC220413",
+      "company_type": "Company",
+      "company_name": "SAGAR PHARMA LABS PRIVATE LIMITED",
+      "details": {
+        "company_info": {
+          "cin": "U21001GJ2016PTC220413",
+          "gstin": "24CTICM9287M1ZA",
+          "pan": "CTICM9287M",
+          "roc_code": "RoC-Ahmedabad",
+          "registration_number": "220413",
+          "company_category": "Company limited by Shares",
+          "class_of_company": "Private",
+          "company_sub_category": "Non-govt company",
+          "authorized_capital": "5000000",
+          "paid_up_capital": "2500000",
+          "number_of_members": "0",
+          "date_of_incorporation": "2016-03-18",
+          "registered_address": "182, MG Road, Ahmedabad Gujarat GJ 435462 IN",
+          "address_other_than_ro": "-",
+          "email_id": "sagarpharmalabsprivatelimited@example.com",
+          "listed_status": "Unlisted",
+          "active_compliance": null,
+          "suspended_at_stock_exchange": "-",
+          "last_agm_date": "2025-09-15",
+          "last_bs_date": "2025-03-31",
+          "company_status": "Active",
+          "status_under_cirp": null
+        },
+        "directors": [
+          {
+            "din_number": "09001490",
+            "director_name": "MANOJ GUPTA",
+            "start_date": "2010-08-16",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          },
+          {
+            "din_number": "09001491",
+            "director_name": "ARJUN KHAN",
+            "start_date": "2010-01-16",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          }
+        ],
+        "charges": [
+          {
+            "assets_under_charge": " Book debts",
+            "charge_amount": "25000000",
+            "date_of_creation": "2022-04-12",
+            "date_of_modification": "1800-01-01",
+            "status": "CLOSED"
+          }
+        ]
+      }
+    },
+    "status_code": 200,
+    "success": true,
+    "message": null,
+    "message_code": "success"
+  },
+  {
+    "data": {
+      "client_id": "company_mock_150",
+      "company_id": "U85301KA1997PTC220550",
+      "company_type": "Company",
+      "company_name": "ZEPHYR EDUCATION SERVICES PRIVATE LIMITED",
+      "details": {
+        "company_info": {
+          "cin": "U85301KA1997PTC220550",
+          "gstin": "29DHFCM2409P2ZK",
+          "pan": "DHFCM2409P",
+          "roc_code": "RoC-Bengaluru",
+          "registration_number": "220550",
+          "company_category": "Company limited by Shares",
+          "class_of_company": "Private",
+          "company_sub_category": "Non-govt company",
+          "authorized_capital": "5000000",
+          "paid_up_capital": "5000000",
+          "number_of_members": "0",
+          "date_of_incorporation": "1997-04-17",
+          "registered_address": "239, MG Road, Bengaluru Karnataka KA 456401 IN",
+          "address_other_than_ro": "-",
+          "email_id": "zephyreducationservicesprivate@example.com",
+          "listed_status": "Unlisted",
+          "active_compliance": null,
+          "suspended_at_stock_exchange": "-",
+          "last_agm_date": "2025-09-15",
+          "last_bs_date": "2025-03-31",
+          "company_status": "Active",
+          "status_under_cirp": null
+        },
+        "directors": [
+          {
+            "din_number": "09001500",
+            "director_name": "KAVITA REDDY",
+            "start_date": "2013-09-13",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          },
+          {
+            "din_number": "09001501",
+            "director_name": "PRIYA KHAN",
+            "start_date": "2015-07-17",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          }
+        ],
+        "charges": [
+          {
+            "assets_under_charge": " Book debts",
+            "charge_amount": "100000000",
+            "date_of_creation": "2022-04-12",
+            "date_of_modification": "1800-01-01",
+            "status": "CLOSED"
+          }
+        ]
+      }
+    },
+    "status_code": 200,
+    "success": true,
+    "message": null,
+    "message_code": "success"
+  },
+  {
+    "data": {
+      "client_id": "company_mock_151",
+      "company_id": "U47190OR2023PTC220687",
+      "company_type": "Company",
+      "company_name": "TARA RETAIL VENTURES PRIVATE LIMITED",
+      "details": {
+        "company_info": {
+          "cin": "U47190OR2023PTC220687",
+          "gstin": "21TDICG0100X2Z2",
+          "pan": "TDICG0100X",
+          "roc_code": "RoC-Bhubaneswar",
+          "registration_number": "220687",
+          "company_category": "Company limited by Shares",
+          "class_of_company": "Private",
+          "company_sub_category": "Non-govt company",
+          "authorized_capital": "5000000",
+          "paid_up_capital": "50000000",
+          "number_of_members": "0",
+          "date_of_incorporation": "2023-09-15",
+          "registered_address": "243, MG Road, Bhubaneswar Odisha OR 430827 IN",
+          "address_other_than_ro": "-",
+          "email_id": "tararetailventuresprivatelimit@example.com",
+          "listed_status": "Unlisted",
+          "active_compliance": null,
+          "suspended_at_stock_exchange": "-",
+          "last_agm_date": "2025-09-15",
+          "last_bs_date": "2025-03-31",
+          "company_status": "Active",
+          "status_under_cirp": null
+        },
+        "directors": [
+          {
+            "din_number": "09001510",
+            "director_name": "KAVITA REDDY",
+            "start_date": "2013-03-15",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          },
+          {
+            "din_number": "09001511",
+            "director_name": "ARJUN IYER",
+            "start_date": "2015-03-13",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          }
+        ],
+        "charges": [
+          {
+            "assets_under_charge": " Book debts",
+            "charge_amount": "5000000",
+            "date_of_creation": "2022-04-12",
+            "date_of_modification": "1800-01-01",
+            "status": "OPEN"
+          }
+        ]
+      }
+    },
+    "status_code": 200,
+    "success": true,
+    "message": null,
+    "message_code": "success"
+  },
+  {
+    "data": {
+      "client_id": "company_mock_152",
+      "company_id": "L55101GJ2022PLC220824",
+      "company_type": "Company",
+      "company_name": "COSMOS HOSPITALITY LIMITED",
+      "details": {
+        "company_info": {
+          "cin": "L55101GJ2022PLC220824",
+          "gstin": "24YARCY8466L1ZK",
+          "pan": "YARCY8466L",
+          "roc_code": "RoC-Ahmedabad",
+          "registration_number": "220824",
+          "company_category": "Company limited by Shares",
+          "class_of_company": "Public",
+          "company_sub_category": "Non-govt company",
+          "authorized_capital": "100000000",
+          "paid_up_capital": "2500000",
+          "number_of_members": "0",
+          "date_of_incorporation": "2022-03-12",
+          "registered_address": "233, MG Road, Ahmedabad Gujarat GJ 420830 IN",
+          "address_other_than_ro": "-",
+          "email_id": "cosmoshospitalitylimited@example.com",
+          "listed_status": "Listed",
+          "active_compliance": null,
+          "suspended_at_stock_exchange": "-",
+          "last_agm_date": "2025-09-15",
+          "last_bs_date": "2025-03-31",
+          "company_status": "Active",
+          "status_under_cirp": null
+        },
+        "directors": [
+          {
+            "din_number": "09001520",
+            "director_name": "MEERA NAIR",
+            "start_date": "2014-02-11",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          },
+          {
+            "din_number": "09001521",
+            "director_name": "ARJUN REDDY",
+            "start_date": "2011-01-15",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          }
+        ],
+        "charges": [
+          {
+            "assets_under_charge": " Book debts",
+            "charge_amount": "25000000",
+            "date_of_creation": "2022-04-12",
+            "date_of_modification": "1800-01-01",
+            "status": "CLOSED"
+          }
+        ]
+      }
+    },
+    "status_code": 200,
+    "success": true,
+    "message": null,
+    "message_code": "success"
+  },
+  {
+    "data": {
+      "client_id": "company_mock_153",
+      "company_id": "U21001HR2000PTC220961",
+      "company_type": "Company",
+      "company_name": "KRISHNA PHARMA LABS PRIVATE LIMITED",
+      "details": {
+        "company_info": {
+          "cin": "U21001HR2000PTC220961",
+          "gstin": "06MDMCA4463K1Z5",
+          "pan": "MDMCA4463K",
+          "roc_code": "RoC-Gurugram",
+          "registration_number": "220961",
+          "company_category": "Company limited by Shares",
+          "class_of_company": "Private",
+          "company_sub_category": "Non-govt company",
+          "authorized_capital": "5000000",
+          "paid_up_capital": "50000000",
+          "number_of_members": "0",
+          "date_of_incorporation": "2000-05-13",
+          "registered_address": "358, MG Road, Gurugram Haryana HR 450668 IN",
+          "address_other_than_ro": "-",
+          "email_id": "krishnapharmalabsprivatelimite@example.com",
+          "listed_status": "Unlisted",
+          "active_compliance": null,
+          "suspended_at_stock_exchange": "-",
+          "last_agm_date": "2025-09-15",
+          "last_bs_date": "2025-03-31",
+          "company_status": "Active",
+          "status_under_cirp": null
+        },
+        "directors": [
+          {
+            "din_number": "09001530",
+            "director_name": "MANOJ MEHTA",
+            "start_date": "2015-04-15",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          },
+          {
+            "din_number": "09001531",
+            "director_name": "RAHUL NAIR",
+            "start_date": "2019-05-13",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          },
+          {
+            "din_number": "09001532",
+            "director_name": "RAHUL KHAN",
+            "start_date": "2012-01-18",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          }
+        ],
+        "charges": [
+          {
+            "assets_under_charge": " Book debts",
+            "charge_amount": "5000000",
+            "date_of_creation": "2022-04-12",
+            "date_of_modification": "1800-01-01",
+            "status": "OPEN"
+          }
+        ]
+      }
+    },
+    "status_code": 200,
+    "success": true,
+    "message": null,
+    "message_code": "success"
+  },
+  {
+    "data": {
+      "client_id": "company_mock_154",
+      "company_id": "U47190UP2022PLC221098",
+      "company_type": "Company",
+      "company_name": "KIRAN RETAIL VENTURES LIMITED",
+      "details": {
+        "company_info": {
+          "cin": "U47190UP2022PLC221098",
+          "gstin": "09KEJCF0194B1Z5",
+          "pan": "KEJCF0194B",
+          "roc_code": "RoC-Lucknow",
+          "registration_number": "221098",
+          "company_category": "Company limited by Shares",
+          "class_of_company": "Public",
+          "company_sub_category": "Non-govt company",
+          "authorized_capital": "100000000",
+          "paid_up_capital": "500000",
+          "number_of_members": "0",
+          "date_of_incorporation": "2022-05-14",
+          "registered_address": "177, MG Road, Lucknow Uttar Pradesh UP 453432 IN",
+          "address_other_than_ro": "-",
+          "email_id": "kiranretailventureslimited@example.com",
+          "listed_status": "Listed",
+          "active_compliance": null,
+          "suspended_at_stock_exchange": "-",
+          "last_agm_date": "2025-09-15",
+          "last_bs_date": "2025-03-31",
+          "company_status": "Active",
+          "status_under_cirp": null
+        },
+        "directors": [
+          {
+            "din_number": "09001540",
+            "director_name": "ARJUN SINGH",
+            "start_date": "2015-02-14",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          },
+          {
+            "din_number": "09001541",
+            "director_name": "MANOJ REDDY",
+            "start_date": "2018-03-15",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          },
+          {
+            "din_number": "09001542",
+            "director_name": "SURESH IYER",
+            "start_date": "2012-06-10",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          }
+        ],
+        "charges": [
+          {
+            "assets_under_charge": " Book debts",
+            "charge_amount": "5000000",
+            "date_of_creation": "2022-04-12",
+            "date_of_modification": "1800-01-01",
+            "status": "CLOSED"
+          }
+        ]
+      }
+    },
+    "status_code": 200,
+    "success": true,
+    "message": null,
+    "message_code": "success"
+  },
+  {
+    "data": {
+      "client_id": "company_mock_155",
+      "company_id": "U85301RJ1994PTC221235",
+      "company_type": "Company",
+      "company_name": "COSMOS EDUCATION SERVICES PRIVATE LIMITED",
+      "details": {
+        "company_info": {
+          "cin": "U85301RJ1994PTC221235",
+          "gstin": "08UNDCI1689R1Z3",
+          "pan": "UNDCI1689R",
+          "roc_code": "RoC-Jaipur",
+          "registration_number": "221235",
+          "company_category": "Company limited by Shares",
+          "class_of_company": "Private",
+          "company_sub_category": "Non-govt company",
+          "authorized_capital": "5000000",
+          "paid_up_capital": "50000000",
+          "number_of_members": "0",
+          "date_of_incorporation": "1994-08-10",
+          "registered_address": "154, MG Road, Jaipur Rajasthan RJ 463035 IN",
+          "address_other_than_ro": "-",
+          "email_id": "cosmoseducationservicesprivate@example.com",
+          "listed_status": "Unlisted",
+          "active_compliance": null,
+          "suspended_at_stock_exchange": "-",
+          "last_agm_date": "2025-09-15",
+          "last_bs_date": "2025-03-31",
+          "company_status": "Active",
+          "status_under_cirp": null
+        },
+        "directors": [
+          {
+            "din_number": "09001550",
+            "director_name": "RAHUL BOSE",
+            "start_date": "2012-01-18",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          },
+          {
+            "din_number": "09001551",
+            "director_name": "MANOJ MEHTA",
+            "start_date": "2010-09-14",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          },
+          {
+            "din_number": "09001552",
+            "director_name": "KAVITA KHAN",
+            "start_date": "2015-03-11",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          }
+        ],
+        "charges": [
+          {
+            "assets_under_charge": " Book debts",
+            "charge_amount": "25000000",
+            "date_of_creation": "2022-04-12",
+            "date_of_modification": "1800-01-01",
+            "status": "OPEN"
+          }
+        ]
+      }
+    },
+    "status_code": 200,
+    "success": true,
+    "message": null,
+    "message_code": "success"
+  },
+  {
+    "data": {
+      "client_id": "company_mock_156",
+      "company_id": "U27106GJ2020PTC221372",
+      "company_type": "Company",
+      "company_name": "SAGAR STEEL WORKS PRIVATE LIMITED",
+      "details": {
+        "company_info": {
+          "cin": "U27106GJ2020PTC221372",
+          "gstin": "24VNVCX8949X1Z3",
+          "pan": "VNVCX8949X",
+          "roc_code": "RoC-Ahmedabad",
+          "registration_number": "221372",
+          "company_category": "Company limited by Shares",
+          "class_of_company": "Private",
+          "company_sub_category": "Non-govt company",
+          "authorized_capital": "100000000",
+          "paid_up_capital": "5000000",
+          "number_of_members": "0",
+          "date_of_incorporation": "2020-03-14",
+          "registered_address": "330, MG Road, Ahmedabad Gujarat GJ 454036 IN",
+          "address_other_than_ro": "-",
+          "email_id": "sagarsteelworksprivatelimited@example.com",
+          "listed_status": "Unlisted",
+          "active_compliance": null,
+          "suspended_at_stock_exchange": "-",
+          "last_agm_date": "2025-09-15",
+          "last_bs_date": "2025-03-31",
+          "company_status": "Active",
+          "status_under_cirp": null
+        },
+        "directors": [
+          {
+            "din_number": "09001560",
+            "director_name": "DEEPA SHARMA",
+            "start_date": "2018-06-13",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          },
+          {
+            "din_number": "09001561",
+            "director_name": "PRIYA JOSHI",
+            "start_date": "2020-06-12",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          },
+          {
+            "din_number": "09001562",
+            "director_name": "NEHA VERMA",
+            "start_date": "2020-02-12",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          }
+        ],
+        "charges": [
+          {
+            "assets_under_charge": " Book debts",
+            "charge_amount": "5000000",
+            "date_of_creation": "2022-04-12",
+            "date_of_modification": "1800-01-01",
+            "status": "OPEN"
+          }
+        ]
+      }
+    },
+    "status_code": 200,
+    "success": true,
+    "message": null,
+    "message_code": "success"
+  },
+  {
+    "data": {
+      "client_id": "company_mock_157",
+      "company_id": "U49231RJ1998PLC221509",
+      "company_type": "Company",
+      "company_name": "PRIME FREIGHT CARRIERS LIMITED",
+      "details": {
+        "company_info": {
+          "cin": "U49231RJ1998PLC221509",
+          "gstin": "08YYICN4437G2Z5",
+          "pan": "YYICN4437G",
+          "roc_code": "RoC-Jaipur",
+          "registration_number": "221509",
+          "company_category": "Company limited by Shares",
+          "class_of_company": "Public",
+          "company_sub_category": "Non-govt company",
+          "authorized_capital": "10000000",
+          "paid_up_capital": "500000",
+          "number_of_members": "0",
+          "date_of_incorporation": "1998-04-15",
+          "registered_address": "276, MG Road, Jaipur Rajasthan RJ 481197 IN",
+          "address_other_than_ro": "-",
+          "email_id": "primefreightcarrierslimited@example.com",
+          "listed_status": "Listed",
+          "active_compliance": null,
+          "suspended_at_stock_exchange": "-",
+          "last_agm_date": "2025-09-15",
+          "last_bs_date": "2025-03-31",
+          "company_status": "Active",
+          "status_under_cirp": null
+        },
+        "directors": [
+          {
+            "din_number": "09001570",
+            "director_name": "ARJUN PATEL",
+            "start_date": "2013-03-14",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          },
+          {
+            "din_number": "09001571",
+            "director_name": "RAHUL BOSE",
+            "start_date": "2016-02-12",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          }
+        ],
+        "charges": [
+          {
+            "assets_under_charge": " Book debts",
+            "charge_amount": "100000000",
+            "date_of_creation": "2022-04-12",
+            "date_of_modification": "1800-01-01",
+            "status": "CLOSED"
+          }
+        ]
+      }
+    },
+    "status_code": 200,
+    "success": true,
+    "message": null,
+    "message_code": "success"
+  },
+  {
+    "data": {
+      "client_id": "company_mock_158",
+      "company_id": "U47190TN2000PTC221646",
+      "company_type": "Company",
+      "company_name": "BRIGHT RETAIL VENTURES PRIVATE LIMITED",
+      "details": {
+        "company_info": {
+          "cin": "U47190TN2000PTC221646",
+          "gstin": "33SJSCE7591L1Z1",
+          "pan": "SJSCE7591L",
+          "roc_code": "RoC-Chennai",
+          "registration_number": "221646",
+          "company_category": "Company limited by Shares",
+          "class_of_company": "Private",
+          "company_sub_category": "Non-govt company",
+          "authorized_capital": "50000000",
+          "paid_up_capital": "50000000",
+          "number_of_members": "0",
+          "date_of_incorporation": "2000-03-15",
+          "registered_address": "294, MG Road, Chennai Tamil Nadu TN 437480 IN",
+          "address_other_than_ro": "-",
+          "email_id": "brightretailventuresprivatelim@example.com",
+          "listed_status": "Unlisted",
+          "active_compliance": null,
+          "suspended_at_stock_exchange": "-",
+          "last_agm_date": "2025-09-15",
+          "last_bs_date": "2025-03-31",
+          "company_status": "Active",
+          "status_under_cirp": null
+        },
+        "directors": [
+          {
+            "din_number": "09001580",
+            "director_name": "PRIYA SHARMA",
+            "start_date": "2014-04-16",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          },
+          {
+            "din_number": "09001581",
+            "director_name": "DEEPA MEHTA",
+            "start_date": "2018-06-13",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          }
+        ],
+        "charges": [
+          {
+            "assets_under_charge": " Book debts",
+            "charge_amount": "100000000",
+            "date_of_creation": "2022-04-12",
+            "date_of_modification": "1800-01-01",
+            "status": "CLOSED"
+          }
+        ]
+      }
+    },
+    "status_code": 200,
+    "success": true,
+    "message": null,
+    "message_code": "success"
+  },
+  {
+    "data": {
+      "client_id": "company_mock_159",
+      "company_id": "U27106TG2011PTC221783",
+      "company_type": "Company",
+      "company_name": "SIDDHI STEEL WORKS PRIVATE LIMITED",
+      "details": {
+        "company_info": {
+          "cin": "U27106TG2011PTC221783",
+          "gstin": "36JAICF1808X1Z1",
+          "pan": "JAICF1808X",
+          "roc_code": "RoC-Hyderabad",
+          "registration_number": "221783",
+          "company_category": "Company limited by Shares",
+          "class_of_company": "Private",
+          "company_sub_category": "Non-govt company",
+          "authorized_capital": "1000000",
+          "paid_up_capital": "2500000",
+          "number_of_members": "0",
+          "date_of_incorporation": "2011-01-14",
+          "registered_address": "355, MG Road, Hyderabad Telangana TG 477762 IN",
+          "address_other_than_ro": "-",
+          "email_id": "siddhisteelworksprivatelimited@example.com",
+          "listed_status": "Unlisted",
+          "active_compliance": null,
+          "suspended_at_stock_exchange": "-",
+          "last_agm_date": "2025-09-15",
+          "last_bs_date": "2025-03-31",
+          "company_status": "Active",
+          "status_under_cirp": null
+        },
+        "directors": [
+          {
+            "din_number": "09001590",
+            "director_name": "MANOJ SINGH",
+            "start_date": "2020-03-16",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          },
+          {
+            "din_number": "09001591",
+            "director_name": "MANOJ SHARMA",
+            "start_date": "2021-02-12",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          },
+          {
+            "din_number": "09001592",
+            "director_name": "ISHA SHARMA",
+            "start_date": "2012-06-12",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          }
+        ],
+        "charges": [
+          {
+            "assets_under_charge": " Book debts",
+            "charge_amount": "25000000",
+            "date_of_creation": "2022-04-12",
+            "date_of_modification": "1800-01-01",
+            "status": "CLOSED"
+          }
+        ]
+      }
+    },
+    "status_code": 200,
+    "success": true,
+    "message": null,
+    "message_code": "success"
+  },
+  {
+    "data": {
+      "client_id": "company_mock_160",
+      "company_id": "U23959TN1990PLC221920",
+      "company_type": "Company",
+      "company_name": "OMEGA CEMENT INDUSTRIES LIMITED",
+      "details": {
+        "company_info": {
+          "cin": "U23959TN1990PLC221920",
+          "gstin": "33WYLCQ7771B1Z3",
+          "pan": "WYLCQ7771B",
+          "roc_code": "RoC-Chennai",
+          "registration_number": "221920",
+          "company_category": "Company limited by Shares",
+          "class_of_company": "Public",
+          "company_sub_category": "Non-govt company",
+          "authorized_capital": "5000000",
+          "paid_up_capital": "5000000",
+          "number_of_members": "0",
+          "date_of_incorporation": "1990-07-14",
+          "registered_address": "350, MG Road, Chennai Tamil Nadu TN 403162 IN",
+          "address_other_than_ro": "-",
+          "email_id": "omegacementindustrieslimited@example.com",
+          "listed_status": "Listed",
+          "active_compliance": null,
+          "suspended_at_stock_exchange": "-",
+          "last_agm_date": "2025-09-15",
+          "last_bs_date": "2025-03-31",
+          "company_status": "Active",
+          "status_under_cirp": null
+        },
+        "directors": [
+          {
+            "din_number": "09001600",
+            "director_name": "VIKRAM NAIR",
+            "start_date": "2020-08-17",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          },
+          {
+            "din_number": "09001601",
+            "director_name": "VIKRAM IYER",
+            "start_date": "2013-03-16",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          }
+        ],
+        "charges": [
+          {
+            "assets_under_charge": " Book debts",
+            "charge_amount": "25000000",
+            "date_of_creation": "2022-04-12",
+            "date_of_modification": "1800-01-01",
+            "status": "OPEN"
+          }
+        ]
+      }
+    },
+    "status_code": 200,
+    "success": true,
+    "message": null,
+    "message_code": "success"
+  },
+  {
+    "data": {
+      "client_id": "company_mock_161",
+      "company_id": "U27106HR2023PLC222057",
+      "company_type": "Company",
+      "company_name": "QUEST STEEL WORKS LIMITED",
+      "details": {
+        "company_info": {
+          "cin": "U27106HR2023PLC222057",
+          "gstin": "06VHTCV3532A2Z5",
+          "pan": "VHTCV3532A",
+          "roc_code": "RoC-Gurugram",
+          "registration_number": "222057",
+          "company_category": "Company limited by Shares",
+          "class_of_company": "Public",
+          "company_sub_category": "Non-govt company",
+          "authorized_capital": "100000000",
+          "paid_up_capital": "50000000",
+          "number_of_members": "0",
+          "date_of_incorporation": "2023-07-10",
+          "registered_address": "151, MG Road, Gurugram Haryana HR 479682 IN",
+          "address_other_than_ro": "-",
+          "email_id": "queststeelworkslimited@example.com",
+          "listed_status": "Listed",
+          "active_compliance": null,
+          "suspended_at_stock_exchange": "-",
+          "last_agm_date": "2025-09-15",
+          "last_bs_date": "2025-03-31",
+          "company_status": "Active",
+          "status_under_cirp": null
+        },
+        "directors": [
+          {
+            "din_number": "09001610",
+            "director_name": "ISHA KHAN",
+            "start_date": "2022-08-12",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          },
+          {
+            "din_number": "09001611",
+            "director_name": "ARJUN GUPTA",
+            "start_date": "2022-07-15",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          },
+          {
+            "din_number": "09001612",
+            "director_name": "ISHA IYER",
+            "start_date": "2010-05-15",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          }
+        ],
+        "charges": [
+          {
+            "assets_under_charge": " Book debts",
+            "charge_amount": "5000000",
+            "date_of_creation": "2022-04-12",
+            "date_of_modification": "1800-01-01",
+            "status": "CLOSED"
+          }
+        ]
+      }
+    },
+    "status_code": 200,
+    "success": true,
+    "message": null,
+    "message_code": "success"
+  },
+  {
+    "data": {
+      "client_id": "company_mock_162",
+      "company_id": "U35105RJ2007PTC222194",
+      "company_type": "Company",
+      "company_name": "ZEPHYR SOLAR POWER PRIVATE LIMITED",
+      "details": {
+        "company_info": {
+          "cin": "U35105RJ2007PTC222194",
+          "gstin": "08FEBCL8669R1Z9",
+          "pan": "FEBCL8669R",
+          "roc_code": "RoC-Jaipur",
+          "registration_number": "222194",
+          "company_category": "Company limited by Shares",
+          "class_of_company": "Private",
+          "company_sub_category": "Non-govt company",
+          "authorized_capital": "1000000",
+          "paid_up_capital": "2500000",
+          "number_of_members": "0",
+          "date_of_incorporation": "2007-01-11",
+          "registered_address": "13, MG Road, Jaipur Rajasthan RJ 400901 IN",
+          "address_other_than_ro": "-",
+          "email_id": "zephyrsolarpowerprivatelimited@example.com",
+          "listed_status": "Unlisted",
+          "active_compliance": null,
+          "suspended_at_stock_exchange": "-",
+          "last_agm_date": "2025-09-15",
+          "last_bs_date": "2025-03-31",
+          "company_status": "Active",
+          "status_under_cirp": null
+        },
+        "directors": [
+          {
+            "din_number": "09001620",
+            "director_name": "VIKRAM GUPTA",
+            "start_date": "2019-01-14",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          },
+          {
+            "din_number": "09001621",
+            "director_name": "SURESH IYER",
+            "start_date": "2018-06-17",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          },
+          {
+            "din_number": "09001622",
+            "director_name": "DEEPA NAIR",
+            "start_date": "2016-09-10",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          }
+        ],
+        "charges": [
+          {
+            "assets_under_charge": " Book debts",
+            "charge_amount": "25000000",
+            "date_of_creation": "2022-04-12",
+            "date_of_modification": "1800-01-01",
+            "status": "CLOSED"
+          }
+        ]
+      }
+    },
+    "status_code": 200,
+    "success": true,
+    "message": null,
+    "message_code": "success"
+  },
+  {
+    "data": {
+      "client_id": "company_mock_163",
+      "company_id": "U85301DL2007PTC222331",
+      "company_type": "Company",
+      "company_name": "SAGAR EDUCATION SERVICES PRIVATE LIMITED",
+      "details": {
+        "company_info": {
+          "cin": "U85301DL2007PTC222331",
+          "gstin": "07EMHCI4977B1Z9",
+          "pan": "EMHCI4977B",
+          "roc_code": "RoC-New Delhi",
+          "registration_number": "222331",
+          "company_category": "Company limited by Shares",
+          "class_of_company": "Private",
+          "company_sub_category": "Non-govt company",
+          "authorized_capital": "5000000",
+          "paid_up_capital": "25000000",
+          "number_of_members": "0",
+          "date_of_incorporation": "2007-09-11",
+          "registered_address": "63, MG Road, New Delhi Delhi DL 415064 IN",
+          "address_other_than_ro": "-",
+          "email_id": "sagareducationservicesprivatel@example.com",
+          "listed_status": "Unlisted",
+          "active_compliance": null,
+          "suspended_at_stock_exchange": "-",
+          "last_agm_date": "2025-09-15",
+          "last_bs_date": "2025-03-31",
+          "company_status": "Active",
+          "status_under_cirp": null
+        },
+        "directors": [
+          {
+            "din_number": "09001630",
+            "director_name": "MEERA MEHTA",
+            "start_date": "2023-06-15",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          },
+          {
+            "din_number": "09001631",
+            "director_name": "ARJUN VERMA",
+            "start_date": "2022-08-18",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          },
+          {
+            "din_number": "09001632",
+            "director_name": "PRIYA IYER",
+            "start_date": "2014-09-13",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          }
+        ],
+        "charges": [
+          {
+            "assets_under_charge": " Book debts",
+            "charge_amount": "25000000",
+            "date_of_creation": "2022-04-12",
+            "date_of_modification": "1800-01-01",
+            "status": "OPEN"
+          }
+        ]
+      }
+    },
+    "status_code": 200,
+    "success": true,
+    "message": null,
+    "message_code": "success"
+  },
+  {
+    "data": {
+      "client_id": "company_mock_164",
+      "company_id": "U23959HR1997PTC222468",
+      "company_type": "Company",
+      "company_name": "VERTEX CEMENT INDUSTRIES PRIVATE LIMITED",
+      "details": {
+        "company_info": {
+          "cin": "U23959HR1997PTC222468",
+          "gstin": "06LUHCA4924C2ZM",
+          "pan": "LUHCA4924C",
+          "roc_code": "RoC-Gurugram",
+          "registration_number": "222468",
+          "company_category": "Company limited by Shares",
+          "class_of_company": "Private",
+          "company_sub_category": "Non-govt company",
+          "authorized_capital": "5000000",
+          "paid_up_capital": "50000000",
+          "number_of_members": "0",
+          "date_of_incorporation": "1997-04-12",
+          "registered_address": "167, MG Road, Gurugram Haryana HR 487362 IN",
+          "address_other_than_ro": "-",
+          "email_id": "vertexcementindustriesprivatel@example.com",
+          "listed_status": "Unlisted",
+          "active_compliance": null,
+          "suspended_at_stock_exchange": "-",
+          "last_agm_date": "2025-09-15",
+          "last_bs_date": "2025-03-31",
+          "company_status": "Active",
+          "status_under_cirp": null
+        },
+        "directors": [
+          {
+            "din_number": "09001640",
+            "director_name": "ISHA NAIR",
+            "start_date": "2013-07-15",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          },
+          {
+            "din_number": "09001641",
+            "director_name": "VIKRAM SHARMA",
+            "start_date": "2011-08-11",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          },
+          {
+            "din_number": "09001642",
+            "director_name": "DEEPA SHARMA",
+            "start_date": "2019-05-16",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          }
+        ],
+        "charges": [
+          {
+            "assets_under_charge": " Book debts",
+            "charge_amount": "25000000",
+            "date_of_creation": "2022-04-12",
+            "date_of_modification": "1800-01-01",
+            "status": "CLOSED"
+          }
+        ]
+      }
+    },
+    "status_code": 200,
+    "success": true,
+    "message": null,
+    "message_code": "success"
+  },
+  {
+    "data": {
+      "client_id": "company_mock_165",
+      "company_id": "U68100HR2001PTC222605",
+      "company_type": "Company",
+      "company_name": "SURYA REALTY PRIVATE LIMITED",
+      "details": {
+        "company_info": {
+          "cin": "U68100HR2001PTC222605",
+          "gstin": "06MCICJ4569J1Z9",
+          "pan": "MCICJ4569J",
+          "roc_code": "RoC-Gurugram",
+          "registration_number": "222605",
+          "company_category": "Company limited by Shares",
+          "class_of_company": "Private",
+          "company_sub_category": "Non-govt company",
+          "authorized_capital": "1000000",
+          "paid_up_capital": "5000000",
+          "number_of_members": "0",
+          "date_of_incorporation": "2001-03-18",
+          "registered_address": "370, MG Road, Gurugram Haryana HR 495200 IN",
+          "address_other_than_ro": "-",
+          "email_id": "suryarealtyprivatelimited@example.com",
+          "listed_status": "Unlisted",
+          "active_compliance": null,
+          "suspended_at_stock_exchange": "-",
+          "last_agm_date": "2025-09-15",
+          "last_bs_date": "2025-03-31",
+          "company_status": "Active",
+          "status_under_cirp": null
+        },
+        "directors": [
+          {
+            "din_number": "09001650",
+            "director_name": "MANOJ REDDY",
+            "start_date": "2019-08-10",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          },
+          {
+            "din_number": "09001651",
+            "director_name": "PRIYA VERMA",
+            "start_date": "2018-02-13",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          },
+          {
+            "din_number": "09001652",
+            "director_name": "RAHUL SHARMA",
+            "start_date": "2018-02-18",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          }
+        ],
+        "charges": [
+          {
+            "assets_under_charge": " Book debts",
+            "charge_amount": "100000000",
+            "date_of_creation": "2022-04-12",
+            "date_of_modification": "1800-01-01",
+            "status": "CLOSED"
+          }
+        ]
+      }
+    },
+    "status_code": 200,
+    "success": true,
+    "message": null,
+    "message_code": "success"
+  },
+  {
+    "data": {
+      "client_id": "company_mock_166",
+      "company_id": "U68100PB1999PTC222742",
+      "company_type": "Company",
+      "company_name": "OMEGA REALTY PRIVATE LIMITED",
+      "details": {
+        "company_info": {
+          "cin": "U68100PB1999PTC222742",
+          "gstin": "03XRGCS2458B2ZM",
+          "pan": "XRGCS2458B",
+          "roc_code": "RoC-Ludhiana",
+          "registration_number": "222742",
+          "company_category": "Company limited by Shares",
+          "class_of_company": "Private",
+          "company_sub_category": "Non-govt company",
+          "authorized_capital": "5000000",
+          "paid_up_capital": "50000000",
+          "number_of_members": "0",
+          "date_of_incorporation": "1999-04-13",
+          "registered_address": "219, MG Road, Ludhiana Punjab PB 449197 IN",
+          "address_other_than_ro": "-",
+          "email_id": "omegarealtyprivatelimited@example.com",
+          "listed_status": "Unlisted",
+          "active_compliance": null,
+          "suspended_at_stock_exchange": "-",
+          "last_agm_date": "2025-09-15",
+          "last_bs_date": "2025-03-31",
+          "company_status": "Active",
+          "status_under_cirp": null
+        },
+        "directors": [
+          {
+            "din_number": "09001660",
+            "director_name": "SURESH KHAN",
+            "start_date": "2018-07-15",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          },
+          {
+            "din_number": "09001661",
+            "director_name": "MEERA NAIR",
+            "start_date": "2018-01-18",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          }
+        ],
+        "charges": [
+          {
+            "assets_under_charge": " Book debts",
+            "charge_amount": "25000000",
+            "date_of_creation": "2022-04-12",
+            "date_of_modification": "1800-01-01",
+            "status": "CLOSED"
+          }
+        ]
+      }
+    },
+    "status_code": 200,
+    "success": true,
+    "message": null,
+    "message_code": "success"
+  },
+  {
+    "data": {
+      "client_id": "company_mock_167",
+      "company_id": "U85301MH2014PTC222879",
+      "company_type": "Company",
+      "company_name": "OMEGA EDUCATION SERVICES PRIVATE LIMITED",
+      "details": {
+        "company_info": {
+          "cin": "U85301MH2014PTC222879",
+          "gstin": "27FYJCH0916W1Z1",
+          "pan": "FYJCH0916W",
+          "roc_code": "RoC-Pune",
+          "registration_number": "222879",
+          "company_category": "Company limited by Shares",
+          "class_of_company": "Private",
+          "company_sub_category": "Non-govt company",
+          "authorized_capital": "5000000",
+          "paid_up_capital": "25000000",
+          "number_of_members": "0",
+          "date_of_incorporation": "2014-05-12",
+          "registered_address": "150, MG Road, Pune Maharashtra MH 425866 IN",
+          "address_other_than_ro": "-",
+          "email_id": "omegaeducationservicesprivatel@example.com",
+          "listed_status": "Unlisted",
+          "active_compliance": null,
+          "suspended_at_stock_exchange": "-",
+          "last_agm_date": "2025-09-15",
+          "last_bs_date": "2025-03-31",
+          "company_status": "Active",
+          "status_under_cirp": null
+        },
+        "directors": [
+          {
+            "din_number": "09001670",
+            "director_name": "DEEPA KHAN",
+            "start_date": "2016-06-13",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          },
+          {
+            "din_number": "09001671",
+            "director_name": "VIKRAM SHARMA",
+            "start_date": "2017-08-11",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          }
+        ],
+        "charges": [
+          {
+            "assets_under_charge": " Book debts",
+            "charge_amount": "5000000",
+            "date_of_creation": "2022-04-12",
+            "date_of_modification": "1800-01-01",
+            "status": "OPEN"
+          }
+        ]
+      }
+    },
+    "status_code": 200,
+    "success": true,
+    "message": null,
+    "message_code": "success"
+  },
+  {
+    "data": {
+      "client_id": "company_mock_168",
+      "company_id": "U55101MP2014PLC223016",
+      "company_type": "Company",
+      "company_name": "SIDDHI HOSPITALITY LIMITED",
+      "details": {
+        "company_info": {
+          "cin": "U55101MP2014PLC223016",
+          "gstin": "23NAHCL8942J1ZA",
+          "pan": "NAHCL8942J",
+          "roc_code": "RoC-Indore",
+          "registration_number": "223016",
+          "company_category": "Company limited by Shares",
+          "class_of_company": "Public",
+          "company_sub_category": "Non-govt company",
+          "authorized_capital": "1000000",
+          "paid_up_capital": "2500000",
+          "number_of_members": "0",
+          "date_of_incorporation": "2014-09-10",
+          "registered_address": "163, MG Road, Indore Madhya Pradesh MP 431039 IN",
+          "address_other_than_ro": "-",
+          "email_id": "siddhihospitalitylimited@example.com",
+          "listed_status": "Listed",
+          "active_compliance": null,
+          "suspended_at_stock_exchange": "-",
+          "last_agm_date": "2025-09-15",
+          "last_bs_date": "2025-03-31",
+          "company_status": "Active",
+          "status_under_cirp": null
+        },
+        "directors": [
+          {
+            "din_number": "09001680",
+            "director_name": "ROHAN KHAN",
+            "start_date": "2015-03-12",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          },
+          {
+            "din_number": "09001681",
+            "director_name": "RAHUL KHAN",
+            "start_date": "2011-05-18",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          }
+        ],
+        "charges": [
+          {
+            "assets_under_charge": " Book debts",
+            "charge_amount": "5000000",
+            "date_of_creation": "2022-04-12",
+            "date_of_modification": "1800-01-01",
+            "status": "CLOSED"
+          }
+        ]
+      }
+    },
+    "status_code": 200,
+    "success": true,
+    "message": null,
+    "message_code": "success"
+  },
+  {
+    "data": {
+      "client_id": "company_mock_169",
+      "company_id": "U64990RJ1992PTC223153",
+      "company_type": "Company",
+      "company_name": "RUDRA CAPITAL SERVICES PRIVATE LIMITED",
+      "details": {
+        "company_info": {
+          "cin": "U64990RJ1992PTC223153",
+          "gstin": "08YMACZ8693X2Z1",
+          "pan": "YMACZ8693X",
+          "roc_code": "RoC-Jaipur",
+          "registration_number": "223153",
+          "company_category": "Company limited by Shares",
+          "class_of_company": "Private",
+          "company_sub_category": "Non-govt company",
+          "authorized_capital": "100000000",
+          "paid_up_capital": "5000000",
+          "number_of_members": "0",
+          "date_of_incorporation": "1992-03-16",
+          "registered_address": "134, MG Road, Jaipur Rajasthan RJ 438967 IN",
+          "address_other_than_ro": "-",
+          "email_id": "rudracapitalservicesprivatelim@example.com",
+          "listed_status": "Unlisted",
+          "active_compliance": null,
+          "suspended_at_stock_exchange": "-",
+          "last_agm_date": "2025-09-15",
+          "last_bs_date": "2025-03-31",
+          "company_status": "Active",
+          "status_under_cirp": null
+        },
+        "directors": [
+          {
+            "din_number": "09001690",
+            "director_name": "DEEPA JOSHI",
+            "start_date": "2021-08-17",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          },
+          {
+            "din_number": "09001691",
+            "director_name": "ROHAN VERMA",
+            "start_date": "2010-05-15",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          }
+        ],
+        "charges": [
+          {
+            "assets_under_charge": " Book debts",
+            "charge_amount": "25000000",
+            "date_of_creation": "2022-04-12",
+            "date_of_modification": "1800-01-01",
+            "status": "CLOSED"
+          }
+        ]
+      }
+    },
+    "status_code": 200,
+    "success": true,
+    "message": null,
+    "message_code": "success"
+  },
+  {
+    "data": {
+      "client_id": "company_mock_170",
+      "company_id": "U17021MH2023PLC223290",
+      "company_type": "Company",
+      "company_name": "FUSION PACKAGING LIMITED",
+      "details": {
+        "company_info": {
+          "cin": "U17021MH2023PLC223290",
+          "gstin": "27XBBCG3180L1Z2",
+          "pan": "XBBCG3180L",
+          "roc_code": "RoC-Pune",
+          "registration_number": "223290",
+          "company_category": "Company limited by Shares",
+          "class_of_company": "Public",
+          "company_sub_category": "Non-govt company",
+          "authorized_capital": "1000000",
+          "paid_up_capital": "2500000",
+          "number_of_members": "0",
+          "date_of_incorporation": "2023-04-13",
+          "registered_address": "23, MG Road, Pune Maharashtra MH 410577 IN",
+          "address_other_than_ro": "-",
+          "email_id": "fusionpackaginglimited@example.com",
+          "listed_status": "Listed",
+          "active_compliance": null,
+          "suspended_at_stock_exchange": "-",
+          "last_agm_date": "2025-09-15",
+          "last_bs_date": "2025-03-31",
+          "company_status": "Active",
+          "status_under_cirp": null
+        },
+        "directors": [
+          {
+            "din_number": "09001700",
+            "director_name": "DEEPA VERMA",
+            "start_date": "2011-06-16",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          },
+          {
+            "din_number": "09001701",
+            "director_name": "MANOJ PATEL",
+            "start_date": "2017-01-17",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          },
+          {
+            "din_number": "09001702",
+            "director_name": "ARJUN PATEL",
+            "start_date": "2022-07-10",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          }
+        ],
+        "charges": [
+          {
+            "assets_under_charge": " Book debts",
+            "charge_amount": "5000000",
+            "date_of_creation": "2022-04-12",
+            "date_of_modification": "1800-01-01",
+            "status": "CLOSED"
+          }
+        ]
+      }
+    },
+    "status_code": 200,
+    "success": true,
+    "message": null,
+    "message_code": "success"
+  },
+  {
+    "data": {
+      "client_id": "company_mock_171",
+      "company_id": "U68100WB2006PTC223427",
+      "company_type": "Company",
+      "company_name": "KRISHNA REALTY PRIVATE LIMITED",
+      "details": {
+        "company_info": {
+          "cin": "U68100WB2006PTC223427",
+          "gstin": "19RPTCZ1339W2Z5",
+          "pan": "RPTCZ1339W",
+          "roc_code": "RoC-Kolkata",
+          "registration_number": "223427",
+          "company_category": "Company limited by Shares",
+          "class_of_company": "Private",
+          "company_sub_category": "Non-govt company",
+          "authorized_capital": "50000000",
+          "paid_up_capital": "25000000",
+          "number_of_members": "0",
+          "date_of_incorporation": "2006-04-14",
+          "registered_address": "307, MG Road, Kolkata West Bengal WB 484612 IN",
+          "address_other_than_ro": "-",
+          "email_id": "krishnarealtyprivatelimited@example.com",
+          "listed_status": "Unlisted",
+          "active_compliance": null,
+          "suspended_at_stock_exchange": "-",
+          "last_agm_date": "2025-09-15",
+          "last_bs_date": "2025-03-31",
+          "company_status": "Active",
+          "status_under_cirp": null
+        },
+        "directors": [
+          {
+            "din_number": "09001710",
+            "director_name": "PRIYA KHAN",
+            "start_date": "2011-07-16",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          },
+          {
+            "din_number": "09001711",
+            "director_name": "ARJUN MEHTA",
+            "start_date": "2014-04-10",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          }
+        ],
+        "charges": [
+          {
+            "assets_under_charge": " Book debts",
+            "charge_amount": "5000000",
+            "date_of_creation": "2022-04-12",
+            "date_of_modification": "1800-01-01",
+            "status": "OPEN"
+          }
+        ]
+      }
+    },
+    "status_code": 200,
+    "success": true,
+    "message": null,
+    "message_code": "success"
+  },
+  {
+    "data": {
+      "client_id": "company_mock_172",
+      "company_id": "L23959RJ2004PLC223564",
+      "company_type": "Company",
+      "company_name": "UTKARSH CEMENT INDUSTRIES LIMITED",
+      "details": {
+        "company_info": {
+          "cin": "L23959RJ2004PLC223564",
+          "gstin": "08BVRCN4036I1Z3",
+          "pan": "BVRCN4036I",
+          "roc_code": "RoC-Jaipur",
+          "registration_number": "223564",
+          "company_category": "Company limited by Shares",
+          "class_of_company": "Public",
+          "company_sub_category": "Non-govt company",
+          "authorized_capital": "100000000",
+          "paid_up_capital": "2500000",
+          "number_of_members": "0",
+          "date_of_incorporation": "2004-08-10",
+          "registered_address": "211, MG Road, Jaipur Rajasthan RJ 428233 IN",
+          "address_other_than_ro": "-",
+          "email_id": "utkarshcementindustrieslimited@example.com",
+          "listed_status": "Listed",
+          "active_compliance": null,
+          "suspended_at_stock_exchange": "-",
+          "last_agm_date": "2025-09-15",
+          "last_bs_date": "2025-03-31",
+          "company_status": "Active",
+          "status_under_cirp": null
+        },
+        "directors": [
+          {
+            "din_number": "09001720",
+            "director_name": "VIKRAM PATEL",
+            "start_date": "2018-05-16",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          },
+          {
+            "din_number": "09001721",
+            "director_name": "ARJUN SINGH",
+            "start_date": "2010-07-10",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          }
+        ],
+        "charges": [
+          {
+            "assets_under_charge": " Book debts",
+            "charge_amount": "100000000",
+            "date_of_creation": "2022-04-12",
+            "date_of_modification": "1800-01-01",
+            "status": "OPEN"
+          }
+        ]
+      }
+    },
+    "status_code": 200,
+    "success": true,
+    "message": null,
+    "message_code": "success"
+  },
+  {
+    "data": {
+      "client_id": "company_mock_173",
+      "company_id": "U49231UP2018PTC223701",
+      "company_type": "Company",
+      "company_name": "GAURAV FREIGHT CARRIERS PRIVATE LIMITED",
+      "details": {
+        "company_info": {
+          "cin": "U49231UP2018PTC223701",
+          "gstin": "09IFGCQ3417B1Z3",
+          "pan": "IFGCQ3417B",
+          "roc_code": "RoC-Lucknow",
+          "registration_number": "223701",
+          "company_category": "Company limited by Shares",
+          "class_of_company": "Private",
+          "company_sub_category": "Non-govt company",
+          "authorized_capital": "10000000",
+          "paid_up_capital": "25000000",
+          "number_of_members": "0",
+          "date_of_incorporation": "2018-07-18",
+          "registered_address": "383, MG Road, Lucknow Uttar Pradesh UP 449737 IN",
+          "address_other_than_ro": "-",
+          "email_id": "gauravfreightcarriersprivateli@example.com",
+          "listed_status": "Unlisted",
+          "active_compliance": null,
+          "suspended_at_stock_exchange": "-",
+          "last_agm_date": "2025-09-15",
+          "last_bs_date": "2025-03-31",
+          "company_status": "Active",
+          "status_under_cirp": null
+        },
+        "directors": [
+          {
+            "din_number": "09001730",
+            "director_name": "SURESH PATEL",
+            "start_date": "2023-05-16",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          },
+          {
+            "din_number": "09001731",
+            "director_name": "MEERA KHAN",
+            "start_date": "2019-03-13",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          },
+          {
+            "din_number": "09001732",
+            "director_name": "ISHA BOSE",
+            "start_date": "2019-05-12",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          }
+        ],
+        "charges": [
+          {
+            "assets_under_charge": " Book debts",
+            "charge_amount": "100000000",
+            "date_of_creation": "2022-04-12",
+            "date_of_modification": "1800-01-01",
+            "status": "CLOSED"
+          }
+        ]
+      }
+    },
+    "status_code": 200,
+    "success": true,
+    "message": null,
+    "message_code": "success"
+  },
+  {
+    "data": {
+      "client_id": "company_mock_174",
+      "company_id": "U49231TN2014PLC223838",
+      "company_type": "Company",
+      "company_name": "ZEPHYR FREIGHT CARRIERS LIMITED",
+      "details": {
+        "company_info": {
+          "cin": "U49231TN2014PLC223838",
+          "gstin": "33YLYCF7560G1Z5",
+          "pan": "YLYCF7560G",
+          "roc_code": "RoC-Chennai",
+          "registration_number": "223838",
+          "company_category": "Company limited by Shares",
+          "class_of_company": "Public",
+          "company_sub_category": "Non-govt company",
+          "authorized_capital": "5000000",
+          "paid_up_capital": "50000000",
+          "number_of_members": "0",
+          "date_of_incorporation": "2014-06-15",
+          "registered_address": "188, MG Road, Chennai Tamil Nadu TN 401948 IN",
+          "address_other_than_ro": "-",
+          "email_id": "zephyrfreightcarrierslimited@example.com",
+          "listed_status": "Listed",
+          "active_compliance": null,
+          "suspended_at_stock_exchange": "-",
+          "last_agm_date": "2025-09-15",
+          "last_bs_date": "2025-03-31",
+          "company_status": "Active",
+          "status_under_cirp": null
+        },
+        "directors": [
+          {
+            "din_number": "09001740",
+            "director_name": "SURESH JOSHI",
+            "start_date": "2018-04-11",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          },
+          {
+            "din_number": "09001741",
+            "director_name": "SURESH KHAN",
+            "start_date": "2013-09-11",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          }
+        ],
+        "charges": [
+          {
+            "assets_under_charge": " Book debts",
+            "charge_amount": "25000000",
+            "date_of_creation": "2022-04-12",
+            "date_of_modification": "1800-01-01",
+            "status": "CLOSED"
+          }
+        ]
+      }
+    },
+    "status_code": 200,
+    "success": true,
+    "message": null,
+    "message_code": "success"
+  },
+  {
+    "data": {
+      "client_id": "company_mock_175",
+      "company_id": "U47190DL1994PLC223975",
+      "company_type": "Company",
+      "company_name": "NEELAM RETAIL VENTURES LIMITED",
+      "details": {
+        "company_info": {
+          "cin": "U47190DL1994PLC223975",
+          "gstin": "07SFGCM3458B1Z3",
+          "pan": "SFGCM3458B",
+          "roc_code": "RoC-New Delhi",
+          "registration_number": "223975",
+          "company_category": "Company limited by Shares",
+          "class_of_company": "Public",
+          "company_sub_category": "Non-govt company",
+          "authorized_capital": "50000000",
+          "paid_up_capital": "25000000",
+          "number_of_members": "0",
+          "date_of_incorporation": "1994-03-10",
+          "registered_address": "256, MG Road, New Delhi Delhi DL 433436 IN",
+          "address_other_than_ro": "-",
+          "email_id": "neelamretailventureslimited@example.com",
+          "listed_status": "Listed",
+          "active_compliance": null,
+          "suspended_at_stock_exchange": "-",
+          "last_agm_date": "2025-09-15",
+          "last_bs_date": "2025-03-31",
+          "company_status": "Active",
+          "status_under_cirp": null
+        },
+        "directors": [
+          {
+            "din_number": "09001750",
+            "director_name": "ARJUN VERMA",
+            "start_date": "2016-02-15",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          },
+          {
+            "din_number": "09001751",
+            "director_name": "MANOJ GUPTA",
+            "start_date": "2013-08-11",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          }
+        ],
+        "charges": [
+          {
+            "assets_under_charge": " Book debts",
+            "charge_amount": "5000000",
+            "date_of_creation": "2022-04-12",
+            "date_of_modification": "1800-01-01",
+            "status": "OPEN"
+          }
+        ]
+      }
+    },
+    "status_code": 200,
+    "success": true,
+    "message": null,
+    "message_code": "success"
+  },
+  {
+    "data": {
+      "client_id": "company_mock_176",
+      "company_id": "U21001MH2008PTC224112",
+      "company_type": "Company",
+      "company_name": "NEELAM PHARMA LABS PRIVATE LIMITED",
+      "details": {
+        "company_info": {
+          "cin": "U21001MH2008PTC224112",
+          "gstin": "27TANCJ3210B1ZM",
+          "pan": "TANCJ3210B",
+          "roc_code": "RoC-Pune",
+          "registration_number": "224112",
+          "company_category": "Company limited by Shares",
+          "class_of_company": "Private",
+          "company_sub_category": "Non-govt company",
+          "authorized_capital": "50000000",
+          "paid_up_capital": "5000000",
+          "number_of_members": "0",
+          "date_of_incorporation": "2008-07-10",
+          "registered_address": "231, MG Road, Pune Maharashtra MH 444654 IN",
+          "address_other_than_ro": "-",
+          "email_id": "neelampharmalabsprivatelimited@example.com",
+          "listed_status": "Unlisted",
+          "active_compliance": null,
+          "suspended_at_stock_exchange": "-",
+          "last_agm_date": "2025-09-15",
+          "last_bs_date": "2025-03-31",
+          "company_status": "Active",
+          "status_under_cirp": null
+        },
+        "directors": [
+          {
+            "din_number": "09001760",
+            "director_name": "RAHUL BOSE",
+            "start_date": "2018-01-15",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          },
+          {
+            "din_number": "09001761",
+            "director_name": "MANOJ KHAN",
+            "start_date": "2020-03-13",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          }
+        ],
+        "charges": [
+          {
+            "assets_under_charge": " Book debts",
+            "charge_amount": "5000000",
+            "date_of_creation": "2022-04-12",
+            "date_of_modification": "1800-01-01",
+            "status": "CLOSED"
+          }
+        ]
+      }
+    },
+    "status_code": 200,
+    "success": true,
+    "message": null,
+    "message_code": "success"
+  },
+  {
+    "data": {
+      "client_id": "company_mock_177",
+      "company_id": "L62011KA1991PLC224249",
+      "company_type": "Company",
+      "company_name": "VERTEX SOFTWARE SOLUTIONS LIMITED",
+      "details": {
+        "company_info": {
+          "cin": "L62011KA1991PLC224249",
+          "gstin": "29NYPCU1746E1ZK",
+          "pan": "NYPCU1746E",
+          "roc_code": "RoC-Bengaluru",
+          "registration_number": "224249",
+          "company_category": "Company limited by Shares",
+          "class_of_company": "Public",
+          "company_sub_category": "Non-govt company",
+          "authorized_capital": "50000000",
+          "paid_up_capital": "5000000",
+          "number_of_members": "0",
+          "date_of_incorporation": "1991-07-15",
+          "registered_address": "312, MG Road, Bengaluru Karnataka KA 485932 IN",
+          "address_other_than_ro": "-",
+          "email_id": "vertexsoftwaresolutionslimited@example.com",
+          "listed_status": "Listed",
+          "active_compliance": null,
+          "suspended_at_stock_exchange": "-",
+          "last_agm_date": "2025-09-15",
+          "last_bs_date": "2025-03-31",
+          "company_status": "Active",
+          "status_under_cirp": null
+        },
+        "directors": [
+          {
+            "din_number": "09001770",
+            "director_name": "ROHAN REDDY",
+            "start_date": "2022-02-16",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          },
+          {
+            "din_number": "09001771",
+            "director_name": "DEEPA JOSHI",
+            "start_date": "2014-09-11",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          },
+          {
+            "din_number": "09001772",
+            "director_name": "MEERA PATEL",
+            "start_date": "2016-03-15",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          }
+        ],
+        "charges": [
+          {
+            "assets_under_charge": " Book debts",
+            "charge_amount": "25000000",
+            "date_of_creation": "2022-04-12",
+            "date_of_modification": "1800-01-01",
+            "status": "CLOSED"
+          }
+        ]
+      }
+    },
+    "status_code": 200,
+    "success": true,
+    "message": null,
+    "message_code": "success"
+  },
+  {
+    "data": {
+      "client_id": "company_mock_178",
+      "company_id": "L55101TG2011PLC224386",
+      "company_type": "Company",
+      "company_name": "ANAND HOSPITALITY LIMITED",
+      "details": {
+        "company_info": {
+          "cin": "L55101TG2011PLC224386",
+          "gstin": "36YRECC0861P1Z9",
+          "pan": "YRECC0861P",
+          "roc_code": "RoC-Hyderabad",
+          "registration_number": "224386",
+          "company_category": "Company limited by Shares",
+          "class_of_company": "Public",
+          "company_sub_category": "Non-govt company",
+          "authorized_capital": "50000000",
+          "paid_up_capital": "5000000",
+          "number_of_members": "0",
+          "date_of_incorporation": "2011-01-17",
+          "registered_address": "395, MG Road, Hyderabad Telangana TG 439112 IN",
+          "address_other_than_ro": "-",
+          "email_id": "anandhospitalitylimited@example.com",
+          "listed_status": "Listed",
+          "active_compliance": null,
+          "suspended_at_stock_exchange": "-",
+          "last_agm_date": "2025-09-15",
+          "last_bs_date": "2025-03-31",
+          "company_status": "Active",
+          "status_under_cirp": null
+        },
+        "directors": [
+          {
+            "din_number": "09001780",
+            "director_name": "ROHAN NAIR",
+            "start_date": "2023-01-16",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          },
+          {
+            "din_number": "09001781",
+            "director_name": "MEERA SHARMA",
+            "start_date": "2021-08-10",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          }
+        ],
+        "charges": [
+          {
+            "assets_under_charge": " Book debts",
+            "charge_amount": "100000000",
+            "date_of_creation": "2022-04-12",
+            "date_of_modification": "1800-01-01",
+            "status": "OPEN"
+          }
+        ]
+      }
+    },
+    "status_code": 200,
+    "success": true,
+    "message": null,
+    "message_code": "success"
+  },
+  {
+    "data": {
+      "client_id": "company_mock_179",
+      "company_id": "U27106HR2012PLC224523",
+      "company_type": "Company",
+      "company_name": "ANAND STEEL WORKS LIMITED",
+      "details": {
+        "company_info": {
+          "cin": "U27106HR2012PLC224523",
+          "gstin": "06PHMCE8711S1Z5",
+          "pan": "PHMCE8711S",
+          "roc_code": "RoC-Gurugram",
+          "registration_number": "224523",
+          "company_category": "Company limited by Shares",
+          "class_of_company": "Public",
+          "company_sub_category": "Non-govt company",
+          "authorized_capital": "5000000",
+          "paid_up_capital": "25000000",
+          "number_of_members": "0",
+          "date_of_incorporation": "2012-03-17",
+          "registered_address": "379, MG Road, Gurugram Haryana HR 477123 IN",
+          "address_other_than_ro": "-",
+          "email_id": "anandsteelworkslimited@example.com",
+          "listed_status": "Listed",
+          "active_compliance": null,
+          "suspended_at_stock_exchange": "-",
+          "last_agm_date": "2025-09-15",
+          "last_bs_date": "2025-03-31",
+          "company_status": "Active",
+          "status_under_cirp": null
+        },
+        "directors": [
+          {
+            "din_number": "09001790",
+            "director_name": "DEEPA VERMA",
+            "start_date": "2018-09-15",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          },
+          {
+            "din_number": "09001791",
+            "director_name": "VIKRAM SINGH",
+            "start_date": "2012-03-16",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          },
+          {
+            "din_number": "09001792",
+            "director_name": "RAHUL GUPTA",
+            "start_date": "2014-05-16",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          }
+        ],
+        "charges": [
+          {
+            "assets_under_charge": " Book debts",
+            "charge_amount": "100000000",
+            "date_of_creation": "2022-04-12",
+            "date_of_modification": "1800-01-01",
+            "status": "CLOSED"
+          }
+        ]
+      }
+    },
+    "status_code": 200,
+    "success": true,
+    "message": null,
+    "message_code": "success"
+  },
+  {
+    "data": {
+      "client_id": "company_mock_180",
+      "company_id": "U68100TG1995PTC224660",
+      "company_type": "Company",
+      "company_name": "ELITE REALTY PRIVATE LIMITED",
+      "details": {
+        "company_info": {
+          "cin": "U68100TG1995PTC224660",
+          "gstin": "36AZACK7242P1ZA",
+          "pan": "AZACK7242P",
+          "roc_code": "RoC-Hyderabad",
+          "registration_number": "224660",
+          "company_category": "Company limited by Shares",
+          "class_of_company": "Private",
+          "company_sub_category": "Non-govt company",
+          "authorized_capital": "10000000",
+          "paid_up_capital": "5000000",
+          "number_of_members": "0",
+          "date_of_incorporation": "1995-02-14",
+          "registered_address": "209, MG Road, Hyderabad Telangana TG 466090 IN",
+          "address_other_than_ro": "-",
+          "email_id": "eliterealtyprivatelimited@example.com",
+          "listed_status": "Unlisted",
+          "active_compliance": null,
+          "suspended_at_stock_exchange": "-",
+          "last_agm_date": "2025-09-15",
+          "last_bs_date": "2025-03-31",
+          "company_status": "Active",
+          "status_under_cirp": null
+        },
+        "directors": [
+          {
+            "din_number": "09001800",
+            "director_name": "MEERA IYER",
+            "start_date": "2011-04-12",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          },
+          {
+            "din_number": "09001801",
+            "director_name": "PRIYA VERMA",
+            "start_date": "2017-04-18",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          },
+          {
+            "din_number": "09001802",
+            "director_name": "MEERA MEHTA",
+            "start_date": "2022-06-15",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          }
+        ],
+        "charges": [
+          {
+            "assets_under_charge": " Book debts",
+            "charge_amount": "5000000",
+            "date_of_creation": "2022-04-12",
+            "date_of_modification": "1800-01-01",
+            "status": "OPEN"
+          }
+        ]
+      }
+    },
+    "status_code": 200,
+    "success": true,
+    "message": null,
+    "message_code": "success"
+  },
+  {
+    "data": {
+      "client_id": "company_mock_181",
+      "company_id": "U62011GJ2018PLC224797",
+      "company_type": "Company",
+      "company_name": "GAURAV SOFTWARE SOLUTIONS LIMITED",
+      "details": {
+        "company_info": {
+          "cin": "U62011GJ2018PLC224797",
+          "gstin": "24AFCCN7410S1Z5",
+          "pan": "AFCCN7410S",
+          "roc_code": "RoC-Ahmedabad",
+          "registration_number": "224797",
+          "company_category": "Company limited by Shares",
+          "class_of_company": "Public",
+          "company_sub_category": "Non-govt company",
+          "authorized_capital": "1000000",
+          "paid_up_capital": "2500000",
+          "number_of_members": "0",
+          "date_of_incorporation": "2018-09-16",
+          "registered_address": "101, MG Road, Ahmedabad Gujarat GJ 414272 IN",
+          "address_other_than_ro": "-",
+          "email_id": "gauravsoftwaresolutionslimited@example.com",
+          "listed_status": "Listed",
+          "active_compliance": null,
+          "suspended_at_stock_exchange": "-",
+          "last_agm_date": "2025-09-15",
+          "last_bs_date": "2025-03-31",
+          "company_status": "Active",
+          "status_under_cirp": null
+        },
+        "directors": [
+          {
+            "din_number": "09001810",
+            "director_name": "RAHUL GUPTA",
+            "start_date": "2017-07-17",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          },
+          {
+            "din_number": "09001811",
+            "director_name": "ARJUN REDDY",
+            "start_date": "2017-09-16",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          },
+          {
+            "din_number": "09001812",
+            "director_name": "VIKRAM IYER",
+            "start_date": "2016-02-13",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          }
+        ],
+        "charges": [
+          {
+            "assets_under_charge": " Book debts",
+            "charge_amount": "5000000",
+            "date_of_creation": "2022-04-12",
+            "date_of_modification": "1800-01-01",
+            "status": "CLOSED"
+          }
+        ]
+      }
+    },
+    "status_code": 200,
+    "success": true,
+    "message": null,
+    "message_code": "success"
+  },
+  {
+    "data": {
+      "client_id": "company_mock_182",
+      "company_id": "U68100MP2020PTC224934",
+      "company_type": "Company",
+      "company_name": "GAURAV REALTY PRIVATE LIMITED",
+      "details": {
+        "company_info": {
+          "cin": "U68100MP2020PTC224934",
+          "gstin": "23IJECH9627G1Z3",
+          "pan": "IJECH9627G",
+          "roc_code": "RoC-Indore",
+          "registration_number": "224934",
+          "company_category": "Company limited by Shares",
+          "class_of_company": "Private",
+          "company_sub_category": "Non-govt company",
+          "authorized_capital": "50000000",
+          "paid_up_capital": "50000000",
+          "number_of_members": "0",
+          "date_of_incorporation": "2020-06-15",
+          "registered_address": "276, MG Road, Indore Madhya Pradesh MP 467871 IN",
+          "address_other_than_ro": "-",
+          "email_id": "gauravrealtyprivatelimited@example.com",
+          "listed_status": "Unlisted",
+          "active_compliance": null,
+          "suspended_at_stock_exchange": "-",
+          "last_agm_date": "2025-09-15",
+          "last_bs_date": "2025-03-31",
+          "company_status": "Active",
+          "status_under_cirp": null
+        },
+        "directors": [
+          {
+            "din_number": "09001820",
+            "director_name": "PRIYA BOSE",
+            "start_date": "2019-09-10",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          },
+          {
+            "din_number": "09001821",
+            "director_name": "DEEPA REDDY",
+            "start_date": "2022-03-14",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          },
+          {
+            "din_number": "09001822",
+            "director_name": "ISHA SHARMA",
+            "start_date": "2018-07-10",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          }
+        ],
+        "charges": [
+          {
+            "assets_under_charge": " Book debts",
+            "charge_amount": "100000000",
+            "date_of_creation": "2022-04-12",
+            "date_of_modification": "1800-01-01",
+            "status": "OPEN"
+          }
+        ]
+      }
+    },
+    "status_code": 200,
+    "success": true,
+    "message": null,
+    "message_code": "success"
+  },
+  {
+    "data": {
+      "client_id": "company_mock_183",
+      "company_id": "U35105MH2004PTC225071",
+      "company_type": "Company",
+      "company_name": "KRISHNA SOLAR POWER PRIVATE LIMITED",
+      "details": {
+        "company_info": {
+          "cin": "U35105MH2004PTC225071",
+          "gstin": "27FBPCR7750D1ZK",
+          "pan": "FBPCR7750D",
+          "roc_code": "RoC-Pune",
+          "registration_number": "225071",
+          "company_category": "Company limited by Shares",
+          "class_of_company": "Private",
+          "company_sub_category": "Non-govt company",
+          "authorized_capital": "100000000",
+          "paid_up_capital": "50000000",
+          "number_of_members": "0",
+          "date_of_incorporation": "2004-05-14",
+          "registered_address": "247, MG Road, Pune Maharashtra MH 435440 IN",
+          "address_other_than_ro": "-",
+          "email_id": "krishnasolarpowerprivatelimite@example.com",
+          "listed_status": "Unlisted",
+          "active_compliance": null,
+          "suspended_at_stock_exchange": "-",
+          "last_agm_date": "2025-09-15",
+          "last_bs_date": "2025-03-31",
+          "company_status": "Active",
+          "status_under_cirp": null
+        },
+        "directors": [
+          {
+            "din_number": "09001830",
+            "director_name": "ARJUN REDDY",
+            "start_date": "2023-06-12",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          },
+          {
+            "din_number": "09001831",
+            "director_name": "ARJUN SINGH",
+            "start_date": "2023-04-12",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          }
+        ],
+        "charges": [
+          {
+            "assets_under_charge": " Book debts",
+            "charge_amount": "5000000",
+            "date_of_creation": "2022-04-12",
+            "date_of_modification": "1800-01-01",
+            "status": "OPEN"
+          }
+        ]
+      }
+    },
+    "status_code": 200,
+    "success": true,
+    "message": null,
+    "message_code": "success"
+  },
+  {
+    "data": {
+      "client_id": "company_mock_184",
+      "company_id": "U35105HR2021PTC225208",
+      "company_type": "Company",
+      "company_name": "PRIME SOLAR POWER PRIVATE LIMITED",
+      "details": {
+        "company_info": {
+          "cin": "U35105HR2021PTC225208",
+          "gstin": "06CZCCG9566Q2ZK",
+          "pan": "CZCCG9566Q",
+          "roc_code": "RoC-Gurugram",
+          "registration_number": "225208",
+          "company_category": "Company limited by Shares",
+          "class_of_company": "Private",
+          "company_sub_category": "Non-govt company",
+          "authorized_capital": "100000000",
+          "paid_up_capital": "2500000",
+          "number_of_members": "0",
+          "date_of_incorporation": "2021-04-11",
+          "registered_address": "152, MG Road, Gurugram Haryana HR 445085 IN",
+          "address_other_than_ro": "-",
+          "email_id": "primesolarpowerprivatelimited@example.com",
+          "listed_status": "Unlisted",
+          "active_compliance": null,
+          "suspended_at_stock_exchange": "-",
+          "last_agm_date": "2025-09-15",
+          "last_bs_date": "2025-03-31",
+          "company_status": "Active",
+          "status_under_cirp": null
+        },
+        "directors": [
+          {
+            "din_number": "09001840",
+            "director_name": "MEERA PATEL",
+            "start_date": "2018-03-10",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          },
+          {
+            "din_number": "09001841",
+            "director_name": "PRIYA VERMA",
+            "start_date": "2023-01-15",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          }
+        ],
+        "charges": [
+          {
+            "assets_under_charge": " Book debts",
+            "charge_amount": "25000000",
+            "date_of_creation": "2022-04-12",
+            "date_of_modification": "1800-01-01",
+            "status": "OPEN"
+          }
+        ]
+      }
+    },
+    "status_code": 200,
+    "success": true,
+    "message": null,
+    "message_code": "success"
+  },
+  {
+    "data": {
+      "client_id": "company_mock_185",
+      "company_id": "U27106BR2002PTC225345",
+      "company_type": "Company",
+      "company_name": "SIDDHI STEEL WORKS PRIVATE LIMITED",
+      "details": {
+        "company_info": {
+          "cin": "U27106BR2002PTC225345",
+          "gstin": "10SJRCV1537X1Z3",
+          "pan": "SJRCV1537X",
+          "roc_code": "RoC-Patna",
+          "registration_number": "225345",
+          "company_category": "Company limited by Shares",
+          "class_of_company": "Private",
+          "company_sub_category": "Non-govt company",
+          "authorized_capital": "50000000",
+          "paid_up_capital": "5000000",
+          "number_of_members": "0",
+          "date_of_incorporation": "2002-05-11",
+          "registered_address": "36, MG Road, Patna Bihar BR 468566 IN",
+          "address_other_than_ro": "-",
+          "email_id": "siddhisteelworksprivatelimited@example.com",
+          "listed_status": "Unlisted",
+          "active_compliance": null,
+          "suspended_at_stock_exchange": "-",
+          "last_agm_date": "2025-09-15",
+          "last_bs_date": "2025-03-31",
+          "company_status": "Active",
+          "status_under_cirp": null
+        },
+        "directors": [
+          {
+            "din_number": "09001850",
+            "director_name": "SURESH SHARMA",
+            "start_date": "2014-02-17",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          },
+          {
+            "din_number": "09001851",
+            "director_name": "KAVITA REDDY",
+            "start_date": "2012-09-15",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          },
+          {
+            "din_number": "09001852",
+            "director_name": "ARJUN SINGH",
+            "start_date": "2013-09-11",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          }
+        ],
+        "charges": [
+          {
+            "assets_under_charge": " Book debts",
+            "charge_amount": "100000000",
+            "date_of_creation": "2022-04-12",
+            "date_of_modification": "1800-01-01",
+            "status": "OPEN"
+          }
+        ]
+      }
+    },
+    "status_code": 200,
+    "success": true,
+    "message": null,
+    "message_code": "success"
+  },
+  {
+    "data": {
+      "client_id": "company_mock_186",
+      "company_id": "U55101PB2006PLC225482",
+      "company_type": "Company",
+      "company_name": "MAHALAXMI HOSPITALITY LIMITED",
+      "details": {
+        "company_info": {
+          "cin": "U55101PB2006PLC225482",
+          "gstin": "03KBGCU7573D2Z9",
+          "pan": "KBGCU7573D",
+          "roc_code": "RoC-Ludhiana",
+          "registration_number": "225482",
+          "company_category": "Company limited by Shares",
+          "class_of_company": "Public",
+          "company_sub_category": "Non-govt company",
+          "authorized_capital": "50000000",
+          "paid_up_capital": "50000000",
+          "number_of_members": "0",
+          "date_of_incorporation": "2006-05-18",
+          "registered_address": "170, MG Road, Ludhiana Punjab PB 475688 IN",
+          "address_other_than_ro": "-",
+          "email_id": "mahalaxmihospitalitylimited@example.com",
+          "listed_status": "Listed",
+          "active_compliance": null,
+          "suspended_at_stock_exchange": "-",
+          "last_agm_date": "2025-09-15",
+          "last_bs_date": "2025-03-31",
+          "company_status": "Active",
+          "status_under_cirp": null
+        },
+        "directors": [
+          {
+            "din_number": "09001860",
+            "director_name": "DEEPA MEHTA",
+            "start_date": "2018-04-17",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          },
+          {
+            "din_number": "09001861",
+            "director_name": "MEERA REDDY",
+            "start_date": "2018-07-12",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          }
+        ],
+        "charges": [
+          {
+            "assets_under_charge": " Book debts",
+            "charge_amount": "100000000",
+            "date_of_creation": "2022-04-12",
+            "date_of_modification": "1800-01-01",
+            "status": "CLOSED"
+          }
+        ]
+      }
+    },
+    "status_code": 200,
+    "success": true,
+    "message": null,
+    "message_code": "success"
+  },
+  {
+    "data": {
+      "client_id": "company_mock_187",
+      "company_id": "U21001UP2017PTC225619",
+      "company_type": "Company",
+      "company_name": "LUMINA PHARMA LABS PRIVATE LIMITED",
+      "details": {
+        "company_info": {
+          "cin": "U21001UP2017PTC225619",
+          "gstin": "09CHPCA6197F1ZK",
+          "pan": "CHPCA6197F",
+          "roc_code": "RoC-Lucknow",
+          "registration_number": "225619",
+          "company_category": "Company limited by Shares",
+          "class_of_company": "Private",
+          "company_sub_category": "Non-govt company",
+          "authorized_capital": "10000000",
+          "paid_up_capital": "5000000",
+          "number_of_members": "0",
+          "date_of_incorporation": "2017-08-12",
+          "registered_address": "199, MG Road, Lucknow Uttar Pradesh UP 488389 IN",
+          "address_other_than_ro": "-",
+          "email_id": "luminapharmalabsprivatelimited@example.com",
+          "listed_status": "Unlisted",
+          "active_compliance": null,
+          "suspended_at_stock_exchange": "-",
+          "last_agm_date": "2025-09-15",
+          "last_bs_date": "2025-03-31",
+          "company_status": "Active",
+          "status_under_cirp": null
+        },
+        "directors": [
+          {
+            "din_number": "09001870",
+            "director_name": "NEHA BOSE",
+            "start_date": "2018-06-16",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          },
+          {
+            "din_number": "09001871",
+            "director_name": "NEHA KHAN",
+            "start_date": "2013-03-17",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          }
+        ],
+        "charges": [
+          {
+            "assets_under_charge": " Book debts",
+            "charge_amount": "100000000",
+            "date_of_creation": "2022-04-12",
+            "date_of_modification": "1800-01-01",
+            "status": "CLOSED"
+          }
+        ]
+      }
+    },
+    "status_code": 200,
+    "success": true,
+    "message": null,
+    "message_code": "success"
+  },
+  {
+    "data": {
+      "client_id": "company_mock_188",
+      "company_id": "U27106TN2022PTC225756",
+      "company_type": "Company",
+      "company_name": "GAURAV STEEL WORKS PRIVATE LIMITED",
+      "details": {
+        "company_info": {
+          "cin": "U27106TN2022PTC225756",
+          "gstin": "33HRTCP1256I2Z2",
+          "pan": "HRTCP1256I",
+          "roc_code": "RoC-Chennai",
+          "registration_number": "225756",
+          "company_category": "Company limited by Shares",
+          "class_of_company": "Private",
+          "company_sub_category": "Non-govt company",
+          "authorized_capital": "100000000",
+          "paid_up_capital": "2500000",
+          "number_of_members": "0",
+          "date_of_incorporation": "2022-01-17",
+          "registered_address": "63, MG Road, Chennai Tamil Nadu TN 487022 IN",
+          "address_other_than_ro": "-",
+          "email_id": "gauravsteelworksprivatelimited@example.com",
+          "listed_status": "Unlisted",
+          "active_compliance": null,
+          "suspended_at_stock_exchange": "-",
+          "last_agm_date": "2025-09-15",
+          "last_bs_date": "2025-03-31",
+          "company_status": "Active",
+          "status_under_cirp": null
+        },
+        "directors": [
+          {
+            "din_number": "09001880",
+            "director_name": "MEERA GUPTA",
+            "start_date": "2015-08-15",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          },
+          {
+            "din_number": "09001881",
+            "director_name": "MANOJ NAIR",
+            "start_date": "2019-08-11",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          }
+        ],
+        "charges": [
+          {
+            "assets_under_charge": " Book debts",
+            "charge_amount": "100000000",
+            "date_of_creation": "2022-04-12",
+            "date_of_modification": "1800-01-01",
+            "status": "CLOSED"
+          }
+        ]
+      }
+    },
+    "status_code": 200,
+    "success": true,
+    "message": null,
+    "message_code": "success"
+  },
+  {
+    "data": {
+      "client_id": "company_mock_189",
+      "company_id": "U47190TN2015PTC225893",
+      "company_type": "Company",
+      "company_name": "JANAK RETAIL VENTURES PRIVATE LIMITED",
+      "details": {
+        "company_info": {
+          "cin": "U47190TN2015PTC225893",
+          "gstin": "33GGDCX4613H1ZA",
+          "pan": "GGDCX4613H",
+          "roc_code": "RoC-Chennai",
+          "registration_number": "225893",
+          "company_category": "Company limited by Shares",
+          "class_of_company": "Private",
+          "company_sub_category": "Non-govt company",
+          "authorized_capital": "1000000",
+          "paid_up_capital": "50000000",
+          "number_of_members": "0",
+          "date_of_incorporation": "2015-08-18",
+          "registered_address": "260, MG Road, Chennai Tamil Nadu TN 436266 IN",
+          "address_other_than_ro": "-",
+          "email_id": "janakretailventuresprivatelimi@example.com",
+          "listed_status": "Unlisted",
+          "active_compliance": null,
+          "suspended_at_stock_exchange": "-",
+          "last_agm_date": "2025-09-15",
+          "last_bs_date": "2025-03-31",
+          "company_status": "Active",
+          "status_under_cirp": null
+        },
+        "directors": [
+          {
+            "din_number": "09001890",
+            "director_name": "KAVITA SINGH",
+            "start_date": "2015-03-16",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          },
+          {
+            "din_number": "09001891",
+            "director_name": "PRIYA SHARMA",
+            "start_date": "2016-09-13",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          },
+          {
+            "din_number": "09001892",
+            "director_name": "SURESH GUPTA",
+            "start_date": "2022-04-13",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          }
+        ],
+        "charges": [
+          {
+            "assets_under_charge": " Book debts",
+            "charge_amount": "100000000",
+            "date_of_creation": "2022-04-12",
+            "date_of_modification": "1800-01-01",
+            "status": "CLOSED"
+          }
+        ]
+      }
+    },
+    "status_code": 200,
+    "success": true,
+    "message": null,
+    "message_code": "success"
+  },
+  {
+    "data": {
+      "client_id": "company_mock_190",
+      "company_id": "U68100RJ1997PTC226030",
+      "company_type": "Company",
+      "company_name": "PRATHAM REALTY PRIVATE LIMITED",
+      "details": {
+        "company_info": {
+          "cin": "U68100RJ1997PTC226030",
+          "gstin": "08PQLCJ7851I1Z2",
+          "pan": "PQLCJ7851I",
+          "roc_code": "RoC-Jaipur",
+          "registration_number": "226030",
+          "company_category": "Company limited by Shares",
+          "class_of_company": "Private",
+          "company_sub_category": "Non-govt company",
+          "authorized_capital": "10000000",
+          "paid_up_capital": "2500000",
+          "number_of_members": "0",
+          "date_of_incorporation": "1997-03-15",
+          "registered_address": "319, MG Road, Jaipur Rajasthan RJ 434244 IN",
+          "address_other_than_ro": "-",
+          "email_id": "prathamrealtyprivatelimited@example.com",
+          "listed_status": "Unlisted",
+          "active_compliance": null,
+          "suspended_at_stock_exchange": "-",
+          "last_agm_date": "2025-09-15",
+          "last_bs_date": "2025-03-31",
+          "company_status": "Active",
+          "status_under_cirp": null
+        },
+        "directors": [
+          {
+            "din_number": "09001900",
+            "director_name": "PRIYA SINGH",
+            "start_date": "2013-09-17",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          },
+          {
+            "din_number": "09001901",
+            "director_name": "RAHUL KHAN",
+            "start_date": "2022-01-12",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          }
+        ],
+        "charges": [
+          {
+            "assets_under_charge": " Book debts",
+            "charge_amount": "100000000",
+            "date_of_creation": "2022-04-12",
+            "date_of_modification": "1800-01-01",
+            "status": "OPEN"
+          }
+        ]
+      }
+    },
+    "status_code": 200,
+    "success": true,
+    "message": null,
+    "message_code": "success"
+  },
+  {
+    "data": {
+      "client_id": "company_mock_191",
+      "company_id": "U68100MP2002PTC226167",
+      "company_type": "Company",
+      "company_name": "ELITE REALTY PRIVATE LIMITED",
+      "details": {
+        "company_info": {
+          "cin": "U68100MP2002PTC226167",
+          "gstin": "23QINCH1574I1Z2",
+          "pan": "QINCH1574I",
+          "roc_code": "RoC-Indore",
+          "registration_number": "226167",
+          "company_category": "Company limited by Shares",
+          "class_of_company": "Private",
+          "company_sub_category": "Non-govt company",
+          "authorized_capital": "50000000",
+          "paid_up_capital": "50000000",
+          "number_of_members": "0",
+          "date_of_incorporation": "2002-04-16",
+          "registered_address": "376, MG Road, Indore Madhya Pradesh MP 444350 IN",
+          "address_other_than_ro": "-",
+          "email_id": "eliterealtyprivatelimited@example.com",
+          "listed_status": "Unlisted",
+          "active_compliance": null,
+          "suspended_at_stock_exchange": "-",
+          "last_agm_date": "2025-09-15",
+          "last_bs_date": "2025-03-31",
+          "company_status": "Active",
+          "status_under_cirp": null
+        },
+        "directors": [
+          {
+            "din_number": "09001910",
+            "director_name": "ROHAN REDDY",
+            "start_date": "2010-06-13",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          },
+          {
+            "din_number": "09001911",
+            "director_name": "MEERA SHARMA",
+            "start_date": "2015-05-13",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          }
+        ],
+        "charges": [
+          {
+            "assets_under_charge": " Book debts",
+            "charge_amount": "100000000",
+            "date_of_creation": "2022-04-12",
+            "date_of_modification": "1800-01-01",
+            "status": "CLOSED"
+          }
+        ]
+      }
+    },
+    "status_code": 200,
+    "success": true,
+    "message": null,
+    "message_code": "success"
+  },
+  {
+    "data": {
+      "client_id": "company_mock_192",
+      "company_id": "U68100KL2017PTC226304",
+      "company_type": "Company",
+      "company_name": "UTKARSH REALTY PRIVATE LIMITED",
+      "details": {
+        "company_info": {
+          "cin": "U68100KL2017PTC226304",
+          "gstin": "32BYSCB1683K1Z3",
+          "pan": "BYSCB1683K",
+          "roc_code": "RoC-Kochi",
+          "registration_number": "226304",
+          "company_category": "Company limited by Shares",
+          "class_of_company": "Private",
+          "company_sub_category": "Non-govt company",
+          "authorized_capital": "1000000",
+          "paid_up_capital": "5000000",
+          "number_of_members": "0",
+          "date_of_incorporation": "2017-07-11",
+          "registered_address": "391, MG Road, Kochi Kerala KL 406328 IN",
+          "address_other_than_ro": "-",
+          "email_id": "utkarshrealtyprivatelimited@example.com",
+          "listed_status": "Unlisted",
+          "active_compliance": null,
+          "suspended_at_stock_exchange": "-",
+          "last_agm_date": "2025-09-15",
+          "last_bs_date": "2025-03-31",
+          "company_status": "Active",
+          "status_under_cirp": null
+        },
+        "directors": [
+          {
+            "din_number": "09001920",
+            "director_name": "SURESH KHAN",
+            "start_date": "2022-04-12",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          },
+          {
+            "din_number": "09001921",
+            "director_name": "DEEPA NAIR",
+            "start_date": "2016-02-13",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          }
+        ],
+        "charges": [
+          {
+            "assets_under_charge": " Book debts",
+            "charge_amount": "100000000",
+            "date_of_creation": "2022-04-12",
+            "date_of_modification": "1800-01-01",
+            "status": "CLOSED"
+          }
+        ]
+      }
+    },
+    "status_code": 200,
+    "success": true,
+    "message": null,
+    "message_code": "success"
+  },
+  {
+    "data": {
+      "client_id": "company_mock_193",
+      "company_id": "U23959PB2020PLC226441",
+      "company_type": "Company",
+      "company_name": "NIRMAL CEMENT INDUSTRIES LIMITED",
+      "details": {
+        "company_info": {
+          "cin": "U23959PB2020PLC226441",
+          "gstin": "03UPBCG5403D1Z2",
+          "pan": "UPBCG5403D",
+          "roc_code": "RoC-Ludhiana",
+          "registration_number": "226441",
+          "company_category": "Company limited by Shares",
+          "class_of_company": "Public",
+          "company_sub_category": "Non-govt company",
+          "authorized_capital": "100000000",
+          "paid_up_capital": "50000000",
+          "number_of_members": "0",
+          "date_of_incorporation": "2020-05-18",
+          "registered_address": "369, MG Road, Ludhiana Punjab PB 429137 IN",
+          "address_other_than_ro": "-",
+          "email_id": "nirmalcementindustrieslimited@example.com",
+          "listed_status": "Listed",
+          "active_compliance": null,
+          "suspended_at_stock_exchange": "-",
+          "last_agm_date": "2025-09-15",
+          "last_bs_date": "2025-03-31",
+          "company_status": "Active",
+          "status_under_cirp": null
+        },
+        "directors": [
+          {
+            "din_number": "09001930",
+            "director_name": "PRIYA IYER",
+            "start_date": "2019-01-10",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          },
+          {
+            "din_number": "09001931",
+            "director_name": "PRIYA REDDY",
+            "start_date": "2018-05-11",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          },
+          {
+            "din_number": "09001932",
+            "director_name": "PRIYA JOSHI",
+            "start_date": "2012-08-17",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          }
+        ],
+        "charges": [
+          {
+            "assets_under_charge": " Book debts",
+            "charge_amount": "100000000",
+            "date_of_creation": "2022-04-12",
+            "date_of_modification": "1800-01-01",
+            "status": "CLOSED"
+          }
+        ]
+      }
+    },
+    "status_code": 200,
+    "success": true,
+    "message": null,
+    "message_code": "success"
+  },
+  {
+    "data": {
+      "client_id": "company_mock_194",
+      "company_id": "U62011WB2021PLC226578",
+      "company_type": "Company",
+      "company_name": "TULSI SOFTWARE SOLUTIONS LIMITED",
+      "details": {
+        "company_info": {
+          "cin": "U62011WB2021PLC226578",
+          "gstin": "19PEGCG5425Y2ZA",
+          "pan": "PEGCG5425Y",
+          "roc_code": "RoC-Kolkata",
+          "registration_number": "226578",
+          "company_category": "Company limited by Shares",
+          "class_of_company": "Public",
+          "company_sub_category": "Non-govt company",
+          "authorized_capital": "50000000",
+          "paid_up_capital": "50000000",
+          "number_of_members": "0",
+          "date_of_incorporation": "2021-05-16",
+          "registered_address": "297, MG Road, Kolkata West Bengal WB 408200 IN",
+          "address_other_than_ro": "-",
+          "email_id": "tulsisoftwaresolutionslimited@example.com",
+          "listed_status": "Listed",
+          "active_compliance": null,
+          "suspended_at_stock_exchange": "-",
+          "last_agm_date": "2025-09-15",
+          "last_bs_date": "2025-03-31",
+          "company_status": "Active",
+          "status_under_cirp": null
+        },
+        "directors": [
+          {
+            "din_number": "09001940",
+            "director_name": "MEERA JOSHI",
+            "start_date": "2014-01-10",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          },
+          {
+            "din_number": "09001941",
+            "director_name": "KAVITA VERMA",
+            "start_date": "2017-09-11",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          },
+          {
+            "din_number": "09001942",
+            "director_name": "KAVITA NAIR",
+            "start_date": "2012-06-13",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          }
+        ],
+        "charges": [
+          {
+            "assets_under_charge": " Book debts",
+            "charge_amount": "25000000",
+            "date_of_creation": "2022-04-12",
+            "date_of_modification": "1800-01-01",
+            "status": "OPEN"
+          }
+        ]
+      }
+    },
+    "status_code": 200,
+    "success": true,
+    "message": null,
+    "message_code": "success"
+  },
+  {
+    "data": {
+      "client_id": "company_mock_195",
+      "company_id": "U49231GJ2022PLC226715",
+      "company_type": "Company",
+      "company_name": "NIRMAL FREIGHT CARRIERS LIMITED",
+      "details": {
+        "company_info": {
+          "cin": "U49231GJ2022PLC226715",
+          "gstin": "24NEJCS7052M1Z9",
+          "pan": "NEJCS7052M",
+          "roc_code": "RoC-Ahmedabad",
+          "registration_number": "226715",
+          "company_category": "Company limited by Shares",
+          "class_of_company": "Public",
+          "company_sub_category": "Non-govt company",
+          "authorized_capital": "100000000",
+          "paid_up_capital": "500000",
+          "number_of_members": "0",
+          "date_of_incorporation": "2022-05-17",
+          "registered_address": "357, MG Road, Ahmedabad Gujarat GJ 484419 IN",
+          "address_other_than_ro": "-",
+          "email_id": "nirmalfreightcarrierslimited@example.com",
+          "listed_status": "Listed",
+          "active_compliance": null,
+          "suspended_at_stock_exchange": "-",
+          "last_agm_date": "2025-09-15",
+          "last_bs_date": "2025-03-31",
+          "company_status": "Active",
+          "status_under_cirp": null
+        },
+        "directors": [
+          {
+            "din_number": "09001950",
+            "director_name": "ROHAN SINGH",
+            "start_date": "2015-04-15",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          },
+          {
+            "din_number": "09001951",
+            "director_name": "ISHA KHAN",
+            "start_date": "2022-04-12",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          },
+          {
+            "din_number": "09001952",
+            "director_name": "SURESH VERMA",
+            "start_date": "2018-09-11",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          }
+        ],
+        "charges": [
+          {
+            "assets_under_charge": " Book debts",
+            "charge_amount": "25000000",
+            "date_of_creation": "2022-04-12",
+            "date_of_modification": "1800-01-01",
+            "status": "CLOSED"
+          }
+        ]
+      }
+    },
+    "status_code": 200,
+    "success": true,
+    "message": null,
+    "message_code": "success"
+  },
+  {
+    "data": {
+      "client_id": "company_mock_196",
+      "company_id": "U21001WB1996PTC226852",
+      "company_type": "Company",
+      "company_name": "KIRAN PHARMA LABS PRIVATE LIMITED",
+      "details": {
+        "company_info": {
+          "cin": "U21001WB1996PTC226852",
+          "gstin": "19LVNCJ7611I1Z7",
+          "pan": "LVNCJ7611I",
+          "roc_code": "RoC-Kolkata",
+          "registration_number": "226852",
+          "company_category": "Company limited by Shares",
+          "class_of_company": "Private",
+          "company_sub_category": "Non-govt company",
+          "authorized_capital": "10000000",
+          "paid_up_capital": "25000000",
+          "number_of_members": "0",
+          "date_of_incorporation": "1996-05-12",
+          "registered_address": "401, MG Road, Kolkata West Bengal WB 452357 IN",
+          "address_other_than_ro": "-",
+          "email_id": "kiranpharmalabsprivatelimited@example.com",
+          "listed_status": "Unlisted",
+          "active_compliance": null,
+          "suspended_at_stock_exchange": "-",
+          "last_agm_date": "2025-09-15",
+          "last_bs_date": "2025-03-31",
+          "company_status": "Active",
+          "status_under_cirp": null
+        },
+        "directors": [
+          {
+            "din_number": "09001960",
+            "director_name": "KAVITA MEHTA",
+            "start_date": "2021-08-13",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          },
+          {
+            "din_number": "09001961",
+            "director_name": "MANOJ NAIR",
+            "start_date": "2014-09-16",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          },
+          {
+            "din_number": "09001962",
+            "director_name": "ISHA VERMA",
+            "start_date": "2013-03-10",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          }
+        ],
+        "charges": [
+          {
+            "assets_under_charge": " Book debts",
+            "charge_amount": "25000000",
+            "date_of_creation": "2022-04-12",
+            "date_of_modification": "1800-01-01",
+            "status": "CLOSED"
+          }
+        ]
+      }
+    },
+    "status_code": 200,
+    "success": true,
+    "message": null,
+    "message_code": "success"
+  },
+  {
+    "data": {
+      "client_id": "company_mock_197",
+      "company_id": "U68100DL2001PTC226989",
+      "company_type": "Company",
+      "company_name": "ELITE REALTY PRIVATE LIMITED",
+      "details": {
+        "company_info": {
+          "cin": "U68100DL2001PTC226989",
+          "gstin": "07PFECL8471E1ZA",
+          "pan": "PFECL8471E",
+          "roc_code": "RoC-New Delhi",
+          "registration_number": "226989",
+          "company_category": "Company limited by Shares",
+          "class_of_company": "Private",
+          "company_sub_category": "Non-govt company",
+          "authorized_capital": "100000000",
+          "paid_up_capital": "50000000",
+          "number_of_members": "0",
+          "date_of_incorporation": "2001-07-13",
+          "registered_address": "37, MG Road, New Delhi Delhi DL 409227 IN",
+          "address_other_than_ro": "-",
+          "email_id": "eliterealtyprivatelimited@example.com",
+          "listed_status": "Unlisted",
+          "active_compliance": null,
+          "suspended_at_stock_exchange": "-",
+          "last_agm_date": "2025-09-15",
+          "last_bs_date": "2025-03-31",
+          "company_status": "Active",
+          "status_under_cirp": null
+        },
+        "directors": [
+          {
+            "din_number": "09001970",
+            "director_name": "ROHAN NAIR",
+            "start_date": "2013-06-14",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          },
+          {
+            "din_number": "09001971",
+            "director_name": "VIKRAM SHARMA",
+            "start_date": "2012-07-18",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          },
+          {
+            "din_number": "09001972",
+            "director_name": "PRIYA IYER",
+            "start_date": "2014-06-12",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          }
+        ],
+        "charges": [
+          {
+            "assets_under_charge": " Book debts",
+            "charge_amount": "100000000",
+            "date_of_creation": "2022-04-12",
+            "date_of_modification": "1800-01-01",
+            "status": "OPEN"
+          }
+        ]
+      }
+    },
+    "status_code": 200,
+    "success": true,
+    "message": null,
+    "message_code": "success"
+  },
+  {
+    "data": {
+      "client_id": "company_mock_198",
+      "company_id": "U27106HR2012PTC227126",
+      "company_type": "Company",
+      "company_name": "GAURAV STEEL WORKS PRIVATE LIMITED",
+      "details": {
+        "company_info": {
+          "cin": "U27106HR2012PTC227126",
+          "gstin": "06AVECX9942V1ZK",
+          "pan": "AVECX9942V",
+          "roc_code": "RoC-Gurugram",
+          "registration_number": "227126",
+          "company_category": "Company limited by Shares",
+          "class_of_company": "Private",
+          "company_sub_category": "Non-govt company",
+          "authorized_capital": "1000000",
+          "paid_up_capital": "25000000",
+          "number_of_members": "0",
+          "date_of_incorporation": "2012-05-15",
+          "registered_address": "156, MG Road, Gurugram Haryana HR 436548 IN",
+          "address_other_than_ro": "-",
+          "email_id": "gauravsteelworksprivatelimited@example.com",
+          "listed_status": "Unlisted",
+          "active_compliance": null,
+          "suspended_at_stock_exchange": "-",
+          "last_agm_date": "2025-09-15",
+          "last_bs_date": "2025-03-31",
+          "company_status": "Active",
+          "status_under_cirp": null
+        },
+        "directors": [
+          {
+            "din_number": "09001980",
+            "director_name": "KAVITA NAIR",
+            "start_date": "2016-05-10",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          },
+          {
+            "din_number": "09001981",
+            "director_name": "ISHA KHAN",
+            "start_date": "2018-08-18",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          }
+        ],
+        "charges": [
+          {
+            "assets_under_charge": " Book debts",
+            "charge_amount": "25000000",
+            "date_of_creation": "2022-04-12",
+            "date_of_modification": "1800-01-01",
+            "status": "OPEN"
+          }
+        ]
+      }
+    },
+    "status_code": 200,
+    "success": true,
+    "message": null,
+    "message_code": "success"
+  },
+  {
+    "data": {
+      "client_id": "company_mock_199",
+      "company_id": "U47190TN2021PLC227263",
+      "company_type": "Company",
+      "company_name": "GAURAV RETAIL VENTURES LIMITED",
+      "details": {
+        "company_info": {
+          "cin": "U47190TN2021PLC227263",
+          "gstin": "33NATCQ6703K2ZK",
+          "pan": "NATCQ6703K",
+          "roc_code": "RoC-Chennai",
+          "registration_number": "227263",
+          "company_category": "Company limited by Shares",
+          "class_of_company": "Public",
+          "company_sub_category": "Non-govt company",
+          "authorized_capital": "1000000",
+          "paid_up_capital": "50000000",
+          "number_of_members": "0",
+          "date_of_incorporation": "2021-05-10",
+          "registered_address": "84, MG Road, Chennai Tamil Nadu TN 442528 IN",
+          "address_other_than_ro": "-",
+          "email_id": "gauravretailventureslimited@example.com",
+          "listed_status": "Listed",
+          "active_compliance": null,
+          "suspended_at_stock_exchange": "-",
+          "last_agm_date": "2025-09-15",
+          "last_bs_date": "2025-03-31",
+          "company_status": "Active",
+          "status_under_cirp": null
+        },
+        "directors": [
+          {
+            "din_number": "09001990",
+            "director_name": "VIKRAM SINGH",
+            "start_date": "2014-09-11",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          },
+          {
+            "din_number": "09001991",
+            "director_name": "ARJUN SINGH",
+            "start_date": "2022-09-15",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          },
+          {
+            "din_number": "09001992",
+            "director_name": "ROHAN REDDY",
+            "start_date": "2018-03-18",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          }
+        ],
+        "charges": [
+          {
+            "assets_under_charge": " Book debts",
+            "charge_amount": "25000000",
+            "date_of_creation": "2022-04-12",
+            "date_of_modification": "1800-01-01",
+            "status": "CLOSED"
+          }
+        ]
+      }
+    },
+    "status_code": 200,
+    "success": true,
+    "message": null,
+    "message_code": "success"
+  },
+  {
+    "data": {
+      "client_id": "company_mock_200",
+      "company_id": "U27106TG1994PLC227400",
+      "company_type": "Company",
+      "company_name": "SAGAR STEEL WORKS LIMITED",
+      "details": {
+        "company_info": {
+          "cin": "U27106TG1994PLC227400",
+          "gstin": "36EDQCX0108L1ZM",
+          "pan": "EDQCX0108L",
+          "roc_code": "RoC-Hyderabad",
+          "registration_number": "227400",
+          "company_category": "Company limited by Shares",
+          "class_of_company": "Public",
+          "company_sub_category": "Non-govt company",
+          "authorized_capital": "50000000",
+          "paid_up_capital": "25000000",
+          "number_of_members": "0",
+          "date_of_incorporation": "1994-03-17",
+          "registered_address": "259, MG Road, Hyderabad Telangana TG 458100 IN",
+          "address_other_than_ro": "-",
+          "email_id": "sagarsteelworkslimited@example.com",
+          "listed_status": "Listed",
+          "active_compliance": null,
+          "suspended_at_stock_exchange": "-",
+          "last_agm_date": "2025-09-15",
+          "last_bs_date": "2025-03-31",
+          "company_status": "Active",
+          "status_under_cirp": null
+        },
+        "directors": [
+          {
+            "din_number": "09002000",
+            "director_name": "PRIYA KHAN",
+            "start_date": "2015-03-15",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          },
+          {
+            "din_number": "09002001",
+            "director_name": "MEERA SHARMA",
+            "start_date": "2016-01-13",
+            "end_date": "1800-01-01",
+            "surrendered_din": null
+          }
+        ],
+        "charges": [
+          {
+            "assets_under_charge": " Book debts",
+            "charge_amount": "25000000",
+            "date_of_creation": "2022-04-12",
+            "date_of_modification": "1800-01-01",
+            "status": "CLOSED"
+          }
+        ]
+      }
+    },
+    "status_code": 200,
+    "success": true,
+    "message": null,
+    "message_code": "success"
   }
 ]
