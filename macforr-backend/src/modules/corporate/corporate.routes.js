@@ -137,6 +137,17 @@ router.get('/profile/personal', ...corporateAccess, profileController.getPersona
 router.put('/profile/personal', ...corporateAccess, profileController.updatePersonal);
 router.get('/profile/company', ...corporateAccess, profileController.getCompany);
 router.put('/profile/company', ...corporateAccess, profileController.updateCompany);
+router.get('/profile/contacts', ...corporateAccess, profileController.getContacts);
+router.post(
+  '/profile/contacts/request-otp',
+  ...corporateAccess,
+  profileController.requestContactChangeOtp
+);
+router.post(
+  '/profile/contacts/verify-otp',
+  ...corporateAccess,
+  profileController.verifyContactChangeOtp
+);
 router.get('/profile/portfolio', ...corporateAccess, profileController.getPortfolio);
 router.get('/profile/assets', ...corporateAccess, profileController.getAssets);
 router.get('/profile/documents', ...corporateAccess, profileController.getDocuments);

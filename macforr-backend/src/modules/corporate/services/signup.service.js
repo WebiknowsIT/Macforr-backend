@@ -101,6 +101,34 @@ async function getPendingOtpIdentifier(userId, purpose) {
   return row ? row.identifier : null;
 }
 
+const OTP_RESEND_COOLDOWN_SECONDS = Number(process.env.OTP_RESEND_COOLDOWN_SECONDS || 30);
+
+/** Blocks rapid resends (SMS costs money); skipped in dev-bypass mode. */
+async function assertResendCooldown(userId, purpose) {
+  if (isAuthDevBypassEnabled() || OTP_RESEND_COOLDOWN_SECONDS <= 0) {
+    return;
+  }
+
+  const latest = await db('auth_otps')
+    .where({ user_id: userId, purpose })
+    .whereNull('used_at')
+    .orderBy('id', 'desc')
+    .first();
+
+  if (!latest) {
+    return;
+  }
+
+  const elapsed = (Date.now() - new Date(latest.created_at).getTime()) / 1000;
+  const wait = Math.ceil(OTP_RESEND_COOLDOWN_SECONDS - elapsed);
+
+  if (wait > 0) {
+    throw new AppError(`Please wait ${wait} seconds before requesting a new OTP`, 429, {
+      retryAfterSeconds: wait,
+    });
+  }
+}
+
 function buildSignupToken(userId) {
   return jwt.sign(
     { id: userId, type: 'signup' },
@@ -177,7 +205,7 @@ async function loadSignupUser(userId) {
   return { user, corporate };
 }
 
-async function issueOtp({ userId, identifier, channel, purpose }) {
+async function issueOtp({ userId, identifier, channel, purpose, deliverTo = identifier }) {
   const otp = resolveOtpToIssue();
   const hashedOtp = await bcrypt.hash(otp, 10);
   const expiresAt = new Date(Date.now() + OTP_EXPIRY_MINUTES * 60 * 1000);
@@ -207,7 +235,7 @@ async function issueOtp({ userId, identifier, channel, purpose }) {
   if (channel === 'email') {
     // Without SMTP in development, sendOtpEmail skips delivery and logs the OTP.
     await emailService.sendOtpEmail({
-      to: normalizedIdentifier,
+      to: String(deliverTo).trim().toLowerCase(),
       otp,
       purpose,
       expiresInMinutes: OTP_EXPIRY_MINUTES,
@@ -215,7 +243,7 @@ async function issueOtp({ userId, identifier, channel, purpose }) {
   } else if (channel === 'phone' || channel === 'sms') {
     // Without Fast2SMS in development, sendOtpSms skips delivery and logs the OTP.
     await smsService.sendOtpSms({
-      to: normalizedIdentifier,
+      to: String(deliverTo).trim(),
       otp,
       purpose,
     });
@@ -681,6 +709,8 @@ async function resendOtp({ userId, channel, context }) {
       throw new AppError('Please submit phone number first', 400);
     }
 
+    await assertResendCooldown(user.id, OTP_PURPOSE.SIGNUP_PHONE);
+
     otpPayload = await issueOtp({
       userId: user.id,
       identifier: pendingPhone,
@@ -703,6 +733,8 @@ async function resendOtp({ userId, channel, context }) {
     if (!pendingEmail) {
       throw new AppError('Please submit email first', 400);
     }
+
+    await assertResendCooldown(user.id, OTP_PURPOSE.SIGNUP_EMAIL);
 
     otpPayload = await issueOtp({
       userId: user.id,
@@ -1029,4 +1061,11 @@ module.exports = {
   verifyEmailOtp,
   setMpin,
   getSignupStatus,
+  issueOtp,
+  verifyStoredOtp,
+  findConflictingUser,
+  getPendingOtpIdentifier,
+  normalizeEmail,
+  normalizePhone,
+  normalizeIsd,
 };
