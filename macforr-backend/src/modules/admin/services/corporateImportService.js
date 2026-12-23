@@ -75,6 +75,13 @@ function normalizeEmail(value) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? email : null;
 }
 
+function normalizeMobile(value) {
+  let digits = String(value || '').replace(/\D/g, '');
+  if (digits.length === 12 && digits.startsWith('91')) digits = digits.slice(2);
+  if (digits.length === 11 && digits.startsWith('0')) digits = digits.slice(1);
+  return /^[6-9]\d{9}$/.test(digits) ? digits : null;
+}
+
 function formatBatch(row) {
   return {
     id: String(row.id),
@@ -113,7 +120,7 @@ async function sendWelcomeEmail({ to, companyName }) {
       <p>An account has been created for <strong>${companyName}</strong>.</p>
       <p style="margin: 16px 0 4px;">Open the ${APP_NAME} Corporate app and activate with:</p>
       <p style="margin: 0;">Email: <strong>${to}</strong></p>
-      <p style="margin: 12px 0 0;">We will email you a one-time code. After you enter it, set your own 4-digit M-PIN to finish login. No default M-PIN is assigned.</p>
+      <p style="margin: 12px 0 0;">We will send you a one-time code by email or SMS to your registered mobile. After you enter it, set your own 4-digit M-PIN to finish login. No default M-PIN is assigned.</p>
       <p style="margin: 16px 0 0; color: #888; font-size: 12px;">If you did not expect this email, you can ignore it.</p>
     </div>
   `.trim();
@@ -139,7 +146,7 @@ async function isDuplicate({ gst, cin }) {
   return null;
 }
 
-async function createCorporateAccount({ companyName, email, batchId }) {
+async function createCorporateAccount({ companyName, email, phone, batchId }) {
   const passwordHash = await bcrypt.hash(`sys_${crypto.randomUUID()}`, 10);
 
   return db.transaction(async (trx) => {
@@ -148,7 +155,8 @@ async function createCorporateAccount({ companyName, email, batchId }) {
       .insert({
         name: companyName,
         email: email || `import_${Date.now()}_${crypto.randomInt(1e6)}@import.macforr.local`,
-        phone: null,
+        phone: phone || null,
+        phone_isd_code: phone ? '+91' : null,
         password: passwordHash,
         role: 'corporate',
         status: 'active',
@@ -168,6 +176,8 @@ async function createCorporateAccount({ companyName, email, batchId }) {
         step_completed: 1,
         is_email_verified: false,
         is_phone_verified: false,
+        contact_phone: phone || null,
+        contact_phone_isd: phone ? '+91' : null,
       })
       .returning(['id']);
 
@@ -227,7 +237,17 @@ async function processRow(batchId, row) {
     }
   }
 
-  const { userId, corporateId } = await createCorporateAccount({ companyName, email, batchId });
+  let phone = normalizeMobile(lookup.companyInfo?.mobileNumber);
+  let phoneNote = '';
+  if (phone) {
+    const phoneTaken = await db('users').whereNull('deleted_at').where({ phone }).first('id');
+    if (phoneTaken) {
+      phone = null;
+      phoneNote = ' Mobile number skipped (already used by another account).';
+    }
+  }
+
+  const { userId, corporateId } = await createCorporateAccount({ companyName, email, phone, batchId });
 
   const { corporate, kycRequest } = await onboardingService.loadCorporateContext(userId);
   if (cin) {
@@ -261,11 +281,15 @@ async function processRow(batchId, row) {
     }
   }
 
+  const mobileNote = phone ? ` Activation OTP can also go to mobile ${phone}.` : phoneNote;
+
   return {
     status: email ? 'created' : 'created_no_email',
     message: email
-      ? `Account created with no default M-PIN.${emailSent ? ' Activation instructions emailed.' : emailNote}`
-      : 'Account created with no default M-PIN. No email in the company record, so no activation email was sent. Add an email from the corporate edit page.',
+      ? `Account created with no default M-PIN.${emailSent ? ' Activation instructions emailed.' : emailNote}${mobileNote}`
+      : phone
+        ? `Account created with no default M-PIN. No email in the company record; activate with the mobile OTP (${phone}).`
+        : `Account created with no default M-PIN. No email or mobile in the company record, so it cannot be activated yet. Add one from the corporate edit page.${phoneNote}`,
     companyName,
     email,
     emailSent,

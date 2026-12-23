@@ -113,8 +113,18 @@ async function sendFast2SmsDlt({ numbers, variablesValues, messageId, senderId }
  * Send DLT OTP SMS via Fast2SMS.
  * When SMS is not configured: skip + log in non-production; fail in production.
  */
+/** Mock-company mobiles (90000xxxxx) are not real subscribers; never SMS them outside production. */
+function isMockTestNumber(number) {
+  return process.env.NODE_ENV !== 'production' && /^90000\d{5}$/.test(number);
+}
+
 async function sendOtpSms({ to, otp, purpose = 'verification' }) {
   const number = normalizeIndianMobile(to);
+
+  if (isMockTestNumber(number)) {
+    console.warn(`[sms] Mock test number ${number} — SMS not sent (${purpose}): ${otp}`);
+    return { preview: true, to: number, provider: null };
+  }
 
   if (!isSmsEnabled()) {
     if (process.env.NODE_ENV === 'production') {
