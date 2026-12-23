@@ -54,6 +54,33 @@ function maskPhone(phone) {
   return `${'*'.repeat(Math.max(digits.length - 4, 0))}${digits.slice(-4)}`;
 }
 
+/** Real email on the account (bulk-import / unfinished-signup placeholders excluded). */
+function getUsableEmail(user) {
+  const email = String(user?.email || '').trim().toLowerCase();
+  if (!email || !email.includes('@') || /@(import|signup)\.macforr\.local$/i.test(email)) {
+    return null;
+  }
+  return email;
+}
+
+function getUsablePhone(user) {
+  const phone = String(user?.phone || '').replace(/\D/g, '');
+  return phone.length >= 6 ? phone : null;
+}
+
+/** SMS OTP reaches Indian numbers only. */
+function canReceiveSmsOtp(user) {
+  const isd = String(user?.phone_isd_code || '+91').replace(/\D/g, '');
+  return Boolean(getUsablePhone(user)) && (!isd || isd === '91');
+}
+
+function getActivationChannels(user) {
+  const channels = [];
+  if (getUsableEmail(user)) channels.push('email');
+  if (canReceiveSmsOtp(user)) channels.push('mobile');
+  return channels;
+}
+
 async function findUserByGstin(gstin, role = 'corporate') {
   const corporate = await db('corporates')
     .whereNull('deleted_at')
@@ -1034,9 +1061,12 @@ async function checkUserExists({ identifier, email, phone, gstin, role, context 
   return {
     exists,
     identifierType,
-    email: exists && user?.email ? String(user.email).trim().toLowerCase() : null,
+    email: exists ? getUsableEmail(user) : null,
+    phone: exists ? getUsablePhone(user) : null,
+    phoneIsdCode: exists && getUsablePhone(user) ? user.phone_isd_code || '+91' : null,
     mpinSet: exists ? mpinSet : false,
     activationRequired,
+    activationChannels: activationRequired ? getActivationChannels(user) : [],
     mustChangeMpin: Boolean(exists && user?.mpin_change_required),
     nextStep: !exists ? null : activationRequired ? 'activate' : 'login',
     deviceKnown,
@@ -1109,6 +1139,7 @@ async function lookupCorporateGst({ gstin, context = {} }) {
       maskedEmail: maskEmail(user.email),
       maskedPhone: maskPhone(user.phone),
       hasPhone: Boolean(user.phone),
+      activationChannels: mpinSet ? [] : getActivationChannels(user),
       deviceKnown: devicePreview.deviceKnown,
       deviceVerificationRequired: devicePreview.deviceVerificationRequired,
     };
@@ -1476,7 +1507,42 @@ async function resolveActivationUser({ email, gstin, role }) {
   return { user, email: normalizedEmail };
 }
 
-async function requestAccountActivationOtp({ email, gstin, role = 'corporate', context = {} }) {
+function resolveActivationChannel(channel, user) {
+  const available = getActivationChannels(user);
+  const requested = String(channel || '').trim().toLowerCase();
+  const normalized = ['phone', 'sms', 'mobile'].includes(requested) ? 'mobile' : requested;
+
+  if (!normalized) {
+    if (!available.length) {
+      throw new AppError('No email or mobile number on this account to send the activation OTP', 400);
+    }
+    return available[0];
+  }
+
+  if (!['email', 'mobile'].includes(normalized)) {
+    throw new AppError('channel must be email or mobile', 400);
+  }
+
+  if (!available.includes(normalized)) {
+    throw new AppError(
+      normalized === 'mobile'
+        ? 'No Indian mobile number on this account to send the activation OTP'
+        : 'No usable email on this account to send the activation OTP',
+      400,
+      { activationChannels: available }
+    );
+  }
+
+  return normalized;
+}
+
+async function requestAccountActivationOtp({
+  email,
+  gstin,
+  channel,
+  role = 'corporate',
+  context = {},
+}) {
   const normalizedRole = String(role || '').trim().toLowerCase();
 
   if (!OTP_ROLES.includes(normalizedRole)) {
@@ -1495,10 +1561,8 @@ async function requestAccountActivationOtp({ email, gstin, role = 'corporate', c
     throw new AppError('M-PIN is already set. Please log in with your M-PIN.', 400, null, 'MPIN_ALREADY_SET');
   }
 
-  const destinationEmail = normalizeIdentifier(user.email);
-  if (!destinationEmail || !isEmail(destinationEmail) || /@import\.macforr\.local$/i.test(destinationEmail)) {
-    throw new AppError('No usable email on this account to send the activation OTP', 400);
-  }
+  const resolvedChannel = resolveActivationChannel(channel, user);
+  const destination = resolvedChannel === 'mobile' ? getUsablePhone(user) : getUsableEmail(user);
 
   const otp = resolveOtpToIssue();
   const hashedOtp = await bcrypt.hash(otp, 10);
@@ -1513,8 +1577,8 @@ async function requestAccountActivationOtp({ email, gstin, role = 'corporate', c
     await trx('auth_otps').insert({
       user_id: user.id,
       purpose: ACTIVATE_ACCOUNT_PURPOSE,
-      channel: 'email',
-      identifier: destinationEmail,
+      channel: resolvedChannel === 'mobile' ? 'phone' : 'email',
+      identifier: destination,
       otp: hashedOtp,
       expires_at: expiresAt,
     });
@@ -1531,24 +1595,33 @@ async function requestAccountActivationOtp({ email, gstin, role = 'corporate', c
     meta: {
       stage: 'activate_account_otp_request',
       gstin: resolved.gstin || null,
+      channel: resolvedChannel,
     },
     ipAddress: context.ipAddress,
     userAgent: context.userAgent,
   });
 
-  await emailService.sendOtpEmail({
-    to: destinationEmail,
-    otp,
-    purpose: ACTIVATE_ACCOUNT_PURPOSE,
-    expiresInMinutes: OTP_EXPIRY_MINUTES,
-  });
+  if (resolvedChannel === 'mobile') {
+    await smsService.sendOtpSms({ to: destination, otp, purpose: ACTIVATE_ACCOUNT_PURPOSE });
+  } else {
+    await emailService.sendOtpEmail({
+      to: destination,
+      otp,
+      purpose: ACTIVATE_ACCOUNT_PURPOSE,
+      expiresInMinutes: OTP_EXPIRY_MINUTES,
+    });
+  }
 
   const response = {
     activationRequired: true,
     nextStep: 'verify_otp_and_set_mpin',
     gstin: resolved.gstin || null,
-    email: destinationEmail,
-    maskedEmail: maskEmail(destinationEmail),
+    channel: resolvedChannel,
+    activationChannels: getActivationChannels(user),
+    email: resolvedChannel === 'email' ? destination : null,
+    maskedEmail: resolvedChannel === 'email' ? maskEmail(destination) : null,
+    phone: resolvedChannel === 'mobile' ? destination : null,
+    maskedPhone: resolvedChannel === 'mobile' ? maskPhone(destination) : null,
     expiresAt,
   };
 
@@ -1564,7 +1637,7 @@ async function requestAccountActivationOtp({ email, gstin, role = 'corporate', c
 }
 
 /**
- * Bulk-imported / no-MPIN accounts: verify email OTP, set M-PIN, trust device, auto-login.
+ * Bulk-imported / no-MPIN accounts: verify email or mobile OTP, set M-PIN, trust device, auto-login.
  */
 async function activateAccountWithOtp({
   email,
@@ -1589,7 +1662,6 @@ async function activateAccountWithOtp({
   if (!user || !(await isLoginEligibleUser(user))) {
     throw new AppError(`${normalizedRole} user not found`, 404);
   }
-  const normalizedEmail = normalizeIdentifier(user.email);
   if (user.status && user.status !== 'active') {
     throw new AppError('User account is not active', 403);
   }
@@ -1597,11 +1669,11 @@ async function activateAccountWithOtp({
     throw new AppError('M-PIN is already set. Please log in with your M-PIN.', 400, null, 'MPIN_ALREADY_SET');
   }
 
+  // Latest activation OTP, whichever channel (email or mobile) it was sent on.
   const otpRecord = await db('auth_otps')
     .where({
       user_id: user.id,
       purpose: ACTIVATE_ACCOUNT_PURPOSE,
-      identifier: normalizedEmail,
     })
     .whereNull('used_at')
     .orderBy('id', 'desc')

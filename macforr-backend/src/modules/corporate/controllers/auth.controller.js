@@ -73,13 +73,14 @@ const requestAccountActivationOtp = asyncHandler(async (req, res) => {
   const data = await authService.requestAccountActivationOtp({
     email,
     gstin,
+    channel: req.body?.channel,
     role: 'corporate',
     context: buildRequestContext(req),
   });
 
   res.json({
     success: true,
-    message: 'OTP sent to your email',
+    message: data.channel === 'mobile' ? 'OTP sent to your mobile number' : 'OTP sent to your email',
     data,
   });
 });
