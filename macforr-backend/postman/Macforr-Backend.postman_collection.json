@@ -4107,7 +4107,7 @@
                 ],
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"gstin\": \"27CORAL1234C1ZX\"\n}",
+                  "raw": "{\n  \"gstin\": \"27CORAL1234C1ZX\",\n  \"channel\": \"mobile\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -4115,7 +4115,7 @@
                   }
                 },
                 "url": "{{baseUrl}}/api/corporate/login/activate/request-otp",
-                "description": "Bulk / no-MPIN activation. Prefer gstin (or email). Sends OTP to account email."
+                "description": "Bulk / no-MPIN activation. Prefer gstin (or email). channel: email | mobile (phone/sms also accepted). If omitted, email is used when available, else mobile. Mobile works for +91 numbers only. Check data.activationChannels from /check-user or /auth/gst to see which options the account has. Call again to resend; /login/activate accepts the latest OTP from either channel."
               }
             },
             {
