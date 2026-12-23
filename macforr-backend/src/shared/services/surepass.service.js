@@ -634,6 +634,7 @@ function parseCompanyDetails(payload, cin) {
       registeredAddress: emptyToNull(info.registered_address),
       addressOtherThanRo: emptyToNull(info.address_other_than_ro),
       emailId: emptyToNull(info.email_id),
+      mobileNumber: emptyToNull(info.mobile_number || info.phone_number || info.phone),
       listedStatus: emptyToNull(info.listed_status),
       activeCompliance: emptyToNull(info.active_compliance),
       suspendedAtStockExchange: emptyToNull(info.suspended_at_stock_exchange),
